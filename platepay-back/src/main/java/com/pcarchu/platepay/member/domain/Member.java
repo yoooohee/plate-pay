@@ -1,0 +1,60 @@
+package com.pcarchu.platepay.member.domain;
+
+import com.pcarchu.platepay.common.domain.BaseTimeEntity;
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.Comment;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Getter
+@Entity
+@Table(name="member")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@EqualsAndHashCode(of = "memberUid", callSuper=false)
+public class Member extends BaseTimeEntity {
+    @Id
+    @Column(name = "member_uid")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long memberUid;
+
+    @Comment("이름")
+    @Column(name = "name", length = 50, nullable = false)
+    private String name;
+
+    @Comment("이메일")
+    @Column(name = "email", length = 50, nullable = false)
+    private String email;
+
+    @Comment("전화번호")
+    @Column(name = "phone_num", length = 50, nullable = false)
+    private String phoneNum;
+
+    @Comment("로그인 종류")
+    @Column(name = "login_type", length = 50, nullable = false)
+    private String loginType;
+
+    @Comment("페이 활성화")
+    @Column(name = "is_active")
+    private Boolean isActive;
+
+    @Comment("결제 비밀번호")
+    @Column(name = "pay_pwd")
+    private String payPwd;
+
+    @Column
+    @ElementCollection(fetch = FetchType.EAGER)
+    private List<String> roles = new ArrayList<>();
+
+    @Builder
+    public Member(String name, String email, String phoneNum, String loginType, Boolean isActive, String payPwd, List<String> roles) {
+        this.name = name;
+        this.email = email;
+        this.phoneNum = phoneNum;
+        this.loginType = loginType;
+        this.isActive = isActive;
+        this.payPwd = payPwd;
+        this.roles = roles;
+    }
+}
