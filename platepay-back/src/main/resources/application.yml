@@ -1,0 +1,50 @@
+spring:
+  profiles:
+    default: dev
+
+  # Database
+  datasource:
+    url: jdbc:postgresql://localhost:5432/platepay
+    driver-class-name: org.postgresql.Driver
+    username: postgres
+    password: 1234
+
+  # JPA
+  jpa:
+    hibernate:
+      ddl-auto: none
+      use_sql_comments: true
+    show-sql: true
+
+server.port: 8080
+
+app:
+  front.url: http://localhost:8081
+
+---
+
+spring:
+  config:
+    activate:
+      on-profile: local
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: true
+        jdbc.lob.non_contextual_creation: true
+        dialect: org.hibernate.dialect.PostgreSQL10Dialect
+    database: postgresql
+
+app:
+  front.url: http://localhost:8081
+
+---
+
+spring:
+  config:
+    activate:
+      on-profile: prod
