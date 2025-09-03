@@ -1,5 +1,6 @@
 package com.pcarchu.platepay.util;
 
+import com.pcarchu.platepay.common.dto.email.EmailResponseDto;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
@@ -25,15 +26,10 @@ public class EmailUtil {
         HashMap<String, String> map = new HashMap<>();
         MimeMessage mimeMessage = javaMailSender.createMimeMessage();
 
-        if (type.equals("email/signup")) { // 회원가입 이메일 인증
-            String code = createCode(); // 코드 생성
-            map.put("code", code);
-
-            verificationCodeService.storeSignUpVerificationCode(emailMessageDto.getTo(), code);
-        } else if (type.equals("email/signup_confirm")) { // 회원가입 확인
-            map.put("email", emailMessageDto.getTo());
-            map.put("name", emailMessageDto.getMessage());
-        }
+        /*
+        * 구현해야될 부분
+        *
+        * */
 
         try {
             MimeMessageHelper mimeMessageHelper = new MimeMessageHelper(mimeMessage, false, "UTF-8");

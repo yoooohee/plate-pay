@@ -39,36 +39,14 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
+                .formLogin(form -> form.disable())
                 .httpBasic(basic->basic.disable())
                 .sessionManagement(configurer->configurer.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .cors(cors->cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(authorizeRequests->
                         authorizeRequests
-                                /*.requestMatchers(new AntPathRequestMatcher("/swagger-ui/**"),
-                                        new AntPathRequestMatcher("/h2-console/**"),
-                                        new AntPathRequestMatcher("/actuator/**"),
-                                        new AntPathRequestMatcher("/email/**"),
-                                        new AntPathRequestMatcher("/token/login"),
-                                        new AntPathRequestMatcher("/v1/user"),
-                                        new AntPathRequestMatcher("/v1/user/email"),
-                                        new AntPathRequestMatcher("/v1/user/username"),
-                                        new AntPathRequestMatcher("/v1/user/verification-code"),
-                                        new AntPathRequestMatcher("/v1/cal/tags"),
-                                        new AntPathRequestMatcher("/v1/blog"),
-                                        new AntPathRequestMatcher("/v1/blog/{blogId}/category/categories"),
-                                        new AntPathRequestMatcher("/v1/blog/{blogId}/tag/tags"),
-                                        new AntPathRequestMatcher("/v1/post/posts"),
-                                        new AntPathRequestMatcher("/v1/posts")).permitAll() // 공개 경로
-                                .requestMatchers(new AntPathRequestMatcher("/token/**"),
-                                        new AntPathRequestMatcher("/v1/cal/**"),
-                                        new AntPathRequestMatcher("/v1/post/**"),
-                                        new AntPathRequestMatcher("/v1/blog/**"))
-                                .hasAnyRole("USER", "ADMIN")*/
                                 .anyRequest().permitAll()
                 );
-                /*.headers(headers -> headers
-                        .frameOptions(frameOptions -> frameOptions.disable()) // H2 Console 프레임 보호 비활성화
-                )*/
                 //.addFilterAfter(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

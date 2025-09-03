@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 public class TokenProvider {
-    @Value("${token.secret}")
+    @Value("${jwt.secret}")
     private String key;
     private static final String AUTHORITIES_KEY = "auth";
     private static final long ACCESS_TOKEN_EXPIRE_TIME = 60 * 60 * 1000L; // 60분
@@ -37,7 +37,7 @@ public class TokenProvider {
                 .setSubject(member.getEmail())
                 .claim("memberUid", member.getMemberUid())
                 .claim(AUTHORITIES_KEY, authorities)
-                .setIssuer("yolo bring it")
+                .setIssuer("plate pay")
                 .setIssuedAt(new Date())
                 .setExpiration(accessTokenExpiresIn)
                 .compact();
@@ -45,7 +45,7 @@ public class TokenProvider {
         String refreshToken = Jwts.builder()
                 .setExpiration(new Date(now + REFRESH_TOKEN_EXPIRE_TIME))
                 .signWith(SignatureAlgorithm.HS512, key)
-                .setIssuer("yolo bring it")
+                .setIssuer("plate pay")
                 .compact();
 
         return TokenResponseDto.TokenInfo.builder()
@@ -56,4 +56,34 @@ public class TokenProvider {
                 .build();
     }
 
+    public TokenResponseDto.TokenInfo generateOAuthTokens(Member member) {
+
+        long now = (new Date()).getTime();
+
+        String authorities = String.join(",", member.getRoles());
+        Date accessTokenExpiresIn = new Date(now + ACCESS_TOKEN_EXPIRE_TIME);
+
+        String accessToken = Jwts.builder()
+                .signWith(SignatureAlgorithm.HS512, key)
+                .setSubject(member.getEmail())
+                .claim("memberUid", member.getMemberUid())
+                .claim(AUTHORITIES_KEY, authorities)
+                .setIssuer("plate pay")
+                .setIssuedAt(new Date())
+                .setExpiration(accessTokenExpiresIn)
+                .compact();
+
+        String refreshToken = Jwts.builder()
+                .setExpiration(new Date(now + REFRESH_TOKEN_EXPIRE_TIME))
+                .signWith(SignatureAlgorithm.HS512, key)
+                .setIssuer("plate pay")
+                .compact();
+
+        return TokenResponseDto.TokenInfo.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .accessTokenExpirationTime(ACCESS_TOKEN_EXPIRE_TIME)
+                .refreshTokenExpirationTime(REFRESH_TOKEN_EXPIRE_TIME)
+                .build();
+    }
 }

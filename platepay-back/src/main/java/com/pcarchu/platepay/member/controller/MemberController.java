@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping(value = "/v1/member")
+@RequestMapping(value = "/v1/members")
 public class MemberController {
     private final MemberService memberService;
     private final ResponseDto responseDto;
@@ -23,9 +23,10 @@ public class MemberController {
     @GetMapping("/email")
     public ResponseEntity<?> getMemberByEmail() {
         try {
-            memberService.getByEmail("hi");
+            // 예시로 만든 컨트롤러입니다
+            memberService.getByEmail("ssafy@ssafy.com");
 
-
+            return null;
         } catch (Exception e) {
             log.debug("getMemberByEmail error occurred!");
             return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
