@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,21 +18,27 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(value = "/v1/cars")
 public class CarController {
 
-	private final MemberService memberService;
 	private final ResponseDto responseDto;
 
-	@Operation(summary = "이메일로 사용자 조회", description = "이메일을 이용해 사용자를 조회합니다.")
-	@GetMapping()
-	public ResponseEntity<?> getAllCarsByUser() {
+	@Operation(summary = "소유 차량 조회", description = "사용자가 소유한 모든 차량을 조회합니다.")
+	@GetMapping
+	public ResponseEntity<?> getAllCarsByUser(
+		@AuthenticationPrincipal(expression = "id") Long memberId
+	) {
 		try {
-			// 예시로 만든 컨트롤러입니다
-			memberService.getByEmail("ssafy@ssafy.com");
+			if (memberId == null) {
+				return responseDto.fail("unauthorized", HttpStatus.UNAUTHORIZED);
+			}
 
+			// 비어있어도 200으로 빈 배열 반환(모바일/프론트 편의상)
+			//return responseDto.success(cars, HttpStatus.OK);
 			return null;
+
 		} catch (Exception e) {
-			log.debug("getMemberByEmail error occurred!");
+			log.error("getAllCarsByUser error occurred!", e);
 			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
+
 
 }
