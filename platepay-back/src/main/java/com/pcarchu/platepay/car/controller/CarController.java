@@ -37,7 +37,7 @@ public class CarController {
 
 			return responseDto.success(cars);
 		} catch (Exception e) {
-			log.error("getAllCarsByUser error occurred!", e);
+			log.error("소유 차량을 조회할 수 없습니다.", e);
 			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
