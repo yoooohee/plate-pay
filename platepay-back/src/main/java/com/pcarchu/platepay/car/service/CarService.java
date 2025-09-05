@@ -4,6 +4,7 @@ import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.car.domain.repository.CarRepository;
 import com.pcarchu.platepay.car.dto.CarResponseDto;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -69,5 +70,20 @@ public class CarService {
 			.plateNum(saved.getPlateNum())
 			.carModel(saved.getCarModel())
 			.build();
+	}
+
+	@Transactional
+	public void deleteCar(Long memberId, Long carUid) {
+		// 1. 차량 조회
+		Car car = carRepository.findByUid(carUid)
+			.orElseThrow(() -> new IllegalArgumentException("차량을 찾을 수 없습니다."));
+
+		// 2. 소유자 검증
+		if (!car.getMember().getMemberUid().equals(memberId)) {
+			throw new SecurityException("해당 차량의 소유자가 아닙니다.");
+		}
+
+		// 3. 삭제
+		carRepository.delete(car);
 	}
 }

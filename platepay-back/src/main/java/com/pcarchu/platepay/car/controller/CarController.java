@@ -2,7 +2,6 @@ package com.pcarchu.platepay.car.controller;
 
 import java.util.List;
 
-import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.car.dto.CarResponseDto;
 import com.pcarchu.platepay.car.service.CarService;
 import com.pcarchu.platepay.common.dto.ResponseDto;
@@ -12,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -86,5 +86,30 @@ public class CarController {
 			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
+
+	@Operation(summary = "차량 삭제", description = "사용자가 소유한 차량을 삭제합니다.")
+	@DeleteMapping("/{carId}")
+	public ResponseEntity<?> deleteCar(
+		@AuthenticationPrincipal(expression = "id") Long memberId,
+		@PathVariable("carId") Long carUid
+	) {
+		try {
+			if (memberId == null) {
+				return responseDto.fail("권한이 없습니다.", HttpStatus.UNAUTHORIZED);
+			}
+
+			carService.deleteCar(memberId, carUid);
+
+			return responseDto.success("삭제되었습니다.");
+		} catch (IllegalArgumentException e) { // 존재하지 않는 차량 등
+			return responseDto.fail(e.getMessage(), HttpStatus.NOT_FOUND);
+		} catch (SecurityException e) { // 소유자 아님 등
+			return responseDto.fail("권한이 없습니다.", HttpStatus.FORBIDDEN);
+		} catch (Exception e) {
+			log.error("차량을 삭제할 수 없습니다.", e);
+			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
 
 }

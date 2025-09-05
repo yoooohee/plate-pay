@@ -14,4 +14,6 @@ public interface CarRepository {
 	boolean existsByMember_MemberUidAndNickName(Long memberUid, String nickName);
 
 	Car save(Car car);
+
+	void delete(Car car);
 }

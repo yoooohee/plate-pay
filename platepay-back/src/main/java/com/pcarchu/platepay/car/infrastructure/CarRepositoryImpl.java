@@ -35,4 +35,9 @@ public class CarRepositoryImpl implements CarRepository {
 	public Car save(Car car) {
 		return carRepositoryJpa.save(car);
 	}
+
+	@Override
+	public void delete(Car car) {
+		carRepositoryJpa.delete(car);
+	}
 }
