@@ -1,7 +1,10 @@
 package com.pcarchu.platepay.car.controller;
 
+import java.util.List;
+
+import com.pcarchu.platepay.car.dto.CarResponseDto;
+import com.pcarchu.platepay.car.service.CarService;
 import com.pcarchu.platepay.common.dto.ResponseDto;
-import com.pcarchu.platepay.member.service.MemberService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(value = "/v1/cars")
 public class CarController {
 
+	private final CarService carService;
 	private final ResponseDto responseDto;
 
 	@Operation(summary = "소유 차량 조회", description = "사용자가 소유한 모든 차량을 조회합니다.")
@@ -27,13 +31,11 @@ public class CarController {
 	) {
 		try {
 			if (memberId == null) {
-				return responseDto.fail("unauthorized", HttpStatus.UNAUTHORIZED);
+				return responseDto.fail("권한이 없습니다.", HttpStatus.UNAUTHORIZED);
 			}
+			List<CarResponseDto.CarInfo> cars = carService.getAllCarsByMemberId(memberId);
 
-			// 비어있어도 200으로 빈 배열 반환(모바일/프론트 편의상)
-			//return responseDto.success(cars, HttpStatus.OK);
-			return null;
-
+			return responseDto.success(cars);
 		} catch (Exception e) {
 			log.error("getAllCarsByUser error occurred!", e);
 			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
