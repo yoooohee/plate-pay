@@ -2,6 +2,7 @@ package com.pcarchu.platepay.car.controller;
 
 import java.util.List;
 
+import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.car.dto.CarResponseDto;
 import com.pcarchu.platepay.car.service.CarService;
 import com.pcarchu.platepay.common.dto.ResponseDto;
@@ -12,6 +13,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -42,5 +46,45 @@ public class CarController {
 		}
 	}
 
+	@Operation(summary = "특정 차량 조회", description = "사용자가 소유한 차량 중 특정 차량을 조회합니다.")
+	@GetMapping("/{carId}")
+	public ResponseEntity<?> getCarById(
+		@AuthenticationPrincipal(expression = "id") Long memberId,
+		@PathVariable Long carUid
+	) {
+		try {
+			if (memberId == null) {
+				return responseDto.fail("권한이 없습니다.", HttpStatus.UNAUTHORIZED);
+			}
+
+			CarResponseDto.CarInfo car = carService.getCarById(carUid)
+				.orElseThrow(() -> new IllegalArgumentException("차량을 찾을 수 없습니다."));
+
+			return responseDto.success(car);
+		} catch (Exception e) {
+			log.error("특정 차량을 조회할 수 없습니다.", e);
+			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	@Operation(summary = "차량 별명 바꾸기", description = "사용자가 소유한 차량의 별명을 바꿉니다.")
+	@PatchMapping("/{carId}")
+	public ResponseEntity<?> changeCarNickName(
+		@AuthenticationPrincipal(expression = "id") Long memberId,
+		@PathVariable Long carUid,
+		@RequestBody String nickname
+	) {
+		try {
+			if (memberId == null) {
+				return responseDto.fail("권한이 없습니다.", HttpStatus.UNAUTHORIZED);
+			}
+
+			CarResponseDto.CarInfo car = carService.changeNickName(carUid,nickname);
+			return responseDto.success(car);
+		} catch (Exception e) {
+			log.error("차량 별명을 변경할 수 없습니다.", e);
+			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
 
 }

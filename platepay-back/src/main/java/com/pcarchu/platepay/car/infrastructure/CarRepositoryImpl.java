@@ -25,4 +25,14 @@ public class CarRepositoryImpl implements CarRepository {
 	public Optional<Car> findByUid(Long uid) {
 		return carRepositoryJpa.findById(uid);
 	}
+
+	@Override
+	public boolean existsByMember_MemberUidAndNickName(Long memberUid, String nickName) {
+		return carRepositoryJpa.existsByMember_MemberUidAndNickName(memberUid, nickName);
+	}
+
+	@Override
+	public Car save(Car car) {
+		return carRepositoryJpa.save(car);
+	}
 }

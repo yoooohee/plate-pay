@@ -1,5 +1,6 @@
 package com.pcarchu.platepay.car.service;
 
+import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.car.domain.repository.CarRepository;
 import com.pcarchu.platepay.car.dto.CarResponseDto;
 
@@ -43,5 +44,30 @@ public class CarService {
 				.carModel(car.getCarModel())
 				.build()
 			);
+	}
+
+	/**
+	 * 차량 별명 변경 (회원 내 중복 닉네임 금지)
+	 */
+	public CarResponseDto.CarInfo changeNickName(Long carUid, String nickname) {
+		Car car = carRepository.findByUid(carUid)
+			.orElseThrow(() -> new RuntimeException("차를 찾을 수 없습니다."));
+
+		Long memberId = car.getMember().getMemberUid();
+
+		boolean exists = carRepository.existsByMember_MemberUidAndNickName(memberId, nickname);
+		if (exists && !nickname.equals(car.getNickName())) {
+			throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
+		}
+
+		car.changeNickName(memberId, nickname);
+		Car saved = carRepository.save(car);
+
+		return CarResponseDto.CarInfo.builder()
+			.carUid(saved.getCarUid())
+			.nickName(saved.getNickName())
+			.plateNum(saved.getPlateNum())
+			.carModel(saved.getCarModel())
+			.build();
 	}
 }

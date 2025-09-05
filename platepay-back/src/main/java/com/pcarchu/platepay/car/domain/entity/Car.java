@@ -47,7 +47,6 @@ public class Car extends BaseTimeEntity {
 		this.carModel = carModel;
 	}
 
-
 	public void changeNickName(Long actorMemberId, String newNick) {
 		ensureOwner(actorMemberId);
 		setNickName(newNick);
