@@ -1,0 +1,12 @@
+package com.pcarchu.platepay.car.infrastructure;
+
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.pcarchu.platepay.car.domain.entity.Car;
+
+
+public interface CarRepositoryJpa extends JpaRepository<Car, Long> {
+	List<Car> findByMember_MemberUid(Long memberId);
+}
