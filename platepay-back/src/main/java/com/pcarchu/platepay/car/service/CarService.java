@@ -1,6 +1,5 @@
 package com.pcarchu.platepay.car.service;
 
-import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.car.domain.repository.CarRepository;
 import com.pcarchu.platepay.car.dto.CarResponseDto;
 
@@ -35,7 +34,14 @@ public class CarService {
 	/**
 	 * 차량 UID로 단일 차량 조회
 	 */
-	public Optional<Car> getCarById(Long carUid) {
-		return carRepository.findByUid(carUid);
+	public Optional<CarResponseDto.CarInfo> getCarById(Long carUid) {
+		return carRepository.findByUid(carUid)
+			.map(car -> CarResponseDto.CarInfo.builder()
+				.carUid(car.getCarUid())
+				.nickName(car.getNickName())
+				.plateNum(car.getPlateNum())
+				.carModel(car.getCarModel())
+				.build()
+			);
 	}
 }
