@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping(value = "/v1/cars")
+@RequestMapping(value = "/api/v1/cars")
 public class CarController {
 
 	private final CarService carService;
@@ -33,7 +33,7 @@ public class CarController {
 			if (memberId == null) {
 				return responseDto.fail("권한이 없습니다.", HttpStatus.UNAUTHORIZED);
 			}
-			List<CarResponseDto.CarInfo> cars = carService.getAllCarsByMemberId(memberId);
+			List<CarResponseDto.CarInfo> cars = carService.getAllCarsByMemberId(1L);
 
 			return responseDto.success(cars);
 		} catch (Exception e) {
