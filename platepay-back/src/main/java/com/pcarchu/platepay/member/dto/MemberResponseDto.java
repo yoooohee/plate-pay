@@ -9,7 +9,11 @@ public class MemberResponseDto {
     @Getter
     @AllArgsConstructor
     public static class MemberInfo {
+        private Long memberUid;
         private String name;
         private String email;
+        private String phoneNum;
+        private String loginType;
+        private Boolean isActive;
     }
 }

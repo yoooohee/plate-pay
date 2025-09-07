@@ -31,7 +31,6 @@ public class MemberRequestDto {
     @AllArgsConstructor
     public static class UpdateMember {
         private String name;
-        private String email;
         private String phoneNum;
         private String isActive;
         private String payPwd;
