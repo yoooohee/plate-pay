@@ -31,6 +31,7 @@ public class MemberController {
             return responseDto.success(MemberResponseDto.MemberInfo.builder()
                             .memberUid(member.getMemberUid())
                             .name(member.getName())
+                            .nickname(member.getNickname())
                             .email(member.getEmail())
                             .phoneNum(member.getPhoneNum())
                             .loginType(member.getLoginType())
