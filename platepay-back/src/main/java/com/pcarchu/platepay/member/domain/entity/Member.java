@@ -4,9 +4,13 @@ import com.pcarchu.platepay.common.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.Comment;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Getter
 @Entity
@@ -20,15 +24,19 @@ public class Member extends BaseTimeEntity {
     private Long memberUid;
 
     @Comment("이름")
-    @Column(name = "name", length = 50, nullable = false)
+    @Column(name = "name", length = 50, nullable = true)
     private String name;
+
+    @Comment("닉네임")
+    @Column(name = "nickname", length = 50, nullable = false)
+    private String nickname;
 
     @Comment("이메일")
     @Column(name = "email", length = 50, nullable = false)
     private String email;
 
     @Comment("전화번호")
-    @Column(name = "phone_num", length = 50, nullable = false)
+    @Column(name = "phone_num", length = 50, nullable = true)
     private String phoneNum;
 
     @Comment("로그인 종류")
@@ -47,6 +55,12 @@ public class Member extends BaseTimeEntity {
     @ElementCollection(fetch = FetchType.EAGER)
     private List<String> roles = new ArrayList<>();
 
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return this.roles.stream()
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toList());
+    }
+
     public void changeName(String name) {
         this.name = name;
     }
@@ -59,13 +73,10 @@ public class Member extends BaseTimeEntity {
         this.payPwd = payPwd;
     }
 
-    public void toggleIsActive() {
-
-    }
-
     @Builder
-    public Member(String name, String email, String phoneNum, String loginType, Boolean isActive, String payPwd, List<String> roles) {
+    public Member(String name, String nickname, String email, String phoneNum, String loginType, Boolean isActive, String payPwd, List<String> roles) {
         this.name = name;
+        this.nickname = nickname;
         this.email = email;
         this.phoneNum = phoneNum;
         this.loginType = loginType;

@@ -1,8 +1,8 @@
 package com.pcarchu.platepay.car.domain.entity;
 
 import com.pcarchu.platepay.common.domain.BaseTimeEntity;
-import com.pcarchu.platepay.member.domain.Member;
 
+import com.pcarchu.platepay.member.domain.entity.Member;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.Comment;
