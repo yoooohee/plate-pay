@@ -3,7 +3,7 @@ package com.pcarchu.platepay.common.service.oauth;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pcarchu.platepay.common.dto.ResponseDto;
 import com.pcarchu.platepay.common.dto.token.TokenResponseDto;
-import com.pcarchu.platepay.member.domain.Member;
+import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.security.dto.CustomOAuth2User;
 import com.pcarchu.platepay.security.provider.TokenProvider;
 import jakarta.servlet.http.HttpServletRequest;

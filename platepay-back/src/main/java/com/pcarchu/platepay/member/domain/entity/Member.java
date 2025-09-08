@@ -1,4 +1,4 @@
-package com.pcarchu.platepay.member.domain;
+package com.pcarchu.platepay.member.domain.entity;
 
 import com.pcarchu.platepay.common.domain.BaseTimeEntity;
 import jakarta.persistence.*;
@@ -46,6 +46,22 @@ public class Member extends BaseTimeEntity {
     @Column
     @ElementCollection(fetch = FetchType.EAGER)
     private List<String> roles = new ArrayList<>();
+
+    public void changeName(String name) {
+        this.name = name;
+    }
+
+    public void changePhoneNum(String phoneNum) {
+        this.phoneNum = phoneNum;
+    }
+
+    public void changePayPwd(String payPwd) {
+        this.payPwd = payPwd;
+    }
+
+    public void toggleIsActive() {
+
+    }
 
     @Builder
     public Member(String name, String email, String phoneNum, String loginType, Boolean isActive, String payPwd, List<String> roles) {
