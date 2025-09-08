@@ -17,4 +17,9 @@ public class OAuthTest {
     public String kakao() {
         return "/kakao/main";
     }
+
+    @GetMapping("/success")
+    public String success() {
+        return "/kakao/success";
+    }
 }

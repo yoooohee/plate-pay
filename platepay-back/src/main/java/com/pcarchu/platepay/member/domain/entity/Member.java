@@ -32,7 +32,7 @@ public class Member extends BaseTimeEntity {
     private String email;
 
     @Comment("전화번호")
-    @Column(name = "phone_num", length = 50, nullable = false)
+    @Column(name = "phone_num", length = 50, nullable = true)
     private String phoneNum;
 
     @Comment("로그인 종류")
@@ -61,10 +61,6 @@ public class Member extends BaseTimeEntity {
 
     public void changePayPwd(String payPwd) {
         this.payPwd = payPwd;
-    }
-
-    public void toggleIsActive() {
-
     }
 
     @Builder
