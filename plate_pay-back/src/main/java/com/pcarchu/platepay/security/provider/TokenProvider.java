@@ -2,6 +2,7 @@ package com.pcarchu.platepay.security.provider;
 
 import com.pcarchu.platepay.common.dto.token.TokenResponseDto;
 import com.pcarchu.platepay.member.domain.entity.Member;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import lombok.extern.slf4j.Slf4j;
@@ -85,5 +86,32 @@ public class TokenProvider {
                 .accessTokenExpirationTime(ACCESS_TOKEN_EXPIRE_TIME)
                 .refreshTokenExpirationTime(REFRESH_TOKEN_EXPIRE_TIME)
                 .build();
+    }
+
+    public String validateAndGetEmail(String token) {
+        Claims claims = Jwts.parser()
+                .setSigningKey(key)
+                .parseClaimsJws(token)
+                .getBody();
+
+        return claims.getSubject();
+    }
+
+    public boolean validateToken(String token) {
+        try {
+            Claims claims = Jwts.parser().setSigningKey(key).parseClaimsJws(token).getBody();
+            long expirationTimeMillis = claims.getExpiration().getTime();
+            long currentTimeMillis = System.currentTimeMillis();
+
+            if (expirationTimeMillis < currentTimeMillis) {
+                // token is expired
+                return false;
+            }
+
+            return true;
+        } catch (Exception e) {
+            log.debug("validateToken error");
+        }
+        return false;
     }
 }

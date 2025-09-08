@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @Slf4j
@@ -59,11 +60,10 @@ public class MemberController {
     }
 
     @Operation(summary = "회원 탈퇴", description = "회원 탈퇴를 진행합니다.")
-    @DeleteMapping("/{member-id}")
-    public ResponseEntity<?> withdraw(@PathVariable("member-id") Long memberId) {
-        // todo AuthenticationPrincipal 방식으로 수정 필요
+    @DeleteMapping
+    public ResponseEntity<?> withdraw(@AuthenticationPrincipal Member member) {
         try {
-            memberService.withdraw(memberId);
+            memberService.withdraw(member.getMemberUid());
 
             return responseDto.success();
         } catch (Exception e) {
