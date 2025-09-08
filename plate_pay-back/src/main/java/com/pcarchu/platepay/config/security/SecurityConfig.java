@@ -1,5 +1,7 @@
 package com.pcarchu.platepay.config.security;
 
+import com.pcarchu.platepay.common.service.oauth.OAuth2SuccessHandler;
+import com.pcarchu.platepay.common.service.oauth.OAuth2UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -33,6 +35,9 @@ public class SecurityConfig {
     @Value("${app.front.url}")
     private String frontUrl;
 
+    private final OAuth2UserService oAuth2UserService;
+    private final OAuth2SuccessHandler oAuth2SuccessHandler;
+
     //private final JwtAuthenticationFilter jwtAuthenticationFilter;
     @Bean
     @Order(SecurityProperties.BASIC_AUTH_ORDER)
@@ -46,6 +51,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorizeRequests->
                         authorizeRequests
                                 .anyRequest().permitAll()
+                )
+                .oauth2Login(oauth2 -> oauth2
+                        .userInfoEndpoint(user -> user.userService(oAuth2UserService))
+                        .successHandler(oAuth2SuccessHandler)
                 );
                 //.addFilterAfter(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

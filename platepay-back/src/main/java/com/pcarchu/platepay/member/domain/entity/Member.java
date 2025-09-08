@@ -20,8 +20,12 @@ public class Member extends BaseTimeEntity {
     private Long memberUid;
 
     @Comment("이름")
-    @Column(name = "name", length = 50, nullable = false)
+    @Column(name = "name", length = 50, nullable = true)
     private String name;
+
+    @Comment("닉네임")
+    @Column(name = "nickname", length = 50, nullable = false)
+    private String nickname;
 
     @Comment("이메일")
     @Column(name = "email", length = 50, nullable = false)
@@ -64,8 +68,9 @@ public class Member extends BaseTimeEntity {
     }
 
     @Builder
-    public Member(String name, String email, String phoneNum, String loginType, Boolean isActive, String payPwd, List<String> roles) {
+    public Member(String name, String nickname, String email, String phoneNum, String loginType, Boolean isActive, String payPwd, List<String> roles) {
         this.name = name;
+        this.nickname = nickname;
         this.email = email;
         this.phoneNum = phoneNum;
         this.loginType = loginType;
