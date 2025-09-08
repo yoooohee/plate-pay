@@ -78,6 +78,9 @@ dependencies {
 	annotationProcessor 'org.projectlombok:lombok'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+	//elastic search
+	implementation "org.springframework.data:spring-data-elasticsearch"
 }
 
 tasks.named('test') {

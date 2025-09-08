@@ -19,6 +19,10 @@ public class Store extends BaseTimeEntity {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long storeUid;
 
+	@Comment("매장명")
+	@Column(name = "store_name", nullable = false)
+	private String storeName;
+
 	@Comment("경도")
 	@Column(name = "longitude", nullable = false)
 	private double longitude;
@@ -49,10 +53,11 @@ public class Store extends BaseTimeEntity {
 	private String storeUrl;
 
 	@Builder
-	public Store(Long storeUid, double longitude, double latitude, String address, String roadAddress,
+	public Store(Long storeUid, String storeName,double longitude, double latitude, String address, String roadAddress,
 		String storePhoneNum,
 		StoreType storeType, String storeUrl) {
 		this.storeUid = storeUid;
+		this.storeName = storeName;
 		this.longitude = longitude;
 		this.latitude = latitude;
 		this.address = address;
