@@ -1,16 +1,15 @@
 package com.pcarchu.platepay.common.service.oauth;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pcarchu.platepay.common.dto.ResponseDto;
 import com.pcarchu.platepay.common.dto.token.TokenResponseDto;
-import com.pcarchu.platepay.member.domain.Member;
+import com.pcarchu.platepay.member.domain.entity.Member;
+import com.pcarchu.platepay.member.dto.MemberResponseDto;
 import com.pcarchu.platepay.security.dto.CustomOAuth2User;
 import com.pcarchu.platepay.security.provider.TokenProvider;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
@@ -21,7 +20,12 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
     private final TokenProvider tokenProvider;
-    private final ResponseDto responseDto;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record ApiResponse<T>(boolean success, T data, String message) {
+        public static <T> ApiResponse<T> ok(T data) { return new ApiResponse<>(true, data, null); }
+        public static <T> ApiResponse<T> fail(String msg) { return new ApiResponse<>(false, null, msg); }
+    }
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request,
@@ -32,28 +36,27 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
         TokenResponseDto.TokenInfo tokenInfo = tokenProvider.generateOAuthTokens(member);
 
-        /*tokenInfo.setMemberInfo(MemberResponseDto.MemberInfo.builder()
-                .mno(member.getMno())
+        tokenInfo.setMemberInfo(MemberResponseDto.MemberInfo.builder()
+                .memberUid(member.getMemberUid())
                 .name(member.getName())
+                .nickname(member.getNickname())
                 .email(member.getEmail())
-                .role(member.getRole())
-                .build());*/
+                .phoneNum(member.getPhoneNum())
+                .loginType(member.getLoginType())
+                .isActive(member.getIsActive())
+                .build());
 
         if (tokenInfo == null) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            writeJsonResponse(response, responseDto.fail("login failed.", HttpStatus.BAD_REQUEST));
+            new ObjectMapper().writeValue(response.getWriter(), ApiResponse.fail("login failed."));
+
             return;
         }
 
-        response.sendRedirect("http://localhost:3000/outh-success");
-    }
-
-    private void writeJsonResponse(HttpServletResponse response, ResponseEntity<?> entity) throws IOException {
+        response.setStatus(HttpServletResponse.SC_OK);
+        response.setCharacterEncoding("UTF-8");
         response.setContentType("application/json;charset=UTF-8");
-        response.setStatus(entity.getStatusCodeValue());
 
-        ObjectMapper objectMapper = new ObjectMapper();
-        String json = objectMapper.writeValueAsString(entity.getBody());
-        response.getWriter().write(json);
+        new ObjectMapper().writeValue(response.getWriter(), ApiResponse.ok(tokenInfo));
     }
 }

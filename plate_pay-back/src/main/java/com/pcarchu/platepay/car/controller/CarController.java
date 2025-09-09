@@ -11,13 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
@@ -27,6 +21,19 @@ public class CarController {
 
 	private final CarService carService;
 	private final ResponseDto responseDto;
+
+	@Operation(summary = "차량 등록 1차 검증", description = "사용자 차량 등록 1차 검증 과정을 수행합니다.")
+	@PostMapping("/cars/car-registration-a/issuance/initial")
+	public ResponseEntity<?> registerCar() {
+		try {
+
+
+			return null;
+		} catch (Exception e) {
+			log.error("차량 검증을 수행할 수 없습니다.", e);
+			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
 
 	@Operation(summary = "소유 차량 조회", description = "사용자가 소유한 모든 차량을 조회합니다.")
 	@GetMapping
