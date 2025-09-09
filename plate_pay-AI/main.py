@@ -191,7 +191,7 @@ def extract_license_plate_text(ocr_results):
 async def root():
     return {"message": "License Plate OCR API"}
 
-@app.post("/ocr/license-plate")
+@app.post("/api/v1/ocr/license-plate")
 async def ocr_license_plate(file: UploadFile = File(...)):
     """이미지에서 번호판 텍스트를 추출하는 엔드포인트"""
     
@@ -280,32 +280,71 @@ async def ocr_license_plate(file: UploadFile = File(...)):
         if unique_plates:
             return JSONResponse({
                 "success": True,
-                "license_plates": unique_plates,
-                "best_result": unique_plates[0]["text"],
-                "debug": debug_info
+                "plate_number": unique_plates[0]["text"]
             })
         else:
-            all_text = []
-            for vehicle in vehicles:
-                x1, y1, x2, y2 = vehicle['bbox']
-                vehicle_crop = image_array[y1:y2, x1:x2]
-                all_results = reader.readtext(vehicle_crop)
-                
-                for (bbox, text, confidence) in all_results:
-                    if confidence > 0.3:
-                        bbox_converted = [[int(point[0]) + x1, int(point[1]) + y1] for point in bbox]
-                        all_text.append({
-                            "text": text.strip(),
-                            "confidence": float(confidence),
-                            "bbox": bbox_converted
-                        })
-            
+            return JSONResponse({
+                "success": False,
+                "message": "번호판을 찾지 못했습니다."
+            })
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"이미지 처리 중 오류 발생: {str(e)}")
+
+@app.post("/api/v1/ocr/non-yolo-license-plate")
+async def ocr_license_plate_direct(file: UploadFile = File(...)):
+    """YOLO 없이 번호판 이미지에서 직접 텍스트를 추출하는 엔드포인트"""
+    
+    if not file.content_type.startswith('image/'):
+        raise HTTPException(status_code=400, detail="업로드된 파일이 이미지가 아닙니다.")
+    
+    try:
+        image_data = await file.read()
+        image = Image.open(io.BytesIO(image_data))
+        
+        image_array = np.array(image)
+        if len(image_array.shape) == 3:
+            image_array = cv2.cvtColor(image_array, cv2.COLOR_RGB2BGR)
+        
+        # 원본 이미지에서 OCR 수행
+        original_results = reader.readtext(image_array)
+        
+        # 이미지 향상 후 OCR 수행
+        enhanced_image = enhance_license_plate(image_array)
+        enhanced_results = reader.readtext(enhanced_image)
+        
+        # 기본 전처리 후 OCR 수행 (추가 옵션)
+        preprocessed_image = preprocess_image(image_array)
+        preprocessed_results = reader.readtext(preprocessed_image)
+        
+        # 모든 결과 합치기
+        combined_results = original_results + enhanced_results + preprocessed_results
+        
+        # 번호판 텍스트 추출
+        license_plates = extract_license_plate_text(combined_results)
+        
+        # 신뢰도 순으로 정렬
+        license_plates.sort(key=lambda x: x["confidence"], reverse=True)
+        
+        # 중복 제거
+        unique_plates = []
+        seen_texts = set()
+        for plate in license_plates:
+            if plate['text'] not in seen_texts:
+                unique_plates.append(plate)
+                seen_texts.add(plate['text'])
+        
+        if unique_plates:
             return JSONResponse({
                 "success": True,
-                "license_plates": [],
-                "all_detected_text": all_text,
-                "debug": debug_info,
-                "message": "번호판을 찾을 수 없어서 모든 감지된 텍스트를 반환합니다."
+                "plate_number": unique_plates[0]["text"],
+                "confidence": unique_plates[0]["confidence"],
+                "all_candidates": [{"text": p["text"], "confidence": p["confidence"]} for p in unique_plates[:3]]
+            })
+        else:
+            return JSONResponse({
+                "success": False,
+                "message": "번호판을 찾지 못했습니다."
             })
         
     except Exception as e:
