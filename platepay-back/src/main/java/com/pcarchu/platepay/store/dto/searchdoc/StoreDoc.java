@@ -1,4 +1,4 @@
-package com.pcarchu.platepay.store.searchdoc;
+package com.pcarchu.platepay.store.dto.searchdoc;
 
 import lombok.*;
 import org.springframework.data.annotation.Id;
@@ -6,7 +6,7 @@ import org.springframework.data.elasticsearch.annotations.*;
 import org.springframework.data.elasticsearch.core.geo.GeoPoint;
 
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
-@Document(indexName = "stores")
+@Document(indexName = "store_v2")
 public class StoreDoc {
 
 	@Id
@@ -16,7 +16,7 @@ public class StoreDoc {
 	private String storeName;
 
 	@Field(type = FieldType.Keyword)
-	private String storeType;               // enum이면 name() 저장 권장
+	private String storeType;
 
 	@Field(type = FieldType.Text)
 	private String storeTypeDesc;

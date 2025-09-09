@@ -5,7 +5,7 @@ import java.util.List;
 
 import com.pcarchu.platepay.store.domain.enums.StoreType;
 import com.pcarchu.platepay.store.dto.StoreResponseDto;
-import com.pcarchu.platepay.store.searchdoc.StoreDoc;
+import com.pcarchu.platepay.store.dto.searchdoc.StoreDoc;
 
 import co.elastic.clients.elasticsearch._types.DistanceUnit;
 import co.elastic.clients.elasticsearch._types.SortOptions;

@@ -36,6 +36,7 @@ public class StoreController {
 		}
 	}
 
+	@Operation(summary = "매장 검색", description = "매장들을 검색합니다.")
 	@GetMapping("/search")
 	public ResponseEntity<?> search(
 		@RequestParam double lat,
