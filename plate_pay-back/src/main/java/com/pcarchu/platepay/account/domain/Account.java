@@ -1,8 +1,8 @@
 package com.pcarchu.platepay.account.domain;
 
 import com.pcarchu.platepay.bank.domain.Bank;
+import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.common.domain.BaseTimeEntity;
-import com.pcarchu.platepay.member.domain.Member;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;

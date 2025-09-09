@@ -3,7 +3,7 @@ package com.pcarchu.platepay.account.service;
 import com.pcarchu.platepay.account.domain.Account;
 import com.pcarchu.platepay.account.dto.AccountResponseDto;
 import com.pcarchu.platepay.account.repository.AccountRepository;
-import com.pcarchu.platepay.member.domain.Member;
+import com.pcarchu.platepay.member.domain.entity.Member;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
