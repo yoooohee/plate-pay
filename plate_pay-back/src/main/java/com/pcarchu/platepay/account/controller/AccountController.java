@@ -1,0 +1,74 @@
+package com.pcarchu.platepay.account.controller;
+
+
+import com.pcarchu.platepay.account.dto.AccountRequestDto;
+import com.pcarchu.platepay.account.dto.AccountResponseDto;
+import com.pcarchu.platepay.account.service.AccountService;
+import com.pcarchu.platepay.common.dto.ResponseDto;
+import com.pcarchu.platepay.member.domain.entity.Member;
+import io.swagger.v3.oas.annotations.Operation;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@Slf4j
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(value = "/v1/accounts")
+public class AccountController {
+    private final AccountService accountService;
+    private final ResponseDto responseDto;
+
+    @Operation(summary = "사용자 계좌 조회", description = "사용자가 등록한 계좌를 조회합니다.")
+    @GetMapping("/")
+    public ResponseEntity<?> getAccounts(@AuthenticationPrincipal Member loginMember) {
+        try {
+            List<AccountResponseDto.AccountInfo> list = accountService.getAccounts(loginMember);
+            return responseDto.success(list, "계좌 목록 조회 성공", HttpStatus.OK);
+        } catch (Exception e) {
+            log.debug("getAccounts error occurred!");
+            return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "주 계좌 변경", description = "결제용 주 계좌를 변경합니다.")
+    @PatchMapping("/{accountId}/primary")
+    public ResponseEntity<?> setMainAccount(@AuthenticationPrincipal Member loginMember, @PathVariable Long accountId) {
+        try {
+            accountService.setMainAccount(loginMember, accountId);
+            return responseDto.success("주 계좌 변경 성공");
+        } catch (Exception e) {
+            log.debug("setMainAccount error occurred!");
+            return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "주 계좌 삭제", description = "계좌를 삭제합니다.")
+    @DeleteMapping("/{accountId}")
+    public ResponseEntity<?> deleteAccount(@AuthenticationPrincipal Member loginMember, @PathVariable Long accountId) {
+        try {
+            accountService.deleteAccount(loginMember, accountId);
+            return responseDto.success("계좌 삭제 성공");
+        } catch (Exception e) {
+            log.debug("deleteAccount error occurred!");
+            return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "계좌 이름 변경", description = "계좌 이름을 합니다.")
+    @PatchMapping("/{accountId}")
+    public ResponseEntity<?> setAccountName(@AuthenticationPrincipal Member loginMember, @PathVariable Long accountId, AccountRequestDto.AccountNameRequestDto requestDto) {
+        try {
+            accountService.setAccountName(loginMember, accountId, requestDto.getNewName());
+            return responseDto.success("계좌 이름 변경 성공");
+        } catch (Exception e) {
+            log.debug("setAccountName error occurred!");
+            return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+}
