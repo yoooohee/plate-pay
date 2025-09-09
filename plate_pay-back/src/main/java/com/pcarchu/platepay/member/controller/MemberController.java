@@ -1,49 +1,73 @@
 package com.pcarchu.platepay.member.controller;
 
 import com.pcarchu.platepay.common.dto.ResponseDto;
-import com.pcarchu.platepay.member.domain.Member;
+import com.pcarchu.platepay.member.domain.entity.Member;
+import com.pcarchu.platepay.member.dto.MemberRequestDto;
+import com.pcarchu.platepay.member.dto.MemberResponseDto;
 import com.pcarchu.platepay.member.service.MemberService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping(value = "/v1/members")
+@RequestMapping(value = "/api/v1/members")
 public class MemberController {
     private final MemberService memberService;
     private final ResponseDto responseDto;
 
-    @Operation(summary = "이메일로 사용자 조회", description = "이메일을 이용해 사용자를 조회합니다.")
-    @GetMapping("/email")
-    public ResponseEntity<?> getMemberByEmail() {
+    @Operation(summary = "회원 단일 조회", description = "회원 단일 조회를 진행합니다.")
+    @GetMapping("/{member-id}")
+    public ResponseEntity<?> getMember(@PathVariable("member-id") Long memberId) {
         try {
-            // 예시로 만든 컨트롤러입니다
-            memberService.getByEmail("ssafy@ssafy.com");
+            Member member = memberService.getMemberById(memberId).orElseThrow(
+                    () -> new RuntimeException("해당 유저가 없습니다.")
+            );
 
-            return null;
+            return responseDto.success(MemberResponseDto.MemberInfo.builder()
+                            .memberUid(member.getMemberUid())
+                            .name(member.getName())
+                            .email(member.getEmail())
+                            .phoneNum(member.getPhoneNum())
+                            .loginType(member.getLoginType())
+                            .loginType(member.getLoginType())
+                            .build());
+
         } catch (Exception e) {
-            log.debug("getMemberByEmail error occurred!");
-            return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+            log.error("회원 단일 조회 중 예외 발생", e);
+            return responseDto.fail("회원 단일 조회 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
+    @Operation(summary = "회원 정보 수정", description = "회원 정보 수정을 진행합니다.")
     @PutMapping("/{member-id}")
-    public ResponseEntity<?> updateMember() {
+    public ResponseEntity<?> updateMember(@PathVariable("member-id") Long memberId,
+                                          @RequestBody MemberRequestDto.UpdateMember newMember) {
         try {
-            //Member updatedMember = memberService.
+            memberService.updateById(memberId, newMember);
 
-            return null;
+            return responseDto.success();
         } catch (Exception e) {
             log.error("회원 정보 수정 중 예외 발생", e);
             return responseDto.fail("회원 정보 수정 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "회원 탈퇴", description = "회원 탈퇴를 진행합니다.")
+    @DeleteMapping("/{member-id}")
+    public ResponseEntity<?> withdraw(@PathVariable("member-id") Long memberId) {
+        // todo AuthenticationPrincipal 방식으로 수정 필요
+        try {
+            memberService.withdraw(memberId);
+
+            return responseDto.success();
+        } catch (Exception e) {
+            log.error("회원 탈퇴 중 예외 발생", e);
+            return responseDto.fail("회원 탈퇴 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }

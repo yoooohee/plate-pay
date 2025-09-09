@@ -1,7 +1,7 @@
 package com.pcarchu.platepay.security.provider;
 
 import com.pcarchu.platepay.common.dto.token.TokenResponseDto;
-import com.pcarchu.platepay.member.domain.Member;
+import com.pcarchu.platepay.member.domain.entity.Member;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import lombok.extern.slf4j.Slf4j;

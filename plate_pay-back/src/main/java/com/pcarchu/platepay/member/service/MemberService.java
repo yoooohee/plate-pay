@@ -1,11 +1,13 @@
 package com.pcarchu.platepay.member.service;
 
-import com.pcarchu.platepay.member.domain.Member;
+import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.dto.MemberRequestDto;
 
 import java.util.Optional;
 
 public interface MemberService {
+    Optional<Member> getMemberById(Long memberId);
     Optional<Member> getByEmail(String email);
     Optional<Member> updateById(Long memberId, MemberRequestDto.UpdateMember updateMember);
+    void withdraw(Long memberId);
 }
