@@ -1,6 +1,7 @@
 package com.pcarchu.platepay.member.controller;
 
 import com.pcarchu.platepay.common.dto.ResponseDto;
+import com.pcarchu.platepay.member.domain.Member;
 import com.pcarchu.platepay.member.service.MemberService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,4 +35,15 @@ public class MemberController {
         }
     }
 
+    @PutMapping("/{member-id}")
+    public ResponseEntity<?> updateMember() {
+        try {
+            //Member updatedMember = memberService.
+
+            return null;
+        } catch (Exception e) {
+            log.error("회원 정보 수정 중 예외 발생", e);
+            return responseDto.fail("회원 정보 수정 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
 }
