@@ -1,10 +1,17 @@
+# 기본 패키지 (빠른 설치)
 fastapi==0.104.1
 uvicorn[standard]==0.24.0
 python-multipart==0.0.6
 pillow==9.5.0
-opencv-python==4.8.1.78
-easyocr==1.7.0
 numpy==1.24.3
+
+# OpenCV (헤드리스 버전 - 더 빠름)
+opencv-python-headless==4.8.1.78
+
+# PyTorch CPU 전용 (훨씬 빠른 다운로드)
+torch==2.1.0+cpu -f https://download.pytorch.org/whl/torch_stable.html
+torchvision==0.16.0+cpu -f https://download.pytorch.org/whl/torch_stable.html
+
+# AI 모델 (필요시만)
+easyocr==1.7.0
 ultralytics==8.0.196
-torch
-torchvision
