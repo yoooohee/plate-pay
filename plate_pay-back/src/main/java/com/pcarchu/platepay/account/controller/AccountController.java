@@ -5,7 +5,7 @@ import com.pcarchu.platepay.account.dto.AccountRequestDto;
 import com.pcarchu.platepay.account.dto.AccountResponseDto;
 import com.pcarchu.platepay.account.service.AccountService;
 import com.pcarchu.platepay.common.dto.ResponseDto;
-import com.pcarchu.platepay.member.domain.Member;
+import com.pcarchu.platepay.member.domain.entity.Member;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
