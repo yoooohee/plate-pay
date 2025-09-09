@@ -84,6 +84,12 @@ spring:
       port: 6379
       host: localhost
 
+# SSAFY
+ssafy:
+  api:
+    key: bab1335d4ac04c019f84397600ff1198
+    url: https://finopenapi.ssafy.io
+
 # JWT
 jwt:
   secret: jA+YxXxRUvN+uE0V3zYmWg4kaSFO5XT+ANeOE93Eeb7Inw9BQ4QLQZgqZjC/qEygdz9WejAjNs80zyPvjh+7tA==

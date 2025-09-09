@@ -7,6 +7,7 @@ import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.dto.MemberResponseDto;
 import com.pcarchu.platepay.security.dto.CustomOAuth2User;
 import com.pcarchu.platepay.security.provider.TokenProvider;
+import io.micrometer.common.util.StringUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +47,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                 .isActive(member.getIsActive())
                 .build());
 
+        //if (tokenInfo == null || StringUtils.isEmpty(member.getUserKey())) {
         if (tokenInfo == null) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             new ObjectMapper().writeValue(response.getWriter(), ApiResponse.fail("login failed."));
@@ -53,7 +55,13 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
             return;
         }
 
-        response.setStatus(HttpServletResponse.SC_OK);
+        if (StringUtils.isEmpty(member.getName()) || StringUtils.isEmpty(member.getNickname())) {
+            // 처음 회원가입 했을 경우
+            response.setStatus(HttpServletResponse.SC_CREATED);
+        } else {
+            response.setStatus(HttpServletResponse.SC_OK);
+        }
+
         response.setCharacterEncoding("UTF-8");
         response.setContentType("application/json;charset=UTF-8");
 
