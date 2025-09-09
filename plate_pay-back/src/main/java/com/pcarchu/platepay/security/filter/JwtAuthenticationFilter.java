@@ -2,6 +2,7 @@ package com.pcarchu.platepay.security.filter;
 
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.domain.repository.MemberRepository;
+import com.pcarchu.platepay.member.service.MemberService;
 import com.pcarchu.platepay.security.provider.TokenProvider;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
