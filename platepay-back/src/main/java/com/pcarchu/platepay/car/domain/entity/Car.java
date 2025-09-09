@@ -40,13 +40,6 @@ public class Car extends BaseTimeEntity {
 	@Column(name = "car_model", length = 50, nullable = false)
 	private String carModel;
 
-	@Builder
-	public Car(String nickName,String plateNum, String carModel) {
-		this.nickName = nickName;
-		this.plateNum = plateNum;
-		this.carModel = carModel;
-	}
-
 	public void changeNickName(Long actorMemberId, String newNick) {
 		ensureOwner(actorMemberId);
 		setNickName(newNick);
@@ -76,7 +69,6 @@ public class Car extends BaseTimeEntity {
 		if (plateNum == null || plateNum.trim().isEmpty())
 			throw new IllegalArgumentException("번호판을 입력하세요.");
 		String v = plateNum.trim().toUpperCase();
-		// 팀 규칙에 따라 정규식 보강 가능
 		if (v.length() < 4 || v.length() > 10)
 			throw new IllegalArgumentException("번호판 형식이 올바르지 않습니다.");
 		this.plateNum = v;
@@ -88,5 +80,12 @@ public class Car extends BaseTimeEntity {
 		String v = carModel.trim();
 		if (v.length() > 50) throw new IllegalArgumentException("차종은 50자 이하입니다.");
 		this.carModel = v;
+	}
+
+	@Builder
+	public Car(String nickName,String plateNum, String carModel) {
+		this.nickName = nickName;
+		this.plateNum = plateNum;
+		this.carModel = carModel;
 	}
 }
