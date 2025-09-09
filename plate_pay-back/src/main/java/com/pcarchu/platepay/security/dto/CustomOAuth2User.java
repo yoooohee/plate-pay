@@ -1,6 +1,6 @@
 package com.pcarchu.platepay.security.dto;
 
-import com.pcarchu.platepay.member.domain.Member;
+import com.pcarchu.platepay.member.domain.entity.Member;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 

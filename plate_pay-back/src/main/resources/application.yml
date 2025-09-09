@@ -2,11 +2,23 @@ spring:
   profiles:
     default: dev
 
+  #THYMELEAF
+  thymeleaf:
+    cache: false
+    check-template: true
+    check-template-location: true
+    enabled: true
+    encoding: UTF-8
+    mode: HTML
+    prefix: classpath:templates/
+    suffix: .html
+    template-resolver-order: 1
+
   # Database
   datasource:
     url: jdbc:postgresql://localhost:5432/platepay
     driver-class-name: org.postgresql.Driver
-    username: admin
+    username: postgres
     password: 1234
 
   # JPA
@@ -29,6 +41,29 @@ spring:
           timeout: 5000
           starttls:
             enable: true
+
+  # oauth
+  security:
+    oauth2:
+      client:
+        provider:
+          kakao:
+            authorization-uri: https://kauth.kakao.com/oauth/authorize
+            token-uri: https://kauth.kakao.com/oauth/token
+            user-info-uri: https://kapi.kakao.com/v2/user/me
+            user-name-attribute: id
+        registration:
+          kakao:
+            client-id: c7b03e069625574a3cde960ec972f4d5
+            client-secret: DJRAJ3PLmrehXsotKuvIfqZJUs8Ue2mJ
+            client-authentication-method: client_secret_post
+            redirect-uri: http://localhost:8080/login/oauth2/code/kakao
+            authorization-grant-type: authorization_code
+            client-name: kakao
+            scope:
+              - profile_nickname
+              - profile_image
+              - account_email
 
   # redis
   data:
@@ -92,3 +127,77 @@ spring:
   config:
     activate:
       on-profile: prod
+
+---
+
+spring:
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+  config:
+    activate:
+      on-profile: jinnodev
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/platepay
+    driver-class-name: org.postgresql.Driver
+    username: postgres
+    password: love140515
+
+    # JPA
+  jpa:
+    hibernate:
+      ddl-auto: update
+      use_sql_comments: true
+    show-sql: true
+    defer-datasource-initialization: true
+
+    # email
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: yolo.bringit.207
+    password: lhuf hwoa qgwd jlpj
+    properties:
+      mail:
+        smtp:
+          auth: true
+          timeout: 5000
+          starttls:
+            enable: true
+
+  # redis
+  data:
+    redis:
+      port: 6379
+      host: localhost
+
+  # JWT
+jwt:
+  secret: jA+YxXxRUvN+uE0V3zYmWg4kaSFO5XT+ANeOE93Eeb7Inw9BQ4QLQZgqZjC/qEygdz9WejAjNs80zyPvjh+7tA==
+  expiration: 1296000000
+
+# S3/R2
+aws:
+  s3:
+    publicUrl: https://pub-1b87520b13004863b6faad8458f37850.r2.dev
+    endpointUrl: https://893ddb890911cb604dfcb67dbb99057c.r2.cloudflarestorage.com
+    bucket: yolo-bringit
+    region: APAC
+  accessKey: 41fa6efee1a1029b21a8086312e801c1
+  secretKey: 55115f9f5018f9c0d3400c9bee21481d2d12a19e8aaa928f2f9e941372d77f80
+
+# swagger
+springdoc:
+  swagger-ui:
+    enabled: true
+    display-request-duration: true
+
+swagger:
+  server-url: http://localhost:8080/api/v1/users
+
+server.port: 8080
+
+app:
+  front.url: http://localhost:8081
