@@ -1,25 +1,27 @@
 version: "3.9"
+
 services:
   app:
     build: .
-    container_name: spring-app
+    container_name: plate-app
     depends_on:
-      - elasticsearch
+      - plate-elasticsearch
     ports:
       - "${SPRING_PORT}:8080"
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       SPRING_DATASOURCE_URL: jdbc:postgresql://${RDS_HOST}:${RDS_PORT}/${RDS_DB}
       SPRING_DATASOURCE_USERNAME: ${RDS_USER}
       SPRING_DATASOURCE_PASSWORD: ${RDS_PASSWORD}
-      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_HOST: ${REDIS_HOST}
       SPRING_REDIS_PORT: ${REDIS_PORT}
-      SPRING_ELASTICSEARCH_URIS: http://elasticsearch:${ELASTIC_PORT}
+      SPRING_ELASTICSEARCH_URIS: http://plate-elasticsearch:9200
     networks:
       - backend
 
-  elasticsearch:
+  plate-elasticsearch:
     image: jinno321/elasticsearch-nori:1.0
-    container_name: elasticsearch
+    container_name: plate-elasticsearch
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
@@ -27,8 +29,25 @@ services:
     ports:
       - "${ELASTIC_PORT}:9200"
       - "9300:9300"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
     networks:
       - backend
+
+  plate-kibana:
+    image: docker.elastic.co/kibana/kibana:8.14.1
+    container_name: plate-kibana
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://plate-elasticsearch:9200
+    depends_on:
+      - plate-elasticsearch
+    networks:
+      - backend
+
+volumes:
+  es-data:
 
 networks:
   backend:
