@@ -14,7 +14,7 @@ spring:
     suffix: .html
     template-resolver-order: 1
 
-  # Database
+# Database
   datasource:
     url: ${LOCAL_DB_URL}
     driver-class-name: org.postgresql.Driver
