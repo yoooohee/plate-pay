@@ -1,25 +1,7 @@
 package com.pcarchu.platepay.security.filter;
 
-<<<<<<< HEAD
-import com.pcarchu.platepay.member.service.MemberService;
-import com.pcarchu.platepay.security.provider.TokenProvider;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
-@Slf4j
-@Component
-@RequiredArgsConstructor
-public class JwtAuthenticationFilter {
-    private final MemberService memberService;
-    //private final UserUserDetailsService userUserDetailsService;
-
-    //private final TokenProvider tokenProvider;
-=======
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.domain.repository.MemberRepository;
-import com.pcarchu.platepay.member.service.MemberService;
 import com.pcarchu.platepay.security.provider.TokenProvider;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -123,6 +105,4 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write("{\"success\":false,\"message\":\"" + msg + "\"}");
     }
-
->>>>>>> 4961db1fc82348ef74b72dccb7fe83640d410895
 }

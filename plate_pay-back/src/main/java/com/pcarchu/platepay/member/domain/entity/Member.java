@@ -28,7 +28,7 @@ public class Member extends BaseTimeEntity {
     private String name;
 
     @Comment("닉네임")
-    @Column(name = "nickname", length = 50, nullable = false)
+    @Column(name = "nickname", length = 50, nullable = true)
     private String nickname;
 
     @Comment("이메일")
@@ -45,11 +45,15 @@ public class Member extends BaseTimeEntity {
 
     @Comment("페이 활성화")
     @Column(name = "is_active")
-    private Boolean isActive;
+    private Boolean isActive = false;
 
     @Comment("결제 비밀번호")
     @Column(name = "pay_pwd")
     private String payPwd;
+
+    @Comment("사용자 키")
+    @Column(name = "user_key")
+    private String userKey;
 
     @Column
     @ElementCollection(fetch = FetchType.EAGER)
@@ -74,7 +78,7 @@ public class Member extends BaseTimeEntity {
     }
 
     @Builder
-    public Member(String name, String nickname, String email, String phoneNum, String loginType, Boolean isActive, String payPwd, List<String> roles) {
+    public Member(String name, String nickname, String email, String phoneNum, String loginType, Boolean isActive, String payPwd, String userKey, List<String> roles) {
         this.name = name;
         this.nickname = nickname;
         this.email = email;
@@ -82,6 +86,7 @@ public class Member extends BaseTimeEntity {
         this.loginType = loginType;
         this.isActive = isActive;
         this.payPwd = payPwd;
+        this.userKey = userKey;
         this.roles = roles;
     }
 }
