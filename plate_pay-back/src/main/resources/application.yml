@@ -14,13 +14,11 @@ spring:
     suffix: .html
     template-resolver-order: 1
 
-# Database
+  # Database
   datasource:
-    url: ${LOCAL_DB_URL}
-    driver-class-name: org.postgresql.Driver
-    username: ${LOCAL_DB_USERNAME}
-    password: ${LOCAL_DB_PWD}
-
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
   # JPA
   jpa:
     hibernate:
@@ -81,8 +79,8 @@ spring:
   # redis
   data:
     redis:
-      port: 6379
-      host: localhost
+      port: ${SPRING_REDIS_PORT}
+      host: ${SPRING_REDIS_HOST}
 
 # SSAFY
 ssafy:
@@ -134,18 +132,105 @@ spring:
         format_sql: true
         use_sql_comments: true
         jdbc.lob.non_contextual_creation: true
-        dialect: org.hibernate.dialect.PostgreSQL10Dialect
+        dialect: org.hibernate.dialect.PostgreSQLDialect
     database: postgresql
 
 app:
   front.url: http://localhost:8081
 
 ---
-
 spring:
   config:
     activate:
       on-profile: prod
+
+  datasource:
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      idle-timeout: 30000
+      max-lifetime: 1800000
+      connection-timeout: 30000
+    url: ${SPRING_DATASOURCE_URL}
+    driver-class-name: org.postgresql.Driver
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: false
+        jdbc.lob.non_contextual_creation: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: plate
+    show-sql: false
+    database: postgresql
+    open-in-view: false
+
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST}
+      port: ${SPRING_REDIS_PORT}
+      repositories:
+        enabled: false
+
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          timeout: 5000
+          starttls:
+            enable: true
+
+  elasticsearch:
+    uris: ${ELASTIC_URI}
+
+server:
+  port: ${SPRING_PORT}
+
+# JWT
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: 1296000000
+
+# S3/R2
+aws:
+  s3:
+    publicUrl: ${AWS_PUBLIC_URL}
+    endpointUrl: ${AWS_ENDPOINT_URL}
+    bucket: ${AWS_BUCKET}
+    region: ${AWS_REGION}
+  accessKey: ${AWS_ACCESS_KEY}
+  secretKey: ${AWS_SECRET_KEY}
+
+springdoc:
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    root: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql: WARN
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
 
 ---
 
@@ -189,8 +274,8 @@ spring:
   # redis
   data:
     redis:
-      port: 6379
-      host: localhost
+      host: ${SPRING_REDIS_HOST}
+      port: ${SPRING_REDIS_PORT}
 
   # JWT
 jwt:
