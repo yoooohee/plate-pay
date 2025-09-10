@@ -6,6 +6,7 @@ import com.pcarchu.platepay.account.dto.AccountResponseDto;
 import com.pcarchu.platepay.account.service.AccountService;
 import com.pcarchu.platepay.common.dto.ResponseDto;
 import com.pcarchu.platepay.member.domain.entity.Member;
+import com.pcarchu.platepay.util.SsafyUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -70,5 +71,12 @@ public class AccountController {
             log.debug("setAccountName error occurred!");
             return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    @Operation(summary = "계좌 등록", description = "계좌를 등록 합니다.")
+    @PostMapping("/")
+    public ResponseEntity<?> registerAccount(@AuthenticationPrincipal Member loginMember, @RequestBody AccountRequestDto.AccountRegisterRequest requestDto) {
+        accountService.registerAccountRequest(loginMember, requestDto.getAccountNo());
+        return ResponseEntity.ok("1원 송금 요청 성공. 인증번호를 입력하세요.");
     }
 }
