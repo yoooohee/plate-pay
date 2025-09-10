@@ -13,8 +13,12 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 
 @Slf4j
@@ -24,6 +28,21 @@ public class SsafyUtil {
     private String ssafyUrl;
     @Value("${ssafy.api.key}")
     private String key;
+
+    private Map<String, Object> buildHeader(String apiName, String apiServiceCode, String userKey) {
+        Map<String, Object> header = new HashMap<>();
+        header.put("apiName", apiName);
+        header.put("transmissionDate", LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")));
+        header.put("transmissionTime", LocalTime.now().format(DateTimeFormatter.ofPattern("HHmmss")));
+        header.put("institutionCode", "00100");
+        header.put("fintechAppNo", "001");
+        header.put("apiServiceCode", apiServiceCode);
+        header.put("institutionTransactionUniqueNo", UUID.randomUUID().toString().replace("-", "").substring(0, 20));
+        header.put("apiKey", key);
+        header.put("userKey", userKey);
+        return header;
+    }
+
 
     public Map<String, String> createAccount(String userId) {
         try {
@@ -98,4 +117,93 @@ public class SsafyUtil {
             return null;
         }
     }
+
+    public String inquireAccountHolderName(String userKey, String accountNo) {
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            Map<String, Object> requestBody = new HashMap<>();
+            requestBody.put("Header", buildHeader(
+                    "inquireDemandDepositAccountHolderName",
+                    "inquireDemandDepositAccountHolderName",
+                    userKey));
+            requestBody.put("accountNo", accountNo);
+
+            HttpEntity<?> httpEntity = new HttpEntity<>(requestBody, headers);
+
+            UriComponents uri = UriComponentsBuilder.fromHttpUrl(ssafyUrl + "/ssafy/api/v1/edu/demandDeposit/inquireDemandDepositAccountHolderName ")
+                    .build()
+                    .encode();
+
+            ResponseEntity<String> response = restTemplate.postForEntity(uri.toUri(), httpEntity, String.class);
+
+            if (response.getStatusCode().is2xxSuccessful()) {
+                JsonObject body = JsonParser.parseString(response.getBody()).getAsJsonObject();
+
+                JsonObject rec = body.getAsJsonObject("REC");
+                return rec.get("userName").getAsString();
+            }
+        } catch (Exception e) {
+            log.error("inquireAccountHolderName error: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    public boolean requestOneWonTransfer(String userKey, String accountNo) {
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            Map<String, Object> requestBody = new HashMap<>();
+            requestBody.put("Header", buildHeader(
+                    "openAccountAuth",
+                    "openAccountAuth",
+                    userKey));
+            requestBody.put("accountNo", accountNo);
+            requestBody.put("authText", "PlatePay");
+
+            HttpEntity<?> httpEntity = new HttpEntity<>(requestBody, headers);
+            UriComponents uri = UriComponentsBuilder.fromHttpUrl(ssafyUrl + "/ssafy/api/v1/edu/accountAuth/openAccountAuth")
+                    .build()
+                    .encode();
+
+            ResponseEntity<String> response = restTemplate.postForEntity(uri.toUri(), httpEntity, String.class);
+            return response.getStatusCode().is2xxSuccessful();
+        } catch (Exception e) {
+            log.error("requestOneWonTransfer error: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean verifyOneWonCode(String userKey, String accountNo, String authCode) {
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            Map<String, Object> requestBody = new HashMap<>();
+            requestBody.put("Header", buildHeader(
+                    "checkAuthCode",
+                    "checkAuthCode",
+                    userKey));
+            requestBody.put("accountNo", accountNo);
+            requestBody.put("authText", "PlatePay");
+            requestBody.put("authCode", authCode);
+
+            HttpEntity<?> httpEntity = new HttpEntity<>(requestBody, headers);
+            UriComponents uri = UriComponentsBuilder.fromHttpUrl(ssafyUrl + "/ssafy/api/v1/edu/accountAuth/checkAuthCode")
+                    .build()
+                    .encode();
+
+            ResponseEntity<String> response = restTemplate.postForEntity(uri.toUri(), httpEntity, String.class);
+            return response.getStatusCode().is2xxSuccessful();
+        } catch (Exception e) {
+            log.error("verifyOneWonCode error: {}", e.getMessage());
+            return false;
+        }
+    }
+
 }

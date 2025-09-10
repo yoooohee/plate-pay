@@ -1,6 +1,7 @@
 package com.pcarchu.platepay.account.dto;
 
 import lombok.Builder;
+import lombok.Data;
 import lombok.Getter;
 
 public class AccountRequestDto {
@@ -10,4 +11,19 @@ public class AccountRequestDto {
     public static class AccountNameRequestDto {
         private String newName;
     }
+
+    @Builder
+    @Getter
+    @Data
+    public static class AccountRegisterRequest {
+        private String accountNo;
+    }
+
+    @Builder
+    @Data
+    public class AccountVerifyDto {
+        private String accountNo;
+        private String authCode;
+    }
+
 }
