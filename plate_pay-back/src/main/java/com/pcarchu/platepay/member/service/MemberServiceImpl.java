@@ -1,12 +1,5 @@
 package com.pcarchu.platepay.member.service;
 
-<<<<<<< HEAD
-import com.pcarchu.platepay.member.domain.Member;
-import com.pcarchu.platepay.member.repository.MemberRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-=======
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.domain.repository.MemberRepository;
 import com.pcarchu.platepay.member.dto.MemberRequestDto;
@@ -16,7 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.util.StringUtils;
->>>>>>> 4961db1fc82348ef74b72dccb7fe83640d410895
 
 import java.util.Optional;
 
@@ -24,13 +16,6 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class MemberServiceImpl implements MemberService {
-<<<<<<< HEAD
-    private final MemberRepository memberRespository;
-
-    @Override
-    public Optional<Member> getByEmail(String email) {
-        return memberRespository.findByEmail(email);
-=======
     private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -75,6 +60,5 @@ public class MemberServiceImpl implements MemberService {
                 .orElseThrow(() -> new IllegalArgumentException("회원 정보를 찾을 수 없습니다."));
 
         memberRepository.delete(member);
->>>>>>> 4961db1fc82348ef74b72dccb7fe83640d410895
     }
 }

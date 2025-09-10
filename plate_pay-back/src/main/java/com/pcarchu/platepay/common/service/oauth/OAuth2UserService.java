@@ -1,8 +1,5 @@
 package com.pcarchu.platepay.common.service.oauth;
 
-<<<<<<< HEAD
-public class OAuth2UserService {
-=======
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.domain.repository.MemberRepository;
 import com.pcarchu.platepay.security.dto.CustomOAuth2User;
@@ -125,5 +122,4 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
     private String strOrNull(Object o) {
         return (o == null) ? null : String.valueOf(o);
     }
->>>>>>> 4961db1fc82348ef74b72dccb7fe83640d410895
 }
