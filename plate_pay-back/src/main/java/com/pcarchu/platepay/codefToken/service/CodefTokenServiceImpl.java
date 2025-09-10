@@ -1,7 +1,7 @@
 package com.pcarchu.platepay.codefToken.service;
 
-import com.pcarchu.platepay.codefToken.domain.CodefToken;
-import com.pcarchu.platepay.codefToken.repository.CodefTokenRepository;
+import com.pcarchu.platepay.codefToken.domain.entity.CodefToken;
+import com.pcarchu.platepay.codefToken.domain.repository.CodefTokenRepository;
 import com.pcarchu.platepay.util.CodefUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -27,11 +27,15 @@ public class CodefTokenServiceImpl implements CodefTokenService {
     @Override
     @Transactional
     public Optional<CodefToken> create() {
+        // access token을 codef API를 이용해 호출
         Map<String, Object> res = codefUtil.publishToken(clientId, clientSecret);
+        String token = (String) res.get("access_token");
 
-        res.get("accessToken");
-        //return codefTokenRepository.save(codefToken);
-        return null;
+        CodefToken codefToken = CodefToken.builder()
+                .accessToken(token)
+                .build();
+
+        return codefTokenRepository.save(codefToken);
     }
 
     @Override

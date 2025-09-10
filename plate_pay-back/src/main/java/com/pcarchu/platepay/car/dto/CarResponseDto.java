@@ -15,4 +15,15 @@ public class CarResponseDto {
 		private String plateNum;
 		private String carModel;
 	}
+
+	@Builder
+	@Getter
+	@AllArgsConstructor
+	public static class FirstPhaseInfo {
+		private String transactionId;
+		private String jobIndex;
+		private String threadIndex;
+		private String jti;
+		private String twoWayTimestamp;
+	}
 }

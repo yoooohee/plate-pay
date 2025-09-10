@@ -12,5 +12,5 @@ public interface CarService {
     Optional<CarResponseDto.CarInfo> getCarById(Long carUid);
     CarResponseDto.CarInfo changeNickName(Long carUid, String nickname);
     void deleteCar(Long memberId, Long carUid);
-    void registerCarFirstPhase(CarRequestDto.RegisterCar registerCar, Member member);
+    CarResponseDto.FirstPhaseInfo registerCarFirstPhase(CarRequestDto.RegisterCar registerCar, Member member);
 }

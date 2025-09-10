@@ -1,7 +1,7 @@
 package com.pcarchu.platepay.codefToken.infrastructure;
 
-import com.pcarchu.platepay.codefToken.domain.CodefToken;
-import com.pcarchu.platepay.codefToken.repository.CodefTokenRepository;
+import com.pcarchu.platepay.codefToken.domain.entity.CodefToken;
+import com.pcarchu.platepay.codefToken.domain.repository.CodefTokenRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 

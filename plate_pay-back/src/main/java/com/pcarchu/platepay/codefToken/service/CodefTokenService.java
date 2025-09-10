@@ -1,6 +1,6 @@
 package com.pcarchu.platepay.codefToken.service;
 
-import com.pcarchu.platepay.codefToken.domain.CodefToken;
+import com.pcarchu.platepay.codefToken.domain.entity.CodefToken;
 
 import java.util.Optional;
 

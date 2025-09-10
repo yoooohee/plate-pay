@@ -22,16 +22,16 @@ import org.springframework.web.bind.annotation.*;
 public class CarController {
 
 	private final CarService carService;
-
 	private final ResponseDto responseDto;
 
 	@Operation(summary = "차량 등록 1차 검증", description = "사용자 차량 등록 1차 검증 과정을 수행합니다.")
 	@PostMapping("/car-registration-a/issuance/initial")
-	public ResponseEntity<?> registerCarFirstPhase(@RequestBody CarRequestDto.RegisterCar registerCar, @AuthenticationPrincipal Member member) {
+	public ResponseEntity<?> registerCarFirstPhase(@RequestBody CarRequestDto.RegisterCar registerCar,
+												   @AuthenticationPrincipal Member member) {
 		try {
-			carService.registerCarFirstPhase(registerCar, member);
+			CarResponseDto.FirstPhaseInfo firstPhaseInfo = carService.registerCarFirstPhase(registerCar, member);
 
-			return null;
+			return responseDto.success(firstPhaseInfo);
 		} catch (Exception e) {
 			log.error("차량 검증을 수행할 수 없습니다.", e);
 			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);

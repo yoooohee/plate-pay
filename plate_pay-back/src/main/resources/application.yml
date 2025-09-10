@@ -78,6 +78,10 @@ spring:
             redirect-uri: "http://localhost:8080/login/oauth2/code/ssafy"
             scope: [ ]
 
+  # cache
+  cache:
+    type: caffeine
+
   # redis
   data:
     redis:

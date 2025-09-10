@@ -1,9 +1,6 @@
-package com.pcarchu.platepay.codefToken.domain;
+package com.pcarchu.platepay.codefToken.domain.entity;
 
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.ToString;
+import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.redis.core.RedisHash;
 
@@ -17,6 +14,7 @@ public class CodefToken {
 
     private String accessToken;
 
+    @Builder
     public CodefToken(String accessToken) {
         this.id = "global";
         this.accessToken = accessToken;

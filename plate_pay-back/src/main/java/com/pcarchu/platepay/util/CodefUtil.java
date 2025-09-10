@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.pcarchu.platepay.car.dto.CarRequestDto;
+import com.pcarchu.platepay.codefToken.domain.entity.CodefToken;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -92,28 +93,29 @@ public class CodefUtil {
         }
     }
 
-    public Map<String, String> registerCarIssuance(CarRequestDto.RegisterCar registerCar, Member member) {
+    public Map<String, String> registerCarIssuance(CarRequestDto.RegisterCar registerCar, Member member, CodefToken token) {
         try {
             RestTemplate restTemplate = new RestTemplate();
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.setBearerAuth(token.getAccessToken());
 
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("organization", "0001");
             requestBody.put("loginType", "5"); // 간편 로그인
-            requestBody.put("userName", registerCar.getName()); // 이름
+            requestBody.put("userName", member.getName()); // 이름
             requestBody.put("identity", registerCar.getSsn()); // 주민등록번호
             requestBody.put("birthDate", "");
             requestBody.put("certType", "1");
             requestBody.put("carNo", registerCar.getCarNo()); // 번호판 번호
-            requestBody.put("ownerName", registerCar.getName());
-            requestBody.put("displayed", "0");
+            requestBody.put("ownerName", member.getName());
+            requestBody.put("displyed", "0");
             requestBody.put("isIdentityViewYn", "1");
             requestBody.put("address", "");
             requestBody.put("identity2", "");
             requestBody.put("loginTypeLevel", "1");
-            requestBody.put("phoneNo", "01075587694");
+            requestBody.put("phoneNo", member.getPhoneNum()); // 전화번호
             requestBody.put("telecom", "");
             requestBody.put("id", "");
             requestBody.put("originDataYN", 0);
@@ -130,15 +132,23 @@ public class CodefUtil {
             );
 
             HashMap<String, String> map = new HashMap<>();
-            if (response.getStatusCode().value() == 201) {
+            if (response.getStatusCode().value() == 200) {
                 JsonParser jsonParser = new JsonParser();
 
                 String decoded = URLDecoder.decode(response.getBody(), "UTF-8");
                 JsonObject body = (JsonObject) jsonParser.parse(decoded);
 
+                JsonObject result = (JsonObject) body.get("result");
+                JsonObject data = (JsonObject) body.get("data");
+
+                map.put("transactionId", result.get("transactionId").getAsString());
+                map.put("jobIndex", data.get("jobIndex").getAsString());
+                map.put("threadIndex", data.get("threadIndex").getAsString());
+                map.put("jti", data.get("jti").getAsString());
+                map.put("twoWayTimestamp", data.get("twoWayTimestamp").getAsString());
             }
 
-            return null;
+            return map;
         } catch (Exception e) {
             log.error("registerCarIssuance error occurred!");
             return null;
