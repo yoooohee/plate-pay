@@ -5,8 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.pcarchu.platepay.car.dto.CarRequestDto;
+import com.pcarchu.platepay.car.dto.CarResponseDto;
 import com.pcarchu.platepay.codefToken.domain.entity.CodefToken;
 import com.pcarchu.platepay.member.domain.entity.Member;
+import jakarta.json.Json;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -93,7 +95,7 @@ public class CodefUtil {
         }
     }
 
-    public Map<String, String> registerCarIssuance(CarRequestDto.RegisterCar registerCar, Member member, CodefToken token) {
+    public Map<String, String> registerCarIssuance(CarRequestDto.RegisterCar registerCar, CarResponseDto.FirstPhaseInfo firstPhaseResult, Member member, CodefToken token, Integer phaseNo) {
         try {
             RestTemplate restTemplate = new RestTemplate();
 
@@ -104,21 +106,36 @@ public class CodefUtil {
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("organization", "0001");
             requestBody.put("loginType", "5"); // 간편 로그인
-            requestBody.put("userName", member.getName()); // 이름
+            requestBody.put("userName", "윤진노"); // 이름
             requestBody.put("identity", registerCar.getSsn()); // 주민등록번호
             requestBody.put("birthDate", "");
             requestBody.put("certType", "1");
             requestBody.put("carNo", registerCar.getCarNo()); // 번호판 번호
-            requestBody.put("ownerName", member.getName());
+            requestBody.put("ownerName", "윤진노");
             requestBody.put("displyed", "0");
             requestBody.put("isIdentityViewYn", "1");
             requestBody.put("address", "");
             requestBody.put("identity2", "");
             requestBody.put("loginTypeLevel", "1");
-            requestBody.put("phoneNo", member.getPhoneNum()); // 전화번호
+            requestBody.put("phoneNo", "01075587694"); // 전화번호
             requestBody.put("telecom", "");
             requestBody.put("id", "");
-            requestBody.put("originDataYN", 0);
+            requestBody.put("originDataYN", "0");
+
+            if (phaseNo == 2 && firstPhaseResult != null) {
+                // 두번째 호출일 때 포함되는 파라미터
+                requestBody.put("simpleAuth", "1");
+                requestBody.put("is2Way", true);
+
+                Map<String, Object> twoWayInfo = new HashMap<>();
+
+                twoWayInfo.put("jobIndex", firstPhaseResult.getJobIndex());
+                twoWayInfo.put("threadIndex", firstPhaseResult.getThreadIndex());
+                twoWayInfo.put("jti", firstPhaseResult.getJti());
+                twoWayInfo.put("twoWayTimestamp", firstPhaseResult.getTwoWayTimestamp());
+
+                requestBody.put("twoWayInfo", twoWayInfo);
+            }
 
             HttpEntity<?> httpEntity = new HttpEntity<>(requestBody, headers);
             UriComponents uriComponents = UriComponentsBuilder.fromHttpUrl(codefUrl+"/v1/kr/public/mw/car-registration-a/issuance")
@@ -140,12 +157,17 @@ public class CodefUtil {
 
                 JsonObject result = (JsonObject) body.get("result");
                 JsonObject data = (JsonObject) body.get("data");
-
-                map.put("transactionId", result.get("transactionId").getAsString());
-                map.put("jobIndex", data.get("jobIndex").getAsString());
-                map.put("threadIndex", data.get("threadIndex").getAsString());
-                map.put("jti", data.get("jti").getAsString());
-                map.put("twoWayTimestamp", data.get("twoWayTimestamp").getAsString());
+                if (phaseNo == 1) { // 첫번째 단계
+                    map.put("code", result.get("code").getAsString());
+                    map.put("jobIndex", data.get("jobIndex").getAsString());
+                    map.put("threadIndex", data.get("threadIndex").getAsString());
+                    map.put("jti", data.get("jti").getAsString());
+                    map.put("twoWayTimestamp", data.get("twoWayTimestamp").getAsString());
+                } else if (phaseNo == 2) { // 두번째 단계
+                    map.put("code", result.get("code").getAsString());
+                    map.put("commCarName", data.get("commCarName").getAsString());
+                    map.put("resCarYearModel", data.get("resCarYearModel").getAsString());
+                }
             }
 
             return map;

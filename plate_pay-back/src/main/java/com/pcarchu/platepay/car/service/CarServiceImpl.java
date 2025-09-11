@@ -1,5 +1,6 @@
 package com.pcarchu.platepay.car.service;
 
+import com.github.benmanes.caffeine.cache.Cache;
 import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.car.domain.repository.CarRepository;
 import com.pcarchu.platepay.car.dto.CarRequestDto;
@@ -7,6 +8,7 @@ import com.pcarchu.platepay.car.dto.CarResponseDto;
 
 import com.pcarchu.platepay.codefToken.domain.entity.CodefToken;
 import com.pcarchu.platepay.codefToken.service.CodefTokenService;
+import com.pcarchu.platepay.config.cache.CacheConfig;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.util.CodefUtil;
 import jakarta.transaction.Transactional;
@@ -24,6 +26,7 @@ public class CarServiceImpl implements CarService {
 
 	private final CodefTokenService codefTokenService;
 	private final CodefUtil codefUtil;
+	private final Cache<Long, CacheConfig.PendingCarRegistration> pendingCarRegistrationCache;
 
 	private final CarRepository carRepository;
 
@@ -116,14 +119,62 @@ public class CarServiceImpl implements CarService {
 			optionalCodefToken = codefTokenService.create();
 		}
 
-		Map<String, String> map = codefUtil.registerCarIssuance(registerCar, member, optionalCodefToken.get());
-
-		return CarResponseDto.FirstPhaseInfo.builder()
-				.jobIndex(map.get("jobIndex"))
-				.threadIndex(map.get("threadIndex"))
-				.twoWayTimestamp(map.get("twoWayTimestamp"))
+		Map<String, String> map = codefUtil.registerCarIssuance(registerCar, null, member, optionalCodefToken.get(), 1);
+		CarResponseDto.FirstPhaseInfo firstPhaseInfo = CarResponseDto.FirstPhaseInfo.builder()
+				.code(map.get("code"))
+				.jobIndex(Integer.valueOf(map.get("jobIndex")))
+				.threadIndex(Integer.valueOf(map.get("threadIndex")))
+				.twoWayTimestamp(Long.valueOf(map.get("twoWayTimestamp")))
 				.jti(map.get("jti"))
-				.transactionId("transactionId")
 				.build();
+
+		// 인메모리 cache에 저장 (CF-03002)
+		if (firstPhaseInfo.getCode().equals("CF-03002")) {
+			pendingCarRegistrationCache.put(
+					member.getMemberUid(),
+					CacheConfig.PendingCarRegistration.builder()
+							.registerCar(registerCar)
+							.firstPhaseInfo(firstPhaseInfo)
+							.build()
+			);
+		}
+
+		return firstPhaseInfo;
+	}
+
+	/**
+	 * 차량 등록 2단계
+	 */
+	@Override
+	@Transactional
+	public Map<String, String> registerCarSecondPhase(Member member) {
+		Long memberId = member.getMemberUid();
+		CacheConfig.PendingCarRegistration pending = pendingCarRegistrationCache.getIfPresent(memberId);
+		if (pending == null) {
+			throw new IllegalStateException("1차 검증 데이터가 없습니다. 다시 진행해주세요.");
+		}
+
+		// 성공 시 캐시 정리
+		pendingCarRegistrationCache.invalidate(memberId);
+
+		Optional<CodefToken> optionalCodefToken = codefTokenService.getToken();
+		if (optionalCodefToken.isEmpty()) {
+			// codefToken이 비어있으면 새로 생성
+			optionalCodefToken = codefTokenService.create();
+		}
+
+		Map<String, String> map = codefUtil.registerCarIssuance(pending.getRegisterCar(), pending.getFirstPhaseInfo(), member, optionalCodefToken.get(), 2);
+		if (map.get("code").equals("CF-00000")) {
+			// 차량 정보 저장
+			carRepository.save(Car.builder()
+					.nickName(pending.getRegisterCar().getNickname())
+					.plateNum(pending.getRegisterCar().getCarNo())
+					.carModel(map.get("carModel"))
+					.carYearModel(map.get("carYearModel"))
+					.member(member)
+					.build());
+		}
+
+		return map;
 	}
 }

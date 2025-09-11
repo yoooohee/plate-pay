@@ -13,6 +13,7 @@ public class CarRequestDto {
     @AllArgsConstructor
     public static class RegisterCar {
         private String name;
+        private String nickname;
         private String carNo;
         private String ssn;
     }

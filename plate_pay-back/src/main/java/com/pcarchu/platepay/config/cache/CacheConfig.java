@@ -18,10 +18,10 @@ import java.util.concurrent.TimeUnit;
 public class CacheConfig {
 
     @Bean
-    public Cache<Object, PendingCarRegistration> pendingCarRegistrationCache() {
+    public Cache<Long, CacheConfig.PendingCarRegistration> pendingCarRegistrationCache() {
         return Caffeine.newBuilder()
                 .maximumSize(10_000)           // 최대 엔트리 수
-                .expireAfterWrite(3, TimeUnit.MINUTES) // TTL
+                .expireAfterWrite(260, TimeUnit.SECONDS) // TTL
                 .recordStats()
                 .build();
     }

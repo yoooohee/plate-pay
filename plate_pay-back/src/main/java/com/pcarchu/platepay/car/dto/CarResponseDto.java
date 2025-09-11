@@ -20,10 +20,10 @@ public class CarResponseDto {
 	@Getter
 	@AllArgsConstructor
 	public static class FirstPhaseInfo {
-		private String transactionId;
-		private String jobIndex;
-		private String threadIndex;
+		private String code;
+		private Integer jobIndex;
+		private Integer threadIndex;
 		private String jti;
-		private String twoWayTimestamp;
+		private Long twoWayTimestamp;
 	}
 }
