@@ -4,10 +4,7 @@ import com.pcarchu.platepay.bank.domain.Bank;
 import com.pcarchu.platepay.common.domain.BaseTimeEntity;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.hibernate.annotations.Comment;
 
 @Getter
@@ -41,6 +38,15 @@ public class Account extends BaseTimeEntity {
     @Comment("주계좌여부")
     @Column(name = "is_main")
     private Boolean isMain;
+
+    @Builder
+    public Account(Bank bank, Member member, String accountName, String accountNo, Boolean isMain) {
+        this.bank = bank;
+        this.member = member;
+        this.accountName = accountName;
+        this.accountNo = accountNo;
+        this.isMain = isMain;
+    }
 
     public void toggleIsMain(Boolean toggle) {
         isMain = toggle;

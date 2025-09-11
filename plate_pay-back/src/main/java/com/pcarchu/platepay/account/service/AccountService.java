@@ -11,4 +11,6 @@ public interface AccountService {
     void setMainAccount(Member loginMember, Long accountId);
     void deleteAccount(Member loginMember, Long accountId);
     void setAccountName(Member loginMember, Long accountId, String newName);
+    void registerAccountRequest(Member loginMember, String accountNo);
+    void verifyAccountRequest(Member loginMember, String accountNo, String authCode, String accountName);
 }
