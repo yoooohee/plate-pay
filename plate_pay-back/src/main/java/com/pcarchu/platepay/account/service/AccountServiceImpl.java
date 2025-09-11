@@ -1,11 +1,11 @@
 package com.pcarchu.platepay.account.service;
 
 import com.google.gson.JsonObject;
-import com.pcarchu.platepay.account.domain.Account;
+import com.pcarchu.platepay.account.domain.entity.Account;
 import com.pcarchu.platepay.account.dto.AccountResponseDto;
-import com.pcarchu.platepay.account.repository.AccountRepository;
-import com.pcarchu.platepay.bank.domain.Bank;
-import com.pcarchu.platepay.bank.respository.BankRepository;
+import com.pcarchu.platepay.account.domain.repository.AccountRepository;
+import com.pcarchu.platepay.bank.domain.entity.Bank;
+import com.pcarchu.platepay.bank.domain.respository.BankRepository;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.util.SsafyUtil;
 import lombok.RequiredArgsConstructor;

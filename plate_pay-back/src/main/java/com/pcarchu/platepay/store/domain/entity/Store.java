@@ -52,6 +52,14 @@ public class Store extends BaseTimeEntity {
 	@Column(name = "store_url")
 	private String storeUrl;
 
+	@Comment("개점 시간")
+	@Column(name = "open_time")
+	private String openTime;
+
+	@Comment("폐점 시간")
+	@Column(name = "close_time")
+	private String closeTime;
+
 	@Builder
 	public Store(Long storeUid, String storeName,double longitude, double latitude, String address, String roadAddress,
 		String storePhoneNum,
