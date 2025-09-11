@@ -21,9 +21,9 @@ public class AccountRequestDto {
 
     @Builder
     @Data
-    public class AccountVerifyDto {
+    public static class AccountVerifyRequest {
         private String accountNo;
         private String authCode;
+        private String accountName;
     }
-
 }

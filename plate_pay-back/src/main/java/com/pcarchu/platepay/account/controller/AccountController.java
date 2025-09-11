@@ -20,7 +20,7 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping(value = "/v1/accounts")
+@RequestMapping(value = "api/v1/accounts")
 public class AccountController {
     private final AccountService accountService;
     private final ResponseDto responseDto;
@@ -73,10 +73,17 @@ public class AccountController {
         }
     }
 
-    @Operation(summary = "계좌 등록", description = "계좌를 등록 합니다.")
-    @PostMapping("/")
+    @Operation(summary = "계좌 등록 요청", description = "계좌 등록을 요청 합니다.")
+    @PostMapping("/register")
     public ResponseEntity<?> registerAccount(@AuthenticationPrincipal Member loginMember, @RequestBody AccountRequestDto.AccountRegisterRequest requestDto) {
         accountService.registerAccountRequest(loginMember, requestDto.getAccountNo());
-        return ResponseEntity.ok("1원 송금 요청 성공. 인증번호를 입력하세요.");
+        return responseDto.success("1원 송금 요청 성공. 인증번호를 입력하세요.");
+    }
+
+    @Operation(summary = "계좌 1원 검증 요청", description = "계좌 등록을 위한 1원 검증을 요청 합니다.")
+    @PostMapping("/verify")
+    public ResponseEntity<?> verifyAccount(@AuthenticationPrincipal Member loginMember, @RequestBody AccountRequestDto.AccountVerifyRequest requestDto) {
+        accountService.verifyAccountRequest(loginMember, requestDto.getAccountNo(), requestDto.getAuthCode(), requestDto.getAccountName());
+        return responseDto.success("1원 송금 검증 성공");
     }
 }

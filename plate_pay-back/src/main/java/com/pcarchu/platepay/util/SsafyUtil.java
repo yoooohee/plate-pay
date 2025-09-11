@@ -14,10 +14,12 @@ import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
 
 
@@ -37,7 +39,10 @@ public class SsafyUtil {
         header.put("institutionCode", "00100");
         header.put("fintechAppNo", "001");
         header.put("apiServiceCode", apiServiceCode);
-        header.put("institutionTransactionUniqueNo", UUID.randomUUID().toString().replace("-", "").substring(0, 20));
+        String institutionTransactionUniqueNo = LocalDateTime.now()
+                .format(DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS"))
+                + String.format("%03d", new Random().nextInt(1000));
+        header.put("institutionTransactionUniqueNo", institutionTransactionUniqueNo);
         header.put("apiKey", key);
         header.put("userKey", userKey);
         return header;
@@ -118,7 +123,7 @@ public class SsafyUtil {
         }
     }
 
-    public String inquireAccountHolderName(String userKey, String accountNo) {
+    public JsonObject inquireAccountHolder(String userKey, String accountNo) {
         try {
             RestTemplate restTemplate = new RestTemplate();
             HttpHeaders headers = new HttpHeaders();
@@ -133,7 +138,7 @@ public class SsafyUtil {
 
             HttpEntity<?> httpEntity = new HttpEntity<>(requestBody, headers);
 
-            UriComponents uri = UriComponentsBuilder.fromHttpUrl(ssafyUrl + "/ssafy/api/v1/edu/demandDeposit/inquireDemandDepositAccountHolderName ")
+            UriComponents uri = UriComponentsBuilder.fromHttpUrl(ssafyUrl + "/ssafy/api/v1/edu/demandDeposit/inquireDemandDepositAccountHolderName")
                     .build()
                     .encode();
 
@@ -141,9 +146,7 @@ public class SsafyUtil {
 
             if (response.getStatusCode().is2xxSuccessful()) {
                 JsonObject body = JsonParser.parseString(response.getBody()).getAsJsonObject();
-
-                JsonObject rec = body.getAsJsonObject("REC");
-                return rec.get("userName").getAsString();
+                return body.getAsJsonObject("REC");
             }
         } catch (Exception e) {
             log.error("inquireAccountHolderName error: {}", e.getMessage());
