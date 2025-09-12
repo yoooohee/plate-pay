@@ -1,0 +1,38 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'BE',
+                    url: 'https://lab.ssafy.com/s13-fintech-finance-sub1/S13P21C108.git',
+                    credentialsId: 'gitlab_token_username_with_password'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir('plate_pay-back') {
+                    sh 'chmod +x ./gradlew'
+                    sh './gradlew clean bootJar -x test'
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                dir('plate_pay-back') {
+                    withCredentials([file(credentialsId: 'env-prod', variable: 'ENV_FILE')]) {
+                        sh '''
+                            echo "[INFO] Copying env file..."
+                            ls -l $ENV_FILE
+                            cat $ENV_FILE > .env.prod
+                            echo "[INFO] File copied!"
+                            docker compose -f docker-compose.prod.yml up -d --build
+                        '''
+                    }
+                }
+            }
+        }
+    }
+}
