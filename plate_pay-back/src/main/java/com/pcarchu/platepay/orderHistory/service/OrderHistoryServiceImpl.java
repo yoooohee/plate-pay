@@ -81,7 +81,7 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
                 .store(store)
                 .inOutHistory(inOutHistory)
                 .cost(requestDto.getCost())
-                .isPaied(false)
+                .isPaid(false)
                 .build();
 
         orderHistoryRepository.save(orderHistory);
