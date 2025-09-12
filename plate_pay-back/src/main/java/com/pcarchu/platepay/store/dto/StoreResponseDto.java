@@ -1,5 +1,6 @@
 package com.pcarchu.platepay.store.dto;
 
+import com.pcarchu.platepay.parkingLot.domain.entity.ParkingLot;
 import com.pcarchu.platepay.store.domain.enums.StoreType;
 import lombok.*;
 
@@ -10,13 +11,16 @@ public class StoreResponseDto {
 	public static class StoreInfo {
 		private Long storeUid;
 		private String storeName;
-		private double longitude;
-		private double latitude;
+		private String longitude;
+		private String latitude;
 		private String address;
 		private String roadAddress;
 		private String storePhoneNum;
 		private StoreType storeType;
 		private String storeUrl;
+		private String openTime;
+		private String closeTime;
+		private ParkingLot parkingLot;
 	}
 
 	// ES 근접검색 결과(거리 포함)
@@ -33,5 +37,8 @@ public class StoreResponseDto {
 		private double latitude;
 		private double longitude;
 		private Double distanceKm; // ES 정렬값
+		private String openTime;
+		private String closeTime;
+		private ParkingLot parkingLot;
 	}
 }

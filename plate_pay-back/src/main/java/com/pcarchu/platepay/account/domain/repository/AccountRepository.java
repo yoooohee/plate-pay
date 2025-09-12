@@ -13,4 +13,5 @@ public interface AccountRepository {
     int countByMember_MemberUid(Long memberId);
     void save(Account account);
     void delete(Account account);
+    Optional<Account> findByMember_MemberUidAndIsMainTrue(Long memberId);
 }

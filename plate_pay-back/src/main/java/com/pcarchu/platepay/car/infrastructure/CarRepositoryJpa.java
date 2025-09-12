@@ -1,6 +1,7 @@
 package com.pcarchu.platepay.car.infrastructure;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -13,4 +14,6 @@ public interface CarRepositoryJpa extends JpaRepository<Car, Long> {
 	boolean existsByMember_MemberUidAndNickName(Long memberUid, String nickName);
 
 	void deleteCarByCarUid(Long carUid);
+
+	Optional<Car> findByPlateNum(String plateNum);
 }

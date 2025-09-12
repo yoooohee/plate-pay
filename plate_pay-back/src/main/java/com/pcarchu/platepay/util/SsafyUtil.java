@@ -209,4 +209,35 @@ public class SsafyUtil {
         }
     }
 
+    public JsonObject inquireAccountBalance(String userKey, String accountNo) {
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            Map<String, Object> requestBody = new HashMap<>();
+            requestBody.put("Header", buildHeader(
+                    "inquireDemandDepositAccountBalance",
+                    "inquireDemandDepositAccountBalance",
+                    userKey));
+            requestBody.put("accountNo", accountNo);
+
+            HttpEntity<?> httpEntity = new HttpEntity<>(requestBody, headers);
+            UriComponents uri = UriComponentsBuilder.fromHttpUrl(ssafyUrl + "/ssafy/api/v1/edu/demandDeposit/inquireDemandDepositAccountBalance")
+                    .build()
+                    .encode();
+
+            ResponseEntity<String> response = restTemplate.postForEntity(uri.toUri(), httpEntity, String.class);
+
+            if (response.getStatusCode().is2xxSuccessful()) {
+                JsonObject body = JsonParser.parseString(response.getBody()).getAsJsonObject();
+                return body.getAsJsonObject("REC ");
+            }
+
+        } catch (Exception e) {
+            log.error("inquireAccountBalance error: {}", e.getMessage());
+        }
+        return null;
+    }
+
 }

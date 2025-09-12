@@ -40,4 +40,9 @@ public class AccountRepositoryImpl implements AccountRepository {
         accountRepositoryJpa.delete(account);
     }
 
+
+    public Optional<Account> findByMember_MemberUidAndIsMainTrue(Long memberId) {
+        return accountRepositoryJpa.findByMember_MemberUidAndIsMainTrue(memberId);
+    }
+
 }
