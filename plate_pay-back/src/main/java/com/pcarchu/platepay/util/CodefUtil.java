@@ -106,18 +106,18 @@ public class CodefUtil {
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("organization", "0001");
             requestBody.put("loginType", "5"); // 간편 로그인
-            requestBody.put("userName", "윤진노"); // 이름
+            requestBody.put("userName", registerCar.getName()); // 이름
             requestBody.put("identity", registerCar.getSsn()); // 주민등록번호
             requestBody.put("birthDate", "");
             requestBody.put("certType", "1");
             requestBody.put("carNo", registerCar.getCarNo()); // 번호판 번호
-            requestBody.put("ownerName", "윤진노");
+            requestBody.put("ownerName", registerCar.getName());
             requestBody.put("displyed", "0");
             requestBody.put("isIdentityViewYn", "1");
             requestBody.put("address", "");
             requestBody.put("identity2", "");
             requestBody.put("loginTypeLevel", "1");
-            requestBody.put("phoneNo", "01075587694"); // 전화번호
+            requestBody.put("phoneNo", member.getPhoneNum()); // 전화번호
             requestBody.put("telecom", "");
             requestBody.put("id", "");
             requestBody.put("originDataYN", "0");
@@ -164,6 +164,11 @@ public class CodefUtil {
                     map.put("jti", data.get("jti").getAsString());
                     map.put("twoWayTimestamp", data.get("twoWayTimestamp").getAsString());
                 } else if (phaseNo == 2) { // 두번째 단계
+                    if (!result.get("code").getAsString().equals("CF-00000")) {
+                        map.put("code", result.get("code").getAsString());
+                        return map;
+                    }
+
                     map.put("code", result.get("code").getAsString());
                     map.put("commCarName", data.get("commCarName").getAsString());
                     map.put("resCarYearModel", data.get("resCarYearModel").getAsString());

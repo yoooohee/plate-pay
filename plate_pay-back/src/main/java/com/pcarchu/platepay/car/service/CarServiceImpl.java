@@ -164,15 +164,20 @@ public class CarServiceImpl implements CarService {
 		}
 
 		Map<String, String> map = codefUtil.registerCarIssuance(pending.getRegisterCar(), pending.getFirstPhaseInfo(), member, optionalCodefToken.get(), 2);
-		if (map.get("code").equals("CF-00000")) {
-			// 차량 정보 저장
-			carRepository.save(Car.builder()
-					.nickName(pending.getRegisterCar().getNickname())
-					.plateNum(pending.getRegisterCar().getCarNo())
-					.carModel(map.get("carModel"))
-					.carYearModel(map.get("carYearModel"))
-					.member(member)
-					.build());
+		if (map != null && map.get("code").equals("CF-00000")) {
+			Optional<Car> optionalCar = carRepository.findByPlateNum(pending.getRegisterCar().getCarNo());
+
+			if (optionalCar.isEmpty()) {
+				// 차량 정보 저장
+				carRepository.save(Car.builder()
+						.nickName(pending.getRegisterCar().getNickname())
+						.plateNum(pending.getRegisterCar().getCarNo())
+						.carModel(map.get("commCarName"))
+						.carYearModel(map.get("resCarYearModel"))
+						.member(member)
+						.build());
+			}
+
 		}
 
 		return map;
