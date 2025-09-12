@@ -1,0 +1,55 @@
+package com.pcarchu.platepay.account.domain;
+
+import com.pcarchu.platepay.bank.domain.Bank;
+import com.pcarchu.platepay.common.domain.BaseTimeEntity;
+import com.pcarchu.platepay.member.domain.entity.Member;
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.Comment;
+
+@Getter
+@Entity
+@Table(name="account")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@EqualsAndHashCode(of = "accountUid", callSuper=false)
+public class Account extends BaseTimeEntity {
+
+    @Id
+    @Column(name = "account_uid")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long accountUid;
+
+    @OneToOne
+    @JoinColumn(name="bankId", nullable = false)
+    private Bank bank;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name="memberId", nullable = false)
+    private Member member;
+
+    @Comment("계좌이름")
+    @Column(name = "account_name", length = 50, nullable = false)
+    private String accountName;
+
+    @Comment("계좌번호")
+    @Column(name = "account_no", length = 50, nullable = false)
+    private String accountNo;
+
+    @Comment("주계좌여부")
+    @Column(name = "is_main")
+    private Boolean isMain;
+
+    @Builder
+    public Account(Bank bank, Member member, String accountName, String accountNo, Boolean isMain) {
+        this.bank = bank;
+        this.member = member;
+        this.accountName = accountName;
+        this.accountNo = accountNo;
+        this.isMain = isMain;
+    }
+
+    public void toggleIsMain(Boolean toggle) {
+        isMain = toggle;
+    }
+    public void changeName(String newName) { accountName = newName; }
+}

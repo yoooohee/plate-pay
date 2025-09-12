@@ -24,4 +24,16 @@ public class MemberRequestDto {
         private String password;
         private String intro;
     }
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class UpdateMember {
+        private String name;
+        private String nickname;
+        private String phoneNum;
+        private String isActive;
+        private String payPwd;
+    }
 }
