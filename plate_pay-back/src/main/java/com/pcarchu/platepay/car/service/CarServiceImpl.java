@@ -1,0 +1,185 @@
+package com.pcarchu.platepay.car.service;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.pcarchu.platepay.car.domain.entity.Car;
+import com.pcarchu.platepay.car.domain.repository.CarRepository;
+import com.pcarchu.platepay.car.dto.CarRequestDto;
+import com.pcarchu.platepay.car.dto.CarResponseDto;
+
+import com.pcarchu.platepay.codefToken.domain.entity.CodefToken;
+import com.pcarchu.platepay.codefToken.service.CodefTokenService;
+import com.pcarchu.platepay.config.cache.CacheConfig;
+import com.pcarchu.platepay.member.domain.entity.Member;
+import com.pcarchu.platepay.util.CodefUtil;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class CarServiceImpl implements CarService {
+
+	private final CodefTokenService codefTokenService;
+	private final CodefUtil codefUtil;
+	private final Cache<Long, CacheConfig.PendingCarRegistration> pendingCarRegistrationCache;
+
+	private final CarRepository carRepository;
+
+	/**
+	 * 특정 사용자의 모든 차량 조회
+	 */
+	@Override
+	@Transactional
+	public List<CarResponseDto.CarInfo> getAllCarsByMemberId(Long memberId) {
+		return carRepository.findByMemberId(memberId)
+				.stream()
+				.map(car -> CarResponseDto.CarInfo.builder()
+						.carUid(car.getCarUid())
+						.nickName(car.getNickName())
+						.plateNum(car.getPlateNum())
+						.carModel(car.getCarModel())
+						.build()
+				).collect(Collectors.toList());
+	}
+
+	/**
+	 * 차량 UID로 단일 차량 조회
+	 */
+	@Override
+	@Transactional
+	public Optional<CarResponseDto.CarInfo> getCarById(Long carUid) {
+		return carRepository.findByUid(carUid)
+				.map(car -> CarResponseDto.CarInfo.builder()
+						.carUid(car.getCarUid())
+						.nickName(car.getNickName())
+						.plateNum(car.getPlateNum())
+						.carModel(car.getCarModel())
+						.build()
+				);
+	}
+
+	/**
+	 * 차량 별명 변경 (회원 내 중복 닉네임 금지)
+	 */
+	@Override
+	@Transactional
+	public CarResponseDto.CarInfo changeNickName(Long carUid, String nickname) {
+		Car car = carRepository.findByUid(carUid)
+				.orElseThrow(() -> new RuntimeException("차를 찾을 수 없습니다."));
+
+		Long memberId = car.getMember().getMemberUid();
+
+		boolean exists = carRepository.existsByMember_MemberUidAndNickName(memberId, nickname);
+		if (exists && !nickname.equals(car.getNickName())) {
+			throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
+		}
+
+		car.changeNickName(memberId, nickname);
+		Car saved = carRepository.save(car);
+
+		return CarResponseDto.CarInfo.builder()
+				.carUid(saved.getCarUid())
+				.nickName(saved.getNickName())
+				.plateNum(saved.getPlateNum())
+				.carModel(saved.getCarModel())
+				.build();
+	}
+
+	@Override
+	@Transactional
+	public void deleteCar(Long memberId, Long carUid) {
+		// 1. 차량 조회
+		Car car = carRepository.findByUid(carUid)
+				.orElseThrow(() -> new IllegalArgumentException("차량을 찾을 수 없습니다."));
+
+		// 2. 소유자 검증
+		if (!car.getMember().getMemberUid().equals(memberId)) {
+			throw new SecurityException("해당 차량의 소유자가 아닙니다.");
+		}
+
+		// 3. 삭제
+		carRepository.delete(car);
+	}
+
+	/**
+	 * 차량 등록 1단계
+	 */
+	@Override
+	@Transactional
+	public CarResponseDto.FirstPhaseInfo registerCarFirstPhase(CarRequestDto.RegisterCar registerCar, Member member) {
+		Optional<CodefToken> optionalCodefToken = codefTokenService.getToken();
+
+		if (optionalCodefToken.isEmpty()) {
+			// codefToken이 비어있으면 새로 생성
+			optionalCodefToken = codefTokenService.create();
+		}
+
+		Map<String, String> map = codefUtil.registerCarIssuance(registerCar, null, member, optionalCodefToken.get(), 1);
+		CarResponseDto.FirstPhaseInfo firstPhaseInfo = CarResponseDto.FirstPhaseInfo.builder()
+				.code(map.get("code"))
+				.jobIndex(Integer.valueOf(map.get("jobIndex")))
+				.threadIndex(Integer.valueOf(map.get("threadIndex")))
+				.twoWayTimestamp(Long.valueOf(map.get("twoWayTimestamp")))
+				.jti(map.get("jti"))
+				.build();
+
+		// 인메모리 cache에 저장 (CF-03002)
+		if (firstPhaseInfo.getCode().equals("CF-03002")) {
+			pendingCarRegistrationCache.put(
+					member.getMemberUid(),
+					CacheConfig.PendingCarRegistration.builder()
+							.registerCar(registerCar)
+							.firstPhaseInfo(firstPhaseInfo)
+							.build()
+			);
+		}
+
+		return firstPhaseInfo;
+	}
+
+	/**
+	 * 차량 등록 2단계
+	 */
+	@Override
+	@Transactional
+	public Map<String, String> registerCarSecondPhase(Member member) {
+		Long memberId = member.getMemberUid();
+		CacheConfig.PendingCarRegistration pending = pendingCarRegistrationCache.getIfPresent(memberId);
+		if (pending == null) {
+			throw new IllegalStateException("1차 검증 데이터가 없습니다. 다시 진행해주세요.");
+		}
+
+		// 성공 시 캐시 정리
+		pendingCarRegistrationCache.invalidate(memberId);
+
+		Optional<CodefToken> optionalCodefToken = codefTokenService.getToken();
+		if (optionalCodefToken.isEmpty()) {
+			// codefToken이 비어있으면 새로 생성
+			optionalCodefToken = codefTokenService.create();
+		}
+
+		Map<String, String> map = codefUtil.registerCarIssuance(pending.getRegisterCar(), pending.getFirstPhaseInfo(), member, optionalCodefToken.get(), 2);
+		if (map != null && map.get("code").equals("CF-00000")) {
+			Optional<Car> optionalCar = carRepository.findByPlateNum(pending.getRegisterCar().getCarNo());
+
+			if (optionalCar.isEmpty()) {
+				// 차량 정보 저장
+				carRepository.save(Car.builder()
+						.nickName(pending.getRegisterCar().getNickname())
+						.plateNum(pending.getRegisterCar().getCarNo())
+						.carModel(map.get("commCarName"))
+						.carYearModel(map.get("resCarYearModel"))
+						.member(member)
+						.build());
+			}
+
+		}
+
+		return map;
+	}
+}

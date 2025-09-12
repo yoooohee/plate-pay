@@ -27,6 +27,11 @@ public class CarRepositoryImpl implements CarRepository {
 	}
 
 	@Override
+	public Optional<Car> findByPlateNum(String plateNum) {
+		return carRepositoryJpa.findByPlateNum(plateNum);
+	}
+
+	@Override
 	public boolean existsByMember_MemberUidAndNickName(Long memberUid, String nickName) {
 		return carRepositoryJpa.existsByMember_MemberUidAndNickName(memberUid, nickName);
 	}

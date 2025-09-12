@@ -76,6 +76,10 @@ spring:
             redirect-uri: "http://localhost:8080/login/oauth2/code/ssafy"
             scope: [ ]
 
+  # cache
+  cache:
+    type: caffeine
+
   # redis
   data:
     redis:
@@ -87,6 +91,13 @@ ssafy:
   api:
     key: ${SSAFY_FINANCIAL_KEY}
     url: https://finopenapi.ssafy.io
+
+# CODEF
+codef:
+  api:
+    client-id: 01a1a57b-9ec1-4fd0-b88b-2b373b33a00a
+    client-secret: efcd123d-ebe5-4f7e-94bf-1ad03ced21a6
+    url: https://development.codef.io
 
 # JWT
 jwt:

@@ -1,10 +1,13 @@
 package com.pcarchu.platepay.car.controller;
 
 import java.util.List;
+import java.util.Map;
 
+import com.pcarchu.platepay.car.dto.CarRequestDto;
 import com.pcarchu.platepay.car.dto.CarResponseDto;
 import com.pcarchu.platepay.car.service.CarService;
 import com.pcarchu.platepay.common.dto.ResponseDto;
+import com.pcarchu.platepay.member.domain.entity.Member;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,12 +26,30 @@ public class CarController {
 	private final ResponseDto responseDto;
 
 	@Operation(summary = "차량 등록 1차 검증", description = "사용자 차량 등록 1차 검증 과정을 수행합니다.")
-	@PostMapping("/cars/car-registration-a/issuance/initial")
-	public ResponseEntity<?> registerCar() {
+	@PostMapping("/car-registration-a/issuance/initial")
+	public ResponseEntity<?> registerCarFirstPhase(@RequestBody CarRequestDto.RegisterCar registerCar,
+												   @AuthenticationPrincipal Member member) {
 		try {
+			CarResponseDto.FirstPhaseInfo firstPhaseInfo = carService.registerCarFirstPhase(registerCar, member);
 
+			return responseDto.success(firstPhaseInfo);
+		} catch (Exception e) {
+			log.error("차량 검증을 수행할 수 없습니다.", e);
+			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
 
-			return null;
+	@Operation(summary = "차량 등록 2차 검증", description = "사용자 차량 등록 2차 검증 과정을 수행합니다.")
+	@PostMapping("/car-registration-a/issuance/secondary")
+	public ResponseEntity<?> registerCarSecondPhase(@AuthenticationPrincipal Member member) {
+		try {
+			Map<String, String> resMap = carService.registerCarSecondPhase(member);
+
+			if (resMap.get("code").equals("CF-00000")) {
+				return responseDto.success();
+			} else {
+				return responseDto.fail("bad gateway", HttpStatus.BAD_GATEWAY);
+			}
 		} catch (Exception e) {
 			log.error("차량 검증을 수행할 수 없습니다.", e);
 			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
@@ -117,6 +138,4 @@ public class CarController {
 			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
-
-
 }

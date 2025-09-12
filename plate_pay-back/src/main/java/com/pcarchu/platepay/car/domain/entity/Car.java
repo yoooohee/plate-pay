@@ -22,23 +22,24 @@ public class Car extends BaseTimeEntity {
 	private Long carUid;
 
 	@Comment("별명")
-	@Column(name = "nickname", length = 50, nullable = false)
+	@Column(name = "nickname", length = 50, nullable = true)
 	private String nickName;
 
 	@Comment("번호판 번호")
 	@Column(name = "plate_num", length = 50, nullable = false)
 	private String plateNum;
 
+	@Comment("자동차 연식")
+	@Column(name = "car_year_model", length = 50, nullable = true)
+	private String carYearModel;
+
+	@Comment("차종")
+	@Column(name = "car_model", length = 50, nullable = true)
+	private String carModel;
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name="member_id", nullable = false)
 	private Member member;
-
-	//파일 추가해줘야함.
-
-
-	@Comment("차종")
-	@Column(name = "car_model", length = 50, nullable = false)
-	private String carModel;
 
 	public void changeNickName(Long actorMemberId, String newNick) {
 		ensureOwner(actorMemberId);
@@ -83,9 +84,11 @@ public class Car extends BaseTimeEntity {
 	}
 
 	@Builder
-	public Car(String nickName,String plateNum, String carModel) {
+	public Car(String nickName,String plateNum, String carYearModel, String carModel, Member member) {
 		this.nickName = nickName;
 		this.plateNum = plateNum;
+		this.carYearModel = carYearModel;
 		this.carModel = carModel;
+		this.member = member;
 	}
 }
