@@ -71,4 +71,43 @@ public class MemberController {
             return responseDto.fail("회원 탈퇴 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
+
+    @Operation(summary = "회원 활성화 조회", description = "회원 활성화 여부를 조회합니다.")
+    @GetMapping("/activation")
+    public ResponseEntity<?> getIsActive(@AuthenticationPrincipal Member member) {
+        try {
+
+            return responseDto.success(MemberResponseDto.IsActiveInfo.builder()
+                            .isActive(member.getIsActive())
+                            .build());
+        } catch (Exception e) {
+            log.error("회원 활성화 조회 중 예외 발생", e);
+            return responseDto.fail("회원 활성화 조회 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "회원 활성화 토글", description = "회원 활성화를 토글합니다.")
+    @PatchMapping("/activation")
+    public ResponseEntity<?> toggleIsActive(@AuthenticationPrincipal Member member) {
+        try {
+            Boolean isActive = member.getIsActive();
+
+            if (isActive) {
+                // 활성화에서 비활성화로 변경되는 경우
+                // todo 주문중인 상품이 있으면 비활성화 불가능
+
+            }
+
+            Member updatedMember = memberService.toggleIsActive(member).orElseThrow(
+                    () -> new RuntimeException("해당 유저가 없습니다.")
+            );
+
+            return responseDto.success(MemberResponseDto.IsActiveInfo.builder()
+                    .isActive(updatedMember.getIsActive())
+                    .build());
+        } catch (Exception e) {
+            log.error("회원 활성화 토글 중 예외 발생", e);
+            return responseDto.fail("회원 활성화 토글 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
 }

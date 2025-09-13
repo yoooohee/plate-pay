@@ -10,4 +10,5 @@ public interface MemberService {
     Optional<Member> getByEmail(String email);
     Optional<Member> updateById(Long memberId, MemberRequestDto.UpdateMember updateMember);
     void withdraw(Long memberId);
+    Optional<Member> toggleIsActive(Member member);
 }
