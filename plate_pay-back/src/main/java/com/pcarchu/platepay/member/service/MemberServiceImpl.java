@@ -61,4 +61,11 @@ public class MemberServiceImpl implements MemberService {
 
         memberRepository.delete(member);
     }
+
+    @Override
+    @Transactional
+    public Optional<Member> toggleIsActive(Member member) {
+        member.changeIsActive(!member.getIsActive());
+        return memberRepository.save(member);
+    }
 }

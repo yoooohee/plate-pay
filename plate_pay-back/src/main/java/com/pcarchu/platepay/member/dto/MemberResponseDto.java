@@ -17,4 +17,11 @@ public class MemberResponseDto {
         private String loginType;
         private Boolean isActive;
     }
+
+    @Builder
+    @Getter
+    @AllArgsConstructor
+    public static class IsActiveInfo {
+        private Boolean isActive;
+    }
 }

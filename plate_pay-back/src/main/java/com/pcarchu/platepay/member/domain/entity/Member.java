@@ -45,7 +45,7 @@ public class Member extends BaseTimeEntity {
 
     @Comment("페이 활성화")
     @Column(name = "is_active")
-    private Boolean isActive = false;
+    private Boolean isActive;
 
     @Comment("결제 비밀번호")
     @Column(name = "pay_pwd")
@@ -75,6 +75,10 @@ public class Member extends BaseTimeEntity {
 
     public void changePayPwd(String payPwd) {
         this.payPwd = payPwd;
+    }
+
+    public void changeIsActive(boolean newValue) {
+        this.isActive = newValue;
     }
 
     @Builder
