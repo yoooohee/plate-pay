@@ -1,4 +1,4 @@
-package com.pcarchu.platepay.common.domain.token;
+package com.pcarchu.platepay.token.domain.entity;
 
 import lombok.*;
 import org.springframework.data.annotation.Id;

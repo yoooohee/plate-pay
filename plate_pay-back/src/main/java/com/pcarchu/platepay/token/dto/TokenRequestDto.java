@@ -1,10 +1,10 @@
-package com.pcarchu.platepay.common.dto.token;
+package com.pcarchu.platepay.token.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
-public class TokenRequestDTO {
+public class TokenRequestDto {
     @Builder
     @Getter
     @Setter
