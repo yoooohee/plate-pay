@@ -1,6 +1,6 @@
 package com.pcarchu.platepay.security.provider;
 
-import com.pcarchu.platepay.common.dto.token.TokenResponseDto;
+import com.pcarchu.platepay.token.dto.TokenResponseDto;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -86,6 +86,25 @@ public class TokenProvider {
                 .accessTokenExpirationTime(ACCESS_TOKEN_EXPIRE_TIME)
                 .refreshTokenExpirationTime(REFRESH_TOKEN_EXPIRE_TIME)
                 .build();
+    }
+
+    public String generateAccessToken(Member member) {
+        String authorities = member.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.joining(","));
+
+        long now = (new Date()).getTime();
+        Date accessTokenExpiresIn = new Date(now + ACCESS_TOKEN_EXPIRE_TIME);
+        String accessToken = Jwts.builder()
+                .signWith(SignatureAlgorithm.HS512, key)
+                .setSubject(member.getEmail())
+                .claim("memberUid", member.getMemberUid())
+                .claim(AUTHORITIES_KEY, authorities)
+                .setIssuer("plate pay")
+                .setIssuedAt(new Date())
+                .setExpiration(accessTokenExpiresIn)
+                .compact();
+        return accessToken;
     }
 
     public String validateAndGetEmail(String token) {

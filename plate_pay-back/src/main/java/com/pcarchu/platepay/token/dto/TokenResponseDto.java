@@ -1,4 +1,4 @@
-package com.pcarchu.platepay.common.dto.token;
+package com.pcarchu.platepay.token.dto;
 
 import com.pcarchu.platepay.member.dto.MemberResponseDto;
 import lombok.AllArgsConstructor;

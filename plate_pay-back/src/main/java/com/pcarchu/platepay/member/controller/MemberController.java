@@ -21,20 +21,6 @@ public class MemberController {
     private final MemberService memberService;
     private final ResponseDto responseDto;
 
-    @Operation(summary = "이메일로 사용자 조회", description = "이메일을 이용해 사용자를 조회합니다.")
-    @GetMapping("/email")
-    public ResponseEntity<?> getMemberByEmail() {
-        try {
-            // 예시로 만든 컨트롤러입니다
-            memberService.getByEmail("ssafy@ssafy.com");
-
-            return null;
-        } catch (Exception e) {
-            log.debug("getMemberByEmail error occurred!");
-            return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-    }
-
     @Operation(summary = "회원 단일 조회", description = "회원 단일 조회를 진행합니다.")
     @GetMapping("/{member-id}")
     public ResponseEntity<?> getMember(@PathVariable("member-id") Long memberId) {

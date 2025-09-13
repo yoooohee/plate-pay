@@ -2,11 +2,12 @@ package com.pcarchu.platepay.common.service.oauth;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pcarchu.platepay.common.dto.token.TokenResponseDto;
+import com.pcarchu.platepay.token.dto.TokenResponseDto;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.dto.MemberResponseDto;
 import com.pcarchu.platepay.security.dto.CustomOAuth2User;
 import com.pcarchu.platepay.security.provider.TokenProvider;
+import com.pcarchu.platepay.token.service.RefreshTokenService;
 import io.micrometer.common.util.StringUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,6 +21,7 @@ import java.io.IOException;
 @Component
 @RequiredArgsConstructor
 public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
+    private final RefreshTokenService refreshTokenService;
     private final TokenProvider tokenProvider;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -47,7 +49,9 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                 .isActive(member.getIsActive())
                 .build());
 
-        //if (tokenInfo == null || StringUtils.isEmpty(member.getUserKey())) {
+        // refresh token 저장
+        refreshTokenService.writeTokenInfo(member.getEmail(), tokenInfo.getAccessToken(), tokenInfo.getRefreshToken());
+
         if (tokenInfo == null) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             new ObjectMapper().writeValue(response.getWriter(), ApiResponse.fail("login failed."));
