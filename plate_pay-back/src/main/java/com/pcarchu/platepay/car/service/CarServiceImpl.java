@@ -8,22 +8,35 @@ import com.pcarchu.platepay.car.dto.CarResponseDto;
 
 import com.pcarchu.platepay.codefToken.domain.entity.CodefToken;
 import com.pcarchu.platepay.codefToken.service.CodefTokenService;
+import com.pcarchu.platepay.common.error.BusinessException;
+import com.pcarchu.platepay.common.error.ErrorCode;
 import com.pcarchu.platepay.config.cache.CacheConfig;
+import com.pcarchu.platepay.file.domain.entity.PlatePayFile;
+import com.pcarchu.platepay.file.service.PlatePayFileService;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.util.CodefUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
+import java.net.URLEncoder;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CarServiceImpl implements CarService {
-
+	private final PlatePayFileService platePayFileService;
 	private final CodefTokenService codefTokenService;
 	private final CodefUtil codefUtil;
 	private final Cache<Long, CacheConfig.PendingCarRegistration> pendingCarRegistrationCache;
@@ -118,6 +131,10 @@ public class CarServiceImpl implements CarService {
 			// codefToken이 비어있으면 새로 생성
 			optionalCodefToken = codefTokenService.create();
 		}
+		if (member.getCars().size() >= 3) {
+			// 차는 3개까지 등록 가능
+			throw new BusinessException(ErrorCode.MEMBER_CAR_LIMIT_EXCEEDED);
+		}
 
 		Map<String, String> map = codefUtil.registerCarIssuance(registerCar, null, member, optionalCodefToken.get(), 1);
 		CarResponseDto.FirstPhaseInfo firstPhaseInfo = CarResponseDto.FirstPhaseInfo.builder()
@@ -150,7 +167,7 @@ public class CarServiceImpl implements CarService {
 	public Map<String, String> registerCarSecondPhase(Member member) {
 		Long memberId = member.getMemberUid();
 		CacheConfig.PendingCarRegistration pending = pendingCarRegistrationCache.getIfPresent(memberId);
-		if (pending == null) {
+        if (pending == null) {
 			throw new IllegalStateException("1차 검증 데이터가 없습니다. 다시 진행해주세요.");
 		}
 
@@ -164,16 +181,53 @@ public class CarServiceImpl implements CarService {
 		}
 
 		Map<String, String> map = codefUtil.registerCarIssuance(pending.getRegisterCar(), pending.getFirstPhaseInfo(), member, optionalCodefToken.get(), 2);
+
 		if (map != null && map.get("code").equals("CF-00000")) {
 			Optional<Car> optionalCar = carRepository.findByPlateNum(pending.getRegisterCar().getCarNo());
 
 			if (optionalCar.isEmpty()) {
+				// 자동차 이미지 크롤링
+				String year = map.get("resCarYearModel");
+				String commCarName = map.get("commCarName");
+				String carName = commCarName.split("\\(")[0].trim();
+
+				String query = year + " " + carName;
+
+				// todo 차량 기본 이미지 집어넣기
+				String result = "";
+				try {
+					result = searchNaverCarImage(query);
+
+					if (result == null || result.isEmpty()) {
+						log.info("year + carName 검색 결과 없음. carName으로 재검색");
+
+						query = carName;
+						result = searchNaverCarImage(query);
+					}
+				} catch (Exception e) {
+					log.error("차량 이미지 검색 중 에러 발생");
+				}
+
+				Optional<PlatePayFile> optionalPlatePayFile = platePayFileService.getFileByNameAndType(query, "naver car type");
+
+				// 크롤링 이미지 저장
+				if (optionalPlatePayFile.isEmpty() &&
+						StringUtils.hasText(result)) {
+					optionalPlatePayFile = platePayFileService.createFile(PlatePayFile.builder()
+							.ext("png")
+							.name(query)
+							.type("naver car type")
+							.path(result)
+							.build());
+				}
+
 				// 차량 정보 저장
 				carRepository.save(Car.builder()
 						.nickName(pending.getRegisterCar().getNickname())
 						.plateNum(pending.getRegisterCar().getCarNo())
 						.carModel(map.get("commCarName"))
 						.carYearModel(map.get("resCarYearModel"))
+						.platePayFile(optionalPlatePayFile.get())
 						.member(member)
 						.build());
 			}
@@ -182,4 +236,40 @@ public class CarServiceImpl implements CarService {
 
 		return map;
 	}
+
+	/**
+	 * 네이버에서 차량 이미지 크롤링
+	 */
+	private String searchNaverCarImage(String searchKeyword) {
+		try {
+			String query = URLEncoder.encode(searchKeyword, "UTF-8");
+			String url = "https://search.naver.com/search.naver?query=" + query;
+
+			Document doc = Jsoup.connect(url)
+					.userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+					.timeout(5000)
+					.get();
+
+			Elements imgElements = doc.select(".cm_img img, .img_area img");
+
+			StringBuilder sb = new StringBuilder();
+			for (Element img : imgElements) {
+				String alt = img.attr("alt");
+				String src = img.attr("src");
+
+				if ((alt.contains(searchKeyword) && alt.contains("이미지")) || alt.contains("360도 이미지 5")) {
+					sb.append("alt: ").append(alt).append("\n");
+					sb.append("img: ").append(src).append("\n");
+					sb.append("------\n");
+				}
+			}
+
+			return sb.toString();
+
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null;
+		}
+	}
+
 }
