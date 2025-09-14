@@ -36,4 +36,14 @@ public class MemberRequestDto {
         private String isActive;
         private String payPwd;
     }
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ValidatePayPassword {
+        private String carNo;
+        private Long storeId;
+        private String password;
+    }
 }

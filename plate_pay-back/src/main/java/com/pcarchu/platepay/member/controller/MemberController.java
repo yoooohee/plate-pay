@@ -110,4 +110,19 @@ public class MemberController {
             return responseDto.fail("회원 활성화 토글 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
+
+    @Operation(summary = "결제 비밀번호 입력 검증", description = "키오스크에서 결제 비밀번호를 입력했을 때 맞는지 검증합니다.")
+    @PostMapping("/password-validation")
+    public ResponseEntity<?> validatePayPassword(@RequestBody MemberRequestDto.ValidatePayPassword validatePayPassword) {
+        try {
+            Boolean res = memberService.validatePassword(validatePayPassword);
+
+            return responseDto.success(MemberResponseDto.PWDValidationInfo.builder()
+                            .result(res)
+                            .build());
+        } catch (Exception e) {
+            log.error("결제 비밀번호 입력 검증 중 예외 발생", e);
+            return responseDto.fail("결제 비밀번호 입력 검증 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
 }
