@@ -1,4 +1,4 @@
-package com.pcarchu.platepay.common.domain.file;
+package com.pcarchu.platepay.file.domain.entity;
 
 import com.pcarchu.platepay.common.domain.BaseEntity;
 import jakarta.persistence.*;

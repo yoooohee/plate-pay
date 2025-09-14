@@ -7,6 +7,7 @@ import com.pcarchu.platepay.car.dto.CarRequestDto;
 import com.pcarchu.platepay.car.dto.CarResponseDto;
 import com.pcarchu.platepay.car.service.CarService;
 import com.pcarchu.platepay.common.dto.ResponseDto;
+import com.pcarchu.platepay.common.error.BusinessException;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,14 @@ public class CarController {
 			CarResponseDto.FirstPhaseInfo firstPhaseInfo = carService.registerCarFirstPhase(registerCar, member);
 
 			return responseDto.success(firstPhaseInfo);
+		} catch (BusinessException e) {
+			// 커스텀 예외 처리
+			log.warn("비즈니스 예외 발생: code={}, msg={}", e.getErrorCode().getCode(), e.getMessage());
+			return responseDto.fail(
+					e.getErrorCode().getMessage(),
+					e.getErrorCode().getStatus()
+			);
+
 		} catch (Exception e) {
 			log.error("차량 검증을 수행할 수 없습니다.", e);
 			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);

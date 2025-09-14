@@ -1,5 +1,6 @@
 package com.pcarchu.platepay.member.domain.entity;
 
+import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.common.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.*;
@@ -58,6 +59,9 @@ public class Member extends BaseTimeEntity {
     @Column
     @ElementCollection(fetch = FetchType.EAGER)
     private List<String> roles = new ArrayList<>();
+
+    @OneToMany(mappedBy = "member", fetch=FetchType.EAGER)
+    private List<Car> cars = new ArrayList<>();
 
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return this.roles.stream()

@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.pcarchu.platepay.common.domain.file.PlatePayFile;
+import com.pcarchu.platepay.file.domain.entity.PlatePayFile;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;

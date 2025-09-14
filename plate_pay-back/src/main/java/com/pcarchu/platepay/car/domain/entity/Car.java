@@ -2,12 +2,11 @@ package com.pcarchu.platepay.car.domain.entity;
 
 import com.pcarchu.platepay.common.domain.BaseTimeEntity;
 
+import com.pcarchu.platepay.file.domain.entity.PlatePayFile;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.Comment;
-
-
 
 @Getter
 @Entity
@@ -37,8 +36,12 @@ public class Car extends BaseTimeEntity {
 	@Column(name = "car_model", length = 50, nullable = true)
 	private String carModel;
 
+	@OneToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name="carImgId")
+	private PlatePayFile platePayFile;
+
 	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name="member_id", nullable = false)
+	@JoinColumn(name="memberId", nullable = false)
 	private Member member;
 
 	public void changeNickName(Long actorMemberId, String newNick) {
@@ -84,11 +87,12 @@ public class Car extends BaseTimeEntity {
 	}
 
 	@Builder
-	public Car(String nickName,String plateNum, String carYearModel, String carModel, Member member) {
+	public Car(String nickName,String plateNum, String carYearModel, String carModel, Member member, PlatePayFile platePayFile) {
 		this.nickName = nickName;
 		this.plateNum = plateNum;
 		this.carYearModel = carYearModel;
 		this.carModel = carModel;
 		this.member = member;
+		this.platePayFile = platePayFile;
 	}
 }
