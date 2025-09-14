@@ -11,4 +11,5 @@ public interface MemberService {
     Optional<Member> updateById(Long memberId, MemberRequestDto.UpdateMember updateMember);
     void withdraw(Long memberId);
     Optional<Member> toggleIsActive(Member member);
+    Boolean validatePassword(MemberRequestDto.ValidatePayPassword validatePayPassword);
 }

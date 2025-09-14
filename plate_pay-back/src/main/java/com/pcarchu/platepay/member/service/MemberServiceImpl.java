@@ -1,8 +1,11 @@
 package com.pcarchu.platepay.member.service;
 
+import com.pcarchu.platepay.car.domain.entity.Car;
+import com.pcarchu.platepay.car.domain.repository.CarRepository;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.domain.repository.MemberRepository;
 import com.pcarchu.platepay.member.dto.MemberRequestDto;
+import com.pcarchu.platepay.store.domain.repository.StoreRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +20,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class MemberServiceImpl implements MemberService {
     private final MemberRepository memberRepository;
+    private final CarRepository carRepository;
+    private final StoreRepository storeRepository;
+
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -42,7 +48,7 @@ public class MemberServiceImpl implements MemberService {
                     if (!StringUtils.isEmpty(newMember.getPhoneNum()) && !member.getPhoneNum().equals(newMember.getPhoneNum())) { // 전화번호 변경
                         member.changePhoneNum(newMember.getPhoneNum());
                     }
-                    if (!StringUtils.isEmpty(newMember.getPayPwd()) && member.getPayPwd() != null && !passwordEncoder.matches(newMember.getPayPwd(), member.getPayPwd())) {
+                    if (!StringUtils.isEmpty(newMember.getPayPwd()) && (member.getPayPwd() == null || (member.getPayPwd() != null && !passwordEncoder.matches(newMember.getPayPwd(), member.getPayPwd())))) {
                         member.changePayPwd(
                                 passwordEncoder.encode(newMember.getPayPwd())
                         );
@@ -67,5 +73,24 @@ public class MemberServiceImpl implements MemberService {
     public Optional<Member> toggleIsActive(Member member) {
         member.changeIsActive(!member.getIsActive());
         return memberRepository.save(member);
+    }
+
+    @Override
+    @Transactional
+    public Boolean validatePassword(MemberRequestDto.ValidatePayPassword validatePayPassword) {
+        // storeId를 이용해 1차 검증
+        storeRepository.findById(validatePayPassword.getStoreId()).orElseThrow(
+                () -> new RuntimeException("해당 제휴 매장이 존재하지 않습니다.")
+        );
+
+        Car car = carRepository.findByPlateNum(validatePayPassword.getCarNo()).orElseThrow(
+                () -> new RuntimeException("차량이 존재하지 않습니다.")
+        );
+
+        if (passwordEncoder.matches(validatePayPassword.getPassword(), car.getMember().getPayPwd())) {
+            return true;
+        }
+
+        return false;
     }
 }
