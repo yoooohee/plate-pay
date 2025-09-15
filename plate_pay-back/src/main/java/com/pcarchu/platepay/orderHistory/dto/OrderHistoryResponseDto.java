@@ -1,4 +1,35 @@
 package com.pcarchu.platepay.orderHistory.dto;
 
+import lombok.Builder;
+import lombok.Getter;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
 public class OrderHistoryResponseDto {
+
+    @Getter
+    @Builder
+    public static class PaymentHistoryInfo {
+        private Long inOutHistoryId;
+        private Long parkingLotUid;
+        private String parkingLotName;
+        private String address;
+        private String plateNum;
+        private String bankName;
+        private String accountNo;
+        private LocalDateTime outTime;
+        private List<OrderHistoryInfo> orders;
+        private Integer totalCost;
+    }
+
+
+    @Getter
+    @Builder
+    public static class OrderHistoryInfo {
+        private Long orderHistoryId;
+        private String storeName;
+        private Integer cost;
+        private Boolean isPaid;
+    }
 }

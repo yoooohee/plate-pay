@@ -20,8 +20,8 @@ public class OrderHistory extends BaseTimeEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long orderHistoryUid;
 
-    @OneToOne
-    @JoinColumn(name="storeId", nullable = false)
+    @ManyToOne
+    @JoinColumn(name="storeId", nullable = true)
     private Store store;
 
     @ManyToOne(fetch = FetchType.LAZY)

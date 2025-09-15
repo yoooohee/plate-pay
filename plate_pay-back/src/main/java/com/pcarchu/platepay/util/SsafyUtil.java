@@ -231,7 +231,7 @@ public class SsafyUtil {
 
             if (response.getStatusCode().is2xxSuccessful()) {
                 JsonObject body = JsonParser.parseString(response.getBody()).getAsJsonObject();
-                return body.getAsJsonObject("REC ");
+                return body.getAsJsonObject("REC");
             }
 
         } catch (Exception e) {

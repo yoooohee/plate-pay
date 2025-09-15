@@ -5,6 +5,7 @@ import com.pcarchu.platepay.common.dto.ResponseDto;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.orderHistory.domain.entity.OrderHistory;
 import com.pcarchu.platepay.orderHistory.dto.OrderHistoryRequestDto;
+import com.pcarchu.platepay.orderHistory.dto.OrderHistoryResponseDto;
 import com.pcarchu.platepay.orderHistory.service.OrderHistoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -34,5 +35,25 @@ public class OrderHistoryController {
             log.debug("getAccounts error occurred!");
             return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    @GetMapping("/last-week")
+    public ResponseEntity<?> getRecentPaymentHistories(@AuthenticationPrincipal Member loginMember) {
+        List<OrderHistoryResponseDto.PaymentHistoryInfo> histories = orderHistoryService.getRecentPaymentHistories(loginMember);
+        return ResponseEntity.ok(histories);
+    }
+
+    @GetMapping
+    public ResponseEntity<?> getMonthlyPaymentHistories(@AuthenticationPrincipal Member loginMember,
+                                                        @RequestParam int year,
+                                                        @RequestParam int month) {
+        var result = orderHistoryService.getMonthlyPaymentHistories(loginMember, year, month);
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/pending")
+    public ResponseEntity<?> getPendingOrderHistories(@RequestParam String plateNum) {
+        var result = orderHistoryService.getActiveUnpaidHistory(plateNum);
+        return ResponseEntity.ok(result);
     }
 }
