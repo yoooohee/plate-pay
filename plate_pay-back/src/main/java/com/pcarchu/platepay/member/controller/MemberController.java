@@ -5,6 +5,8 @@ import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.dto.MemberRequestDto;
 import com.pcarchu.platepay.member.dto.MemberResponseDto;
 import com.pcarchu.platepay.member.service.MemberService;
+import com.pcarchu.platepay.orderHistory.dto.OrderHistoryResponseDto;
+import com.pcarchu.platepay.orderHistory.service.OrderHistoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +21,8 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping(value = "/api/v1/members")
 public class MemberController {
     private final MemberService memberService;
+    private final OrderHistoryService orderHistoryService;
+
     private final ResponseDto responseDto;
 
     @Operation(summary = "회원 단일 조회", description = "회원 단일 조회를 진행합니다.")
@@ -94,8 +98,12 @@ public class MemberController {
 
             if (isActive) {
                 // 활성화에서 비활성화로 변경되는 경우
-                // todo 주문중인 상품이 있으면 비활성화 불가능
+                // 주문중인 상품이 있으면 비활성화 불가능
+                OrderHistoryResponseDto.PaymentHistoryInfo info = orderHistoryService.getActiveUnpaidHistory(member);
 
+                if (info != null && !info.getOrders().isEmpty()) {
+                    return responseDto.fail("활성화 상태를 변경할 수 없습니다. 미결제 주문이 존재합니다.", HttpStatus.CONFLICT);
+                }
             }
 
             Member updatedMember = memberService.toggleIsActive(member).orElseThrow(
