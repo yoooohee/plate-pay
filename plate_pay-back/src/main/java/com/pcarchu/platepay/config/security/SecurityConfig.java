@@ -53,7 +53,7 @@ public class SecurityConfig {
                 .cors(cors->cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(authorizeRequests->
                         authorizeRequests
-                                .requestMatchers("/test/**", "/api/v1/tokens/reissue").permitAll()
+                                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/test/**", "/api/v1/tokens/reissue").permitAll()
                                 .requestMatchers("/members/**")
                                 .hasAnyRole("USER", "ADMIN")
                                 .anyRequest().authenticated()
