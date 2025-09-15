@@ -225,7 +225,8 @@ aws:
 
 springdoc:
   swagger-ui:
-    enabled: false
+    enabled: true
+    display-request-duration: true
 
 logging:
   level:
