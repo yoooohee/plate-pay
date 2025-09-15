@@ -19,7 +19,7 @@ public class Account extends BaseTimeEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long accountUid;
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name="bankId", nullable = false)
     private Bank bank;
 

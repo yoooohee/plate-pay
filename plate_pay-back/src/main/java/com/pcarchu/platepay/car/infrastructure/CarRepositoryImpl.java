@@ -45,7 +45,4 @@ public class CarRepositoryImpl implements CarRepository {
 	public void delete(Car car) {
 		carRepositoryJpa.delete(car);
 	}
-
-	@Override
-	public Optional<Car> findByPlateNum(String plateNum) { return carRepositoryJpa.findByPlateNum(plateNum); }
 }

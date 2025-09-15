@@ -3,11 +3,13 @@ package com.pcarchu.platepay.car.dto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 public class CarResponseDto {
 
 	@Builder
 	@Getter
+	@NoArgsConstructor
 	@AllArgsConstructor
 	public static class CarInfo {
 		private Long carUid;
@@ -18,6 +20,7 @@ public class CarResponseDto {
 
 	@Builder
 	@Getter
+	@NoArgsConstructor
 	@AllArgsConstructor
 	public static class FirstPhaseInfo {
 		private String code;
