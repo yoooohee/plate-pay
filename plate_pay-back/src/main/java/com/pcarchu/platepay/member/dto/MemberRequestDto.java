@@ -33,7 +33,6 @@ public class MemberRequestDto {
         private String name;
         private String nickname;
         private String phoneNum;
-        private String isActive;
         private String payPwd;
     }
 

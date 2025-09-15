@@ -18,6 +18,4 @@ public interface CarRepositoryJpa extends JpaRepository<Car, Long> {
 	boolean existsByMember_MemberUidAndNickName(Long memberUid, String nickName);
 
 	void deleteCarByCarUid(Long carUid);
-
-	Optional<Car> findByPlateNum(String plateNum);
 }

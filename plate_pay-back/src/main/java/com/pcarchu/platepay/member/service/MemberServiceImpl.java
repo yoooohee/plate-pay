@@ -45,6 +45,9 @@ public class MemberServiceImpl implements MemberService {
                     if (!StringUtils.isEmpty(newMember.getName()) && !member.getName().equals(newMember.getName())) { // 이름 변경
                         member.changeName(newMember.getName());
                     }
+                    if (!StringUtils.isEmpty(newMember.getNickname()) && !member.getNickname().equals(newMember.getNickname())) { // 닉네임 변경
+                        member.changeNickname(newMember.getNickname());
+                    }
                     if (!StringUtils.isEmpty(newMember.getPhoneNum()) && !member.getPhoneNum().equals(newMember.getPhoneNum())) { // 전화번호 변경
                         member.changePhoneNum(newMember.getPhoneNum());
                     }
