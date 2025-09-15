@@ -5,6 +5,7 @@ import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.dto.MemberRequestDto;
 import com.pcarchu.platepay.member.dto.MemberResponseDto;
 import com.pcarchu.platepay.member.service.MemberService;
+import com.pcarchu.platepay.orderHistory.dto.OrderHistoryResponseDto;
 import com.pcarchu.platepay.orderHistory.service.OrderHistoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -98,15 +99,11 @@ public class MemberController {
             if (isActive) {
                 // 활성화에서 비활성화로 변경되는 경우
                 // 주문중인 상품이 있으면 비활성화 불가능
-                boolean canDeactivate = true;
+                OrderHistoryResponseDto.PaymentHistoryInfo info = orderHistoryService.getActiveUnpaidHistory(member);
 
-                /*for (Car car : member.getCars()) {
-                    OrderHistoryResponseDto.PaymentHistoryInfo info = orderHistoryService.getActiveUnpaidHistory(car.getPlateNum());
-
-                    if (info != null && info.getOrders().size() > 0) {
-                        break;
-                    }
-                }*/
+                if (info != null && !info.getOrders().isEmpty()) {
+                    return responseDto.fail("활성화 상태를 변경할 수 없습니다. 미결제 주문이 존재합니다.", HttpStatus.CONFLICT);
+                }
             }
 
             Member updatedMember = memberService.toggleIsActive(member).orElseThrow(
