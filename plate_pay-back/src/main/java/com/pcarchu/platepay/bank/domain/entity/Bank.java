@@ -1,4 +1,4 @@
-package com.pcarchu.platepay.bank.domain;
+package com.pcarchu.platepay.bank.domain.entity;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;

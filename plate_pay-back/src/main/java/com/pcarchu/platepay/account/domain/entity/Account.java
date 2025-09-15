@@ -1,6 +1,6 @@
-package com.pcarchu.platepay.account.domain;
+package com.pcarchu.platepay.account.domain.entity;
 
-import com.pcarchu.platepay.bank.domain.Bank;
+import com.pcarchu.platepay.bank.domain.entity.Bank;
 import com.pcarchu.platepay.common.domain.BaseTimeEntity;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import jakarta.persistence.*;
