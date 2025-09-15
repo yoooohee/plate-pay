@@ -73,6 +73,8 @@ public class Member extends BaseTimeEntity {
         this.name = name;
     }
 
+    public void changeNickname(String nickname) { this.nickname = nickname;}
+
     public void changePhoneNum(String phoneNum) {
         this.phoneNum = phoneNum;
     }
