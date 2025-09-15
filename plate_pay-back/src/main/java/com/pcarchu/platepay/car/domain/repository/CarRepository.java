@@ -11,8 +11,6 @@ public interface CarRepository {
 
 	Optional<Car> findByUid(Long uid);
 
-	Optional<Car> findByPlateNum(String plateNum);
-
 	boolean existsByMember_MemberUidAndNickName(Long memberUid, String nickName);
 
 	Car save(Car car);
