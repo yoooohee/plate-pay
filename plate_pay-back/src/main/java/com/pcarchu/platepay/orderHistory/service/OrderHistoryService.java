@@ -12,5 +12,5 @@ public interface OrderHistoryService {
     void addOrderHistory(Member loginMember, OrderHistoryRequestDto.addOrderHistoryRequestDto requestDto);
     List<OrderHistoryResponseDto.PaymentHistoryInfo> getRecentPaymentHistories(Member loginMember);
     Map<LocalDate, List<OrderHistoryResponseDto.PaymentHistoryInfo>> getMonthlyPaymentHistories(Member loginMember, int year, int month);
-    OrderHistoryResponseDto.PaymentHistoryInfo getActiveUnpaidHistory(String plateNum);
+    OrderHistoryResponseDto.PaymentHistoryInfo getActiveUnpaidHistory(Member member);
 }

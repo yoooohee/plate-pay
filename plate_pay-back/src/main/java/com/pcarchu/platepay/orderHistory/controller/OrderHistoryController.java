@@ -52,8 +52,8 @@ public class OrderHistoryController {
     }
 
     @GetMapping("/pending")
-    public ResponseEntity<?> getPendingOrderHistories(@RequestParam String plateNum) {
-        var result = orderHistoryService.getActiveUnpaidHistory(plateNum);
+    public ResponseEntity<?> getPendingOrderHistories(@AuthenticationPrincipal Member loginMember) {
+        var result = orderHistoryService.getActiveUnpaidHistory(loginMember);
         return ResponseEntity.ok(result);
     }
 }
