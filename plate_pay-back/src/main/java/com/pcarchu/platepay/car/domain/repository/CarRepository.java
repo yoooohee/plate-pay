@@ -18,4 +18,5 @@ public interface CarRepository {
 	void delete(Car car);
 
 	Optional<Car> findByPlateNum(String plateNum);
+
 }

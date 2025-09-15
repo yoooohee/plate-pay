@@ -24,6 +24,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
@@ -182,9 +183,16 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
     }
 
     @Transactional(readOnly = true)
-    public OrderHistoryResponseDto.PaymentHistoryInfo getActiveUnpaidHistory(String plateNum) {
-        InOutHistory inOutHistory = orderHistoryRepository
-                .findActiveInOutHistoryWithUnpaidOrders(plateNum)
+    public OrderHistoryResponseDto.PaymentHistoryInfo getActiveUnpaidHistory(Member member) {
+
+        List<Car> cars = carRepository.findByMemberId(member.getMemberUid());
+
+        InOutHistory inOutHistory = cars.stream()
+                .map(Car::getPlateNum)
+                .map(plateNum -> orderHistoryRepository.findActiveInOutHistoryWithUnpaidOrders(plateNum))
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("현재 주차 중인 내역이 없습니다."));
 
         List<OrderHistoryResponseDto.OrderHistoryInfo> orders = inOutHistory.getOrderHistories().stream()
