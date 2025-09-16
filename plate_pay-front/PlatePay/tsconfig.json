@@ -1,8 +1,5 @@
 {
   "extends": "@react-native/typescript-config",
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["**/node_modules", "**/Pods"],
-  "compilerOptions": {
-    "types": ["nativewind/types"] // 이 줄 추가!!!!
-  }
+  "exclude": ["**/node_modules", "**/Pods"]
 }
