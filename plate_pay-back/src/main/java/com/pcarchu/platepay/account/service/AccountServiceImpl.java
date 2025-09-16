@@ -7,7 +7,10 @@ import com.pcarchu.platepay.account.domain.repository.AccountRepository;
 import com.pcarchu.platepay.bank.domain.entity.Bank;
 import com.pcarchu.platepay.bank.domain.respository.BankRepository;
 import com.pcarchu.platepay.member.domain.entity.Member;
+import com.pcarchu.platepay.orderHistory.dto.OrderHistoryResponseDto;
 import com.pcarchu.platepay.util.SsafyUtil;
+
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -158,5 +161,16 @@ public class AccountServiceImpl implements AccountService {
                 .isMain(isMain)
                 .build();
         accountRepository.save(account);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AccountResponseDto.StoreTypeUsage> getAccountUsageStats(Member loginMember, Long accountId) {
+        // 계좌 소유자 검증 + 존재 확인
+        accountRepository.findByAccountUidAndMember_MemberUid(accountId, loginMember.getMemberUid())
+            .orElseThrow(() -> new EntityNotFoundException("해당 계좌가 존재하지 않거나, 접근 권한이 없습니다."));
+
+        // QueryDsl 통계 조회
+        return accountRepository.getTotalCostByStoreType(accountId);
     }
 }
