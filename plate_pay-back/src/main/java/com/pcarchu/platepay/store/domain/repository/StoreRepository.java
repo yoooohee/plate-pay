@@ -18,4 +18,6 @@ public interface StoreRepository {
 	boolean existsByStoreNameAndAddress(String storeName, String address);
 
 	Store save(Store store);
+
+	int count();
 }

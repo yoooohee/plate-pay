@@ -41,4 +41,9 @@ public class StoreRepositoryImpl implements StoreRepository {
 		return storeRepositoryJpa.save(store);
 	}
 
+	@Override
+	public int count() {
+		return (int)(storeRepositoryJpa.count());
+	}
+
 }

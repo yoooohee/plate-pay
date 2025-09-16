@@ -13,4 +13,6 @@ public interface ParkingLotRepository {
 	boolean existsByParkingLotNameAndAddress(String parkingLotName, String address);
 
 	List<ParkingLot> findAll();
+
+	int count();
 }

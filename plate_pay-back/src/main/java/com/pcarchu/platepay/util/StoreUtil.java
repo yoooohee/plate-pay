@@ -34,18 +34,23 @@ public class StoreUtil {
 
 	private final ObjectMapper objectMapper = new ObjectMapper();
 
-	// 카카오 카테고리 코드 (StoreType에서 정의된 값만 허용)
 	private final List<String> targetCategories = Arrays.stream(StoreType.values())
 		.map(StoreType::getKakaoCode)
 		.toList();
 
-	// 검색할 지역 + 카테고리 키워드
 	private final List<String> regionKeywords = List.of("광주 충장로", "광주 상무지구", "광주 수완지구", "광주 첨단지구", "광주역");
 	private final List<String> storeKeywords = List.of("카페", "식당", "편의점", "약국", "병원", "대형마트");
 
 	@EventListener(ApplicationReadyEvent.class)
 	public void initStores() {
 		try {
+
+			//DB에 이미 한 500개 이상 있으면 존재하는 것으로 치부.
+			if (storeRepository.count() > 500) {
+				log.info("매장 데이터가 이미 존재합니다. 초기화 로직을 실행하지 않습니다.");
+				return;
+			}
+
 			for (String region : regionKeywords) {
 				for (String category : storeKeywords) {
 					String keyword = region + " " + category;

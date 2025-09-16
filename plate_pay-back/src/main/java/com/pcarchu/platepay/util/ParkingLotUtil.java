@@ -43,6 +43,11 @@ public class ParkingLotUtil {
 
 	@PostConstruct
 	public void initParkingLots() {
+
+		if (parkingLotRepository.count() > 100) {
+			log.info("주차장 데이터가 이미 존재합니다. 초기화 로직을 실행하지 않습니다.");
+			return;
+		}
 		try {
 			saveParkingLotByKeyword("광주 충장로 주차장");
 			saveParkingLotByKeyword("광주 수완지구 주차장");

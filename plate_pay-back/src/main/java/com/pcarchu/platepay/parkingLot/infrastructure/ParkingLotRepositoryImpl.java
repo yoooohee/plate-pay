@@ -36,4 +36,9 @@ public class ParkingLotRepositoryImpl implements ParkingLotRepository {
 	public List<ParkingLot> findAll() {
 		return parkingLotRepositoryJpa.findAll();
 	}
+
+	@Override
+	public int count() {
+		return (int)parkingLotRepositoryJpa.count();
+	}
 }
