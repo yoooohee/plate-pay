@@ -3,6 +3,7 @@ package com.pcarchu.platepay.parkingLot.domain.entity;
 import com.pcarchu.platepay.common.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -44,4 +45,15 @@ public class ParkingLot extends BaseTimeEntity {
     @JoinColumn(name="parking_lot_fee", nullable = false)
     private ParkingLotFee parkingLotFeeId;
 
+    @Builder
+    public ParkingLot(Long parkingLotUid, String parkingLotName, String latitude, String longitude, String address,
+        String roadAddress, ParkingLotFee parkingLotFeeId) {
+        this.parkingLotUid = parkingLotUid;
+        this.parkingLotName = parkingLotName;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.address = address;
+        this.roadAddress = roadAddress;
+        this.parkingLotFeeId = parkingLotFeeId;
+    }
 }

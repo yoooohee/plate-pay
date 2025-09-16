@@ -23,7 +23,12 @@ public class ParkingLotRepositoryImpl implements ParkingLotRepository {
 	}
 
 	@Override
-	public void save(ParkingLot parkingLot) {
-		parkingLotRepositoryJpa.save(parkingLot);
+	public ParkingLot save(ParkingLot parkingLot) {
+		return parkingLotRepositoryJpa.save(parkingLot);
+	}
+
+	@Override
+	public boolean existsByParkingLotNameAndAddress(String parkingLotName, String address) {
+		return parkingLotRepositoryJpa.existsByParkingLotNameAndAddress(parkingLotName, address);
 	}
 }

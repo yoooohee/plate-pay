@@ -4,5 +4,5 @@ import com.pcarchu.platepay.parkingLot.domain.entity.ParkingLotFee;
 
 public interface ParkingLotFeeRepository {
 
-	void save(ParkingLotFee parkingLotFee);
+	ParkingLotFee save(ParkingLotFee parkingLotFee);
 }

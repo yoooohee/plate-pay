@@ -14,7 +14,7 @@ public class ParkingLotFeeRepositoryImpl implements ParkingLotFeeRepository {
 	private final ParkingLotFeeRepositoryJpa parkingLotFeeRepositoryJpa;
 
 	@Override
-	public void save(ParkingLotFee parkingLotFee) {
-		parkingLotFeeRepositoryJpa.save(parkingLotFee);
+	public ParkingLotFee save(ParkingLotFee parkingLotFee) {
+		return parkingLotFeeRepositoryJpa.save(parkingLotFee);
 	}
 }

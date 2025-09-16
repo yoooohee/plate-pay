@@ -3,6 +3,7 @@ package com.pcarchu.platepay.parkingLot.domain.entity;
 import com.pcarchu.platepay.common.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -26,4 +27,11 @@ public class ParkingLotFee extends BaseTimeEntity {
     @Comment("추가요금")
     @Column(name = "addtional_fee", nullable = false)
     private int additionalFee;
+
+    @Builder
+    public ParkingLotFee(Long parkingLotFeeUid, int primaryFee, int additionalFee) {
+        this.parkingLotFeeUid = parkingLotFeeUid;
+        this.primaryFee = primaryFee;
+        this.additionalFee = additionalFee;
+    }
 }

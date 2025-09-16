@@ -8,5 +8,7 @@ public interface ParkingLotRepository {
 
 	List<Car> findActiveCarsByParkingLotAndPlateNum(Long parkingLotUid, String plateNum);
 
-	void save(ParkingLot parkingLot);
+	ParkingLot save(ParkingLot parkingLot);
+
+	boolean existsByParkingLotNameAndAddress(String parkingLotName, String address);
 }
