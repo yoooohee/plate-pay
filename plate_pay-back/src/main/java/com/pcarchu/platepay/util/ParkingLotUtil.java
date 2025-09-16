@@ -60,7 +60,7 @@ public class ParkingLotUtil {
 		headers.set("Authorization", "KakaoAK " + kakaoApiKey);
 		HttpEntity<String> entity = new HttpEntity<>(headers);
 
-		// Kakao Local API는 최대 size=15, page=3까지 → 최대 45개 조회 가능
+
 		for (int page = 1; page <= 3; page++) {
 			String url = String.format(
 				"https://dapi.kakao.com/v2/local/search/keyword.json?query=%s&size=15&page=%d",
@@ -111,7 +111,7 @@ public class ParkingLotUtil {
 						fee.getAdditionalFee());
 				}
 			} else {
-				break; // 더 이상 결과 없으면 중단
+				break;
 			}
 		}
 	}

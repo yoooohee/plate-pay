@@ -31,4 +31,9 @@ public class ParkingLotRepositoryImpl implements ParkingLotRepository {
 	public boolean existsByParkingLotNameAndAddress(String parkingLotName, String address) {
 		return parkingLotRepositoryJpa.existsByParkingLotNameAndAddress(parkingLotName, address);
 	}
+
+	@Override
+	public List<ParkingLot> findAll() {
+		return parkingLotRepositoryJpa.findAll();
+	}
 }

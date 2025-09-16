@@ -14,4 +14,8 @@ public interface StoreRepository {
 	Optional<Store> findById(Long storeUid);
 
 	Page<StoreResponseDto.SearchHit> search(double lat, double lon, StoreType type, String keyword, Pageable pageable);
+
+	boolean existsByStoreNameAndAddress(String storeName, String address);
+
+	Store save(Store store);
 }

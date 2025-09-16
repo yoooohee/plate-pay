@@ -31,4 +31,14 @@ public class StoreRepositoryImpl implements StoreRepository {
 		return storeRepositoryEs.search(lat, lon, type, keyword, pageable);
 	}
 
+	@Override
+	public boolean existsByStoreNameAndAddress(String storeName, String address) {
+		return storeRepositoryJpa.existsByStoreNameAndAddress(storeName,address);
+	}
+
+	@Override
+	public Store save(Store store) {
+		return storeRepositoryJpa.save(store);
+	}
+
 }

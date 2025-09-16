@@ -11,4 +11,6 @@ public interface ParkingLotRepository {
 	ParkingLot save(ParkingLot parkingLot);
 
 	boolean existsByParkingLotNameAndAddress(String parkingLotName, String address);
+
+	List<ParkingLot> findAll();
 }

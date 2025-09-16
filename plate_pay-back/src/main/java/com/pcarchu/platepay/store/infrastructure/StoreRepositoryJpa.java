@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 
 public interface StoreRepositoryJpa extends JpaRepository<Store, Long> {
-
+	boolean existsByStoreNameAndAddress(String storeName, String address);
 }
