@@ -5,8 +5,8 @@ pipeline {
         stage('Checkout') {
             steps {
                 git branch: 'BE',
-                    url: 'https://lab.ssafy.com/s13-fintech-finance-sub1/S13P21C108.git',
-                    credentialsId: 'gitlab_token_username_with_password'
+                    url: 'git@lab.ssafy.com:s13-fintech-finance-sub1/S13P21C108.git',
+                    credentialsId: 'gitlab_ssh_key'
             }
         }
 
@@ -31,10 +31,18 @@ pipeline {
                             scp -o StrictHostKeyChecking=no $ENV_FILE ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/.env.prod
 
                             echo "[INFO] Updating code on EC2..."
-                            ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "cd /home/ubuntu/S13P21C108 && git fetch --all && git reset --hard origin/BE"
+                            ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "
+                                cd /home/ubuntu/S13P21C108 &&
+                                git fetch --all &&
+                                git reset --hard origin/BE
+                            "
 
                             echo "[INFO] Deploying application on EC2..."
-                            ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "cd /home/ubuntu/S13P21C108/plate_pay-back && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d --force-recreate"
+                            ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "
+                                cd /home/ubuntu/S13P21C108/plate_pay-back &&
+                                docker compose -f docker-compose.prod.yml pull &&
+                                docker compose -f docker-compose.prod.yml up -d --build --force-recreate
+                            "
                         '''
                     }
                 }
