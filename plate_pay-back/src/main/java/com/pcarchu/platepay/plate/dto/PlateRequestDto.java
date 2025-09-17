@@ -16,9 +16,6 @@ public class PlateRequestDto {
     @AllArgsConstructor
     public static class ScanPlate {
         @NotNull
-        private MultipartFile image;
-
-        @NotNull
         private GateEventType eventType;
 
         @NotNull

@@ -64,7 +64,7 @@ public class Member extends BaseTimeEntity {
     @OneToMany(mappedBy = "member", fetch=FetchType.EAGER)
     private List<Car> cars = new ArrayList<>();
 
-    @OneToMany(mappedBy = "account", fetch=FetchType.EAGER)
+    @OneToMany(mappedBy = "member", fetch=FetchType.EAGER)
     private List<Account> accounts = new ArrayList<>();
 
     public Collection<? extends GrantedAuthority> getAuthorities() {

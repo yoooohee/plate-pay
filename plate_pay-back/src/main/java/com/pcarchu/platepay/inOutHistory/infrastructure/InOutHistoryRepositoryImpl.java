@@ -1,9 +1,9 @@
 package com.pcarchu.platepay.inOutHistory.infrastructure;
 
-import com.pcarchu.platepay.account.infrastructure.AccountRepositoryJpa;
 import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.inOutHistory.domain.entity.InOutHistory;
 import com.pcarchu.platepay.inOutHistory.domain.repository.InOutHistoryRepository;
+import com.pcarchu.platepay.parkingLot.domain.entity.ParkingLot;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -24,6 +24,11 @@ public class InOutHistoryRepositoryImpl implements InOutHistoryRepository {
     @Override
     public Optional<InOutHistory> findByCarAndOutTimeIsNull(Car car) {
         return inOutHistoryRepositoryJpa.findByCarAndOutTimeIsNull(car);
+    }
+
+    @Override
+    public Optional<InOutHistory> findFirstByCarAndParkingLotAndOutTimeIsNull(Car car, ParkingLot parkingLot) {
+        return inOutHistoryRepositoryJpa.findFirstByCarAndParkingLotAndOutTimeIsNull(car, parkingLot);
     }
 
     public List<Car> findActiveCarsByParkingLotAndPlateNum(Long parkingLotUid, String plateNum){

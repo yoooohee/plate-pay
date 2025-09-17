@@ -48,6 +48,10 @@ public class InOutHistory extends BaseTimeEntity {
     @OneToMany(mappedBy = "inOutHistory", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderHistory> orderHistories = new ArrayList<>();
 
+    public void changeOutTime(LocalDateTime outTime) {
+        this.outTime = outTime;
+    }
+
     @Builder
     public InOutHistory(ParkingLot parkingLot, Car car, Account account, LocalDateTime inTime, LocalDateTime outTime) {
         this.parkingLot = parkingLot;

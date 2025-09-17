@@ -23,12 +23,13 @@ public class PlateController {
 
     @Operation(summary = "자동차 번호판 검사", description = "자동차 번호판 검사를 수행합니다.")
     @PostMapping("/scan")
-    public ResponseEntity<?> scanPlate(@RequestBody PlateRequestDto.ScanPlate scanPlate) {
+    //public ResponseEntity<?> scanPlate(@RequestBody PlateRequestDto.ScanPlate scanPlate) {
+    public ResponseEntity<?> scanPlate(@RequestBody PlateRequestDto.ScanPlate scanPlate, @RequestParam("image") MultipartFile image) {
         try {
             if (scanPlate.getEventType() == GateEventType.ENTRY) { // 입차
-                plateService.enter(scanPlate.getParkingLotId(), scanPlate.getImage());
+                plateService.enter(scanPlate.getParkingLotId(), image);
             } else if (scanPlate.getEventType() == GateEventType.EXIT) { // 출차
-                plateService.leave(scanPlate.getParkingLotId(), scanPlate.getImage());
+                plateService.leave(scanPlate.getParkingLotId(), image);
             }
 
             return responseDto.success();

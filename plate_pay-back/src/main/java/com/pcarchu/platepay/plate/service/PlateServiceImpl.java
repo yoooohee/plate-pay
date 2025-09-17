@@ -1,22 +1,13 @@
 package com.pcarchu.platepay.plate.service;
 
-import com.pcarchu.platepay.account.domain.entity.Account;
-import com.pcarchu.platepay.car.domain.entity.Car;
-import com.pcarchu.platepay.car.service.CarService;
-import com.pcarchu.platepay.inOutHistory.domain.entity.InOutHistory;
 import com.pcarchu.platepay.inOutHistory.service.InOutHistoryAsyncService;
-import com.pcarchu.platepay.inOutHistory.service.InOutHistoryService;
-import com.pcarchu.platepay.parkingLot.domain.entity.ParkingLot;
-import com.pcarchu.platepay.parkingLot.service.ParkingLotServiceImpl;
 import com.pcarchu.platepay.util.OCRUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDateTime;
 import java.util.Map;
-import java.util.Optional;
 
 @Slf4j
 @Service
@@ -38,8 +29,8 @@ public class PlateServiceImpl implements PlateService {
      * 자동차 출차
      */
     public void leave(Long parkingLotId, MultipartFile image) {
-        ocrUtil.leaveOCR(image);
+        Map<String, Object> res = ocrUtil.leaveOCR(image);
 
-
+        inOutHistoryAsyncService.finalizeExit(parkingLotId, res);
     }
 }

@@ -240,4 +240,38 @@ public class SsafyUtil {
         return null;
     }
 
+    public JsonObject updateDemandDepositAccountWithdrawal(String userKey, String accountNo, Integer amount) {
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            Map<String, Object> requestBody = new HashMap<>();
+            requestBody.put("Header", buildHeader(
+                    "updateDemandDepositAccountWithdrawal",
+                    "updateDemandDepositAccountWithdrawal",
+                    userKey));
+            requestBody.put("accountNo", accountNo);
+            requestBody.put("transactionBalance", String.valueOf(amount));
+            requestBody.put("transactionSummary", "(수시입출금) : 출금");
+
+            HttpEntity<?> httpEntity = new HttpEntity<>(requestBody, headers);
+            UriComponents uri = UriComponentsBuilder.fromHttpUrl(ssafyUrl + "/ssafy/api/v1/edu/demandDeposit/updateDemandDepositAccountWithdrawal")
+                    .build()
+                    .encode();
+
+            ResponseEntity<String> response = restTemplate.postForEntity(uri.toUri(), httpEntity, String.class);
+
+            if (response.getStatusCode().is2xxSuccessful()) {
+                JsonObject body = JsonParser.parseString(response.getBody()).getAsJsonObject();
+                return body.getAsJsonObject("REC");
+            }
+
+        } catch (Exception e) {
+            log.error("updateDemandDepositAccountWithdrawal error: {}", e.getMessage());
+        }
+
+        return null;
+    }
+
 }
