@@ -3,6 +3,8 @@ package com.pcarchu.platepay.orderHistory.infrastructure;
 import com.pcarchu.platepay.inOutHistory.domain.entity.InOutHistory;
 import com.pcarchu.platepay.orderHistory.domain.entity.OrderHistory;
 import com.pcarchu.platepay.orderHistory.domain.repository.OrderHistoryRepository;
+import com.pcarchu.platepay.orderHistory.dto.OrderHistoryResponseDto;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -35,4 +37,5 @@ public class OrderHistoryRepositoryImpl implements OrderHistoryRepository {
     public Optional<InOutHistory> findActiveInOutHistoryWithUnpaidOrders(String plateNum) {
         return orderHistoryRepositoryJpa.findActiveInOutHistoryWithUnpaidOrders(plateNum);
     }
+
 }
