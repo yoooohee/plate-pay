@@ -3,6 +3,8 @@ import Webcam from 'react-webcam';
 import { YOLOTensorflowDetector, Detection, LicensePlateDetection, getTensorflowDetector } from '../utils/yoloTensorflow';
 import './CameraScreen.css';
 
+type ParkingAction = 'enter' | 'leave';
+
 const CameraScreen: React.FC = () => {
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [isModelLoading, setIsModelLoading] = useState(false);
@@ -12,6 +14,10 @@ const CameraScreen: React.FC = () => {
   const [outputText, setOutputText] = useState('YOLO 모델 초기화 중...');
   const [isDetecting, setIsDetecting] = useState(false);
   const [licensePlateNumber, setLicensePlateNumber] = useState<string | null>(null);
+
+  // 새로 추가된 설정 상태들
+  const [parkingAction, setParkingAction] = useState<ParkingAction>('enter');
+  const [parkingLotName, setParkingLotName] = useState<string>('테스트 주차장');
   
   // 주차장 시스템 상태 - 안정화된 4단계
   const [parkingState, setParkingState] = useState<'waiting' | 'vehicle_detected' | 'processing' | 'completed'>('waiting');
@@ -57,12 +63,14 @@ const CameraScreen: React.FC = () => {
       // base64를 blob으로 변환
       const response = await fetch(imageData);
       const blob = await response.blob();
-      
+
       const formData = new FormData();
       formData.append('file', blob, 'license_plate.jpg');
+      formData.append('action', parkingAction); // enter 또는 leave
+      formData.append('parking_lot_name', parkingLotName); // 주차장 이름
 
       // package.json의 proxy 설정을 통해 CORS 우회
-      const ocrResponse = await fetch('/api/v1/ocr/non-yolo-license-plate', {
+      const ocrResponse = await fetch('/api/v1/ocr/enter-ocr', {
         method: 'POST',
         body: formData,
         headers: {
@@ -74,6 +82,7 @@ const CameraScreen: React.FC = () => {
         const result = await ocrResponse.json();
         if (result.success && result.plate_number) {
           console.log('OCR 응답:', result);
+          console.log('전송된 정보 - 행동:', parkingAction, '주차장:', parkingLotName);
           return result.plate_number;
         }
       }
@@ -82,7 +91,7 @@ const CameraScreen: React.FC = () => {
       console.error('OCR 요청 실패:', error);
       return null;
     }
-  }, []);
+  }, [parkingAction, parkingLotName]);
 
   // 안정화된 차량 감지 및 2초 대기 로직 - 다중 처리 방지
   const handleVehicleDetection = useCallback((detectedVehicles: Detection[]) => {
@@ -388,19 +397,47 @@ const CameraScreen: React.FC = () => {
   return (
     <div className="camera-screen">
       <div className="main-content">
+        {/* 설정 패널을 카메라 왼쪽으로 이동 */}
+        <div className="settings-panel-left">
+          <div className="setting-group">
+            <label className="setting-label">주차장 이름:</label>
+            <input
+              type="text"
+              value={parkingLotName}
+              onChange={(e) => setParkingLotName(e.target.value)}
+              className="setting-input"
+              placeholder="주차장 이름을 입력하세요"
+              disabled={isDetecting}
+            />
+          </div>
+
+          <div className="setting-group">
+            <label className="setting-label">차량 행동:</label>
+            <select
+              value={parkingAction}
+              onChange={(e) => setParkingAction(e.target.value as ParkingAction)}
+              className="setting-select"
+              disabled={isDetecting}
+            >
+              <option value="enter">입차</option>
+              <option value="leave">출차</option>
+            </select>
+          </div>
+        </div>
+
         <div className="camera-box">
           <Webcam
             ref={webcamRef}
             audio={false}
             screenshotFormat="image/jpeg"
-            videoConstraints={{ 
+            videoConstraints={{
               facingMode: 'user',
               width: 1280,
               height: 1080
             }}
             className="webcam"
           />
-          
+
           {/* YOLO 감지 결과 오버레이 */}
           <div className="detections-overlay">
             {detections.map((detection, index) => (
@@ -422,7 +459,7 @@ const CameraScreen: React.FC = () => {
                 </div>
               </div>
             ))}
-            
+
             {/* 번호판 감지 결과 오버레이 */}
             {plateDetections.map((plate, index) => (
               <div
@@ -444,7 +481,7 @@ const CameraScreen: React.FC = () => {
               </div>
             ))}
           </div>
-          
+
           {/* 디버깅용 가이드라인 */}
           <div className="debug-overlay">
             <div className="center-line vertical"></div>
@@ -453,10 +490,10 @@ const CameraScreen: React.FC = () => {
               감지: 1280x1080 → 표시: 640x540
             </div>
           </div>
-          
+
           {/* 제어 버튼들 */}
           <div className="control-buttons">
-            <button 
+            <button
               className={`control-btn ${isDetecting ? 'stop' : 'start'}`}
               onClick={isDetecting ? stopDetection : startDetection}
               disabled={isModelLoading}
@@ -465,16 +502,14 @@ const CameraScreen: React.FC = () => {
             </button>
           </div>
         </div>
-      </div>
-      
-      <div className="text-area">
-        {/* 주차장 단계별 진행 상황 */}
-        <div className="progress-container">
+
+        {/* 주차장 단계별 진행 상황 - 카메라 오른쪽 */}
+        <div className="progress-container-right">
           <h3 className="progress-title">🚗 주차장 시스템 진행 단계</h3>
-          
-          <div className="steps-container">
+
+          <div className="steps-container-vertical">
             {/* 1단계: 차량 대기 */}
-            <div className={`step-item ${parkingState === 'waiting' ? 'step-active' : 'step-inactive'}`}>
+            <div className={`step-item-vertical ${parkingState === 'waiting' ? 'step-active' : 'step-inactive'}`}>
               <div className={`step-number ${parkingState === 'waiting' ? 'step-number-active' : 'step-number-inactive'}`}>
                 1
               </div>
@@ -489,9 +524,9 @@ const CameraScreen: React.FC = () => {
                 )}
               </div>
             </div>
-            
+
             {/* 2단계: 차량 감지 및 2초 대기 */}
-            <div className={`step-item ${parkingState === 'vehicle_detected' ? 'step-active' : 'step-inactive'}`}>
+            <div className={`step-item-vertical ${parkingState === 'vehicle_detected' ? 'step-active' : 'step-inactive'}`}>
               <div className={`step-number ${parkingState === 'vehicle_detected' ? 'step-number-active' : 'step-number-inactive'}`}>
                 2
               </div>
@@ -501,17 +536,17 @@ const CameraScreen: React.FC = () => {
                 </span>
                 {parkingState === 'vehicle_detected' && (
                   <div className="step-progress">
-                    <div 
-                      className="step-progress-bar" 
+                    <div
+                      className="step-progress-bar"
                       style={{ width: `${((2 - waitTimer) / 2) * 100}%` }}
                     ></div>
                   </div>
                 )}
               </div>
             </div>
-            
+
             {/* 3단계: YOLO 처리 및 번호판 OCR */}
-            <div className={`step-item ${parkingState === 'processing' ? 'step-active' : 'step-inactive'}`}>
+            <div className={`step-item-vertical ${parkingState === 'processing' ? 'step-active' : 'step-inactive'}`}>
               <div className={`step-number ${parkingState === 'processing' ? 'step-number-active' : 'step-number-inactive'}`}>
                 3
               </div>
@@ -526,9 +561,9 @@ const CameraScreen: React.FC = () => {
                 )}
               </div>
             </div>
-            
-            {/* 4단계: 처리 완룈 */}
-            <div className={`step-item ${parkingState === 'completed' ? 'step-active' : 'step-inactive'}`}>
+
+            {/* 4단계: 처리 완료 */}
+            <div className={`step-item-vertical ${parkingState === 'completed' ? 'step-active' : 'step-inactive'}`}>
               <div className={`step-number ${parkingState === 'completed' ? 'step-number-active' : 'step-number-inactive'}`}>
                 ✓
               </div>
@@ -544,15 +579,20 @@ const CameraScreen: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
-        
-        <div className="text-output">
-          <p>{outputText}</p>
+
+          {/* 번호판 인식 결과 */}
           {licensePlateNumber && (
             <div className="license-plate-result">
-              <strong>🎯 인식된 번호판:</strong> <span className="plate-number">{licensePlateNumber}</span>
+              <strong>🎯 인식된 번호판:</strong>
+              <div className="plate-number">{licensePlateNumber}</div>
             </div>
           )}
+        </div>
+      </div>
+      
+      <div className="text-area">
+        <div className="text-output">
+          <p>{outputText}</p>
           {processedVehicles.length > 0 && (
             <div className="processed-vehicles">
               <strong>처리된 차량:</strong> {processedVehicles.slice(-5).join(', ')}

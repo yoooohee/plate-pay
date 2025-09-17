@@ -291,7 +291,7 @@ async def ocr_license_plate(file: UploadFile = File(...)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"이미지 처리 중 오류 발생: {str(e)}")
 
-@app.post("/api/v1/ocr/non-yolo-license-plate")
+@app.post("/api/v1/ocr/enter-ocr")
 async def ocr_license_plate_direct(file: UploadFile = File(...)):
     """YOLO 없이 번호판 이미지에서 직접 텍스트를 추출하는 엔드포인트"""
     
@@ -333,22 +333,20 @@ async def ocr_license_plate_direct(file: UploadFile = File(...)):
             if plate['text'] not in seen_texts:
                 unique_plates.append(plate)
                 seen_texts.add(plate['text'])
-        
+
         if unique_plates:
             return JSONResponse({
                 "success": True,
-                "plate_number": unique_plates[0]["text"],
-                "confidence": unique_plates[0]["confidence"],
-                "all_candidates": [{"text": p["text"], "confidence": p["confidence"]} for p in unique_plates[:3]]
+                "plate_number": unique_plates[0]["text"]
             })
         else:
             return JSONResponse({
-                "success": False,
-                "message": "번호판을 찾지 못했습니다."
+                "success": False
             })
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"이미지 처리 중 오류 발생: {str(e)}")
+
 
 @app.get("/health")
 async def health_check():

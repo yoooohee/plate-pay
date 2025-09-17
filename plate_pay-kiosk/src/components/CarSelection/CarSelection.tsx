@@ -1,19 +1,10 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import ProgressBar from '../common/ProgressBar';
 
-interface CarSelectionProps {
-  onNext: () => void;
-}
-
-const mockCarNumbers = [
-  '123가 1234',
-  '123가 1234',
-  '123가 1234',
-  '123가 1234',
-];
-
-export default function CarSelection({ onNext }: CarSelectionProps) {
+export default function CarSelection() {
+  const navigate = useNavigate();
   const { state, setCarNumber } = useApp();
   const [selectedCar, setSelectedCar] = useState<string>('');
 
@@ -28,7 +19,7 @@ export default function CarSelection({ onNext }: CarSelectionProps) {
 
   const handleSubmit = () => {
     if (selectedCar) {
-      onNext();
+      navigate('/auth-method');
     }
   };
 
@@ -44,15 +35,23 @@ export default function CarSelection({ onNext }: CarSelectionProps) {
         </div>
 
         <div className="car-list">
-          {mockCarNumbers.map((carNumber, index) => (
-            <button
-              key={index}
-              className={`car-item ${selectedCar === carNumber ? 'selected' : ''}`}
-              onClick={() => handleCarSelect(carNumber)}
-            >
-              {carNumber}
-            </button>
-          ))}
+          {state.availableCars.length > 0 ? (
+            state.availableCars.map((car) => (
+              <button
+                key={car.id}
+                className={`car-item ${selectedCar === car.plateNumber ? 'selected' : ''}`}
+                onClick={() => handleCarSelect(car.plateNumber)}
+              >
+                <div className="car-plate-number">{car.plateNumber}</div>
+                {car.model && <div className="car-model">{car.model}</div>}
+                {car.color && <div className="car-color">{car.color}</div>}
+              </button>
+            ))
+          ) : (
+            <div className="no-cars-message">
+              등록된 차량이 없습니다.
+            </div>
+          )}
         </div>
 
         <div className="car-selection-summary">
@@ -64,11 +63,17 @@ export default function CarSelection({ onNext }: CarSelectionProps) {
 
         <div className="car-selection-actions">
           <button
+            className="action-button back-button"
+            onClick={() => navigate('/car-number-input')}
+          >
+            이전
+          </button>
+          <button
             className="action-button submit-button"
             onClick={handleSubmit}
             disabled={!selectedCar}
           >
-            입력
+            다음
           </button>
         </div>
       </div>
