@@ -1,55 +1,65 @@
-import React from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
-import { Canvas, Path, Skia } from '@shopify/react-native-skia';
+import {
+  Canvas, Path, Skia, useCanvasRef,
+} from '@shopify/react-native-skia';
 
-type Slice = { label: string; value: number; color: string };
+type Item = { label: string; value: number; color: string };
 type Props = {
-  data: Slice[];
-  radius?: number;        // 60
-  strokeWidth?: number;   // 16
-  gap?: number;           // px gap on circumference (e.g., 6)
+  data: Item[];
+  radius: number;
+  strokeWidth: number;
+  gap?: number;          // 섹션간 간격(각도)
+  paused?: boolean;      // 스크롤 중 true → 그리지 않음
 };
 
 export const SkiaDonutChart: React.FC<Props> = ({
-  data,
-  radius = 60,
-  strokeWidth = 16,
-  gap = 6,
+  data, radius, strokeWidth, gap = 6, paused = false,
 }) => {
-  const size = radius * 2 + strokeWidth;         // canvas size
-  const cx = size / 2, cy = size / 2;
-  const circumference = 2 * Math.PI * radius;
-  const gapDeg = (gap / circumference) * 360;    // px → degree
-  const total = Math.max(1, data.reduce((a, b) => a + b.value, 0));
+  const canvasRef = useCanvasRef();
 
-  let startDeg = -90; // 12시 방향부터
+  // 합계와 각도 계산
+  const total = Math.max(1, data.reduce((a, b) => a + (b.value || 0), 0));
+  const gapRad = (Math.PI * 2) * (gap / 360); // degree → rad
+  const arcs = useMemo(() => {
+    let start = -Math.PI / 2; // 12시 방향 시작
+    return data.map((d) => {
+      const sweep = (Math.PI * 2) * (d.value / total) - gapRad;
+      const s = start;
+      const e = start + Math.max(0, sweep);
+      start = e + gapRad; // 다음 섹션 시작지점
+      return { color: d.color, start: s, end: e };
+    });
+  }, [data, total, gapRad]);
 
-  // 배경 라이트 링(선택)
-  const bg = Skia.Path.Make();
-  bg.addArc({ x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2 }, 0, 360);
+  // 수동 렌더: 스크롤이 끝난 뒤/데이터 바뀔 때만
+  useEffect(() => {
+    if (paused) return;                // 멈춤 중엔 그리지 않음
+    canvasRef.current?.redraw();       // 필요할 때만 그리기
+  }, [paused, arcs, canvasRef]);
+
+  const size = (radius + strokeWidth) * 2;
 
   return (
-    <View style={{ width: size, height: size }}>
-      <Canvas style={{ width: size, height: size }}>
-        {/* 얇은 회색 베이스 링 */}
-        <Path path={bg} color="#E5E7EB" style="stroke" strokeWidth={strokeWidth} />
-        {/* 데이터 슬라이스 */}
-        {data.map((d, i) => {
-          const sweepFull = (d.value / total) * 360;
-          const sweep = Math.max(0, sweepFull - gapDeg);
-          const p = Skia.Path.Make();
-          p.addArc({ x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2 }, startDeg, sweep);
-          startDeg += sweepFull; // 다음 조각 시작 각도(갭 포함)
-          return (
-            <Path
-              key={i}
-              path={p}
-              color={d.color}
-              style="stroke"
-              strokeWidth={strokeWidth}
-              strokeCap="round"
-            />
-          );
+    <View style={{ width: size, height: size, alignSelf: 'center' }}>
+      <Canvas ref={canvasRef} style={{ width: size, height: size }} mode="manual">
+        {arcs.map((a, i) => {
+          const r = radius;
+          const rect = Skia.XYWHRect((size / 2) - r, (size / 2) - r, r * 2, r * 2);
+          const path = Skia.Path.Make();
+          // addArc(Rect, startAngle, sweepAngle) / 각도는 degrees
+          const startDeg = (a.start * 180) / Math.PI;
+          const sweepDeg = ((a.end - a.start) * 180) / Math.PI;
+
+          path.addArc(rect, startDeg, sweepDeg);
+
+          const paint = Skia.Paint();
+          paint.setStyle(1);           // Stroke
+          paint.setStrokeWidth(strokeWidth);
+          paint.setAntiAlias(true);
+          paint.setColor(Skia.Color(a.color));
+
+          return <Path key={i} path={path} paint={paint} />;
         })}
       </Canvas>
     </View>

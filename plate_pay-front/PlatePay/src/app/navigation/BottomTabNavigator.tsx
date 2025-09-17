@@ -22,6 +22,11 @@ export default function BottomTabNavigator() {
       <Tab.Screen name="거래내역" component={PlaceholderScreen} />
       <Tab.Screen name="차량" component={PlaceholderScreen} />
       <Tab.Screen name="지갑" component={WalletScreen} />
+      <Tab.Screen
+        name="Partnership"
+        component={PartnershipScreen}
+        options={{ tabBarLabel: '제휴' }}
+      />
     </Tab.Navigator>
   );
 }
