@@ -5,8 +5,8 @@ pipeline {
         stage('Checkout') {
             steps {
                 git branch: 'BE',
-                    url: 'git@lab.ssafy.com:s13-fintech-finance-sub1/S13P21C108.git',
-                    credentialsId: 'gitlab_ssh_key'
+                    url: 'https://lab.ssafy.com/s13-fintech-finance-sub1/S13P21C108.git',
+                    credentialsId: 'gitlab_token_username_with_password'
             }
         }
 
