@@ -110,7 +110,7 @@ public class CodefUtil {
             requestBody.put("identity", registerCar.getSsn()); // 주민등록번호
             requestBody.put("birthDate", "");
             requestBody.put("certType", "1");
-            requestBody.put("carNo", registerCar.getCarNo()); // 번호판 번호
+            requestBody.put("plateNum", registerCar.getPlateNum()); // 번호판 번호
             requestBody.put("ownerName", registerCar.getName());
             requestBody.put("displyed", "0");
             requestBody.put("isIdentityViewYn", "1");

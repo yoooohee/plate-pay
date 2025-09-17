@@ -14,7 +14,7 @@ public class CarRequestDto {
     public static class RegisterCar {
         private String name;
         private String nickname;
-        private String carNo;
+        private String plateNum;
         private String ssn;
     }
 }

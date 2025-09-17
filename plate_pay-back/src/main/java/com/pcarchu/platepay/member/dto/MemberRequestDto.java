@@ -41,7 +41,7 @@ public class MemberRequestDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class ValidatePayPassword {
-        private String carNo;
+        private String plateNum;
         private Long storeId;
         private String password;
     }
