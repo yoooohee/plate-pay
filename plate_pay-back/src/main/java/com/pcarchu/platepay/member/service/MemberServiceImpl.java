@@ -42,13 +42,13 @@ public class MemberServiceImpl implements MemberService {
     public Optional<Member> updateById(Long memberId, MemberRequestDto.UpdateMember newMember) {
         return memberRepository.findByMemberUid(memberId)
                 .map(member -> {
-                    if (!StringUtils.isEmpty(newMember.getName()) && !member.getName().equals(newMember.getName())) { // 이름 변경
+                    if (!StringUtils.isEmpty(newMember.getName()) && (member.getName() != null && !member.getName().equals(newMember.getName()))) { // 이름 변경
                         member.changeName(newMember.getName());
                     }
-                    if (!StringUtils.isEmpty(newMember.getNickname()) && !member.getNickname().equals(newMember.getNickname())) { // 닉네임 변경
+                    if (!StringUtils.isEmpty(newMember.getNickname()) && (member.getNickname() != null && !member.getNickname().equals(newMember.getNickname()))) { // 닉네임 변경
                         member.changeNickname(newMember.getNickname());
                     }
-                    if (!StringUtils.isEmpty(newMember.getPhoneNum()) && !member.getPhoneNum().equals(newMember.getPhoneNum())) { // 전화번호 변경
+                    if (!StringUtils.isEmpty(newMember.getPhoneNum()) && (member.getPhoneNum() != null && !member.getPhoneNum().equals(newMember.getPhoneNum()))) { // 전화번호 변경
                         member.changePhoneNum(newMember.getPhoneNum());
                     }
                     if (!StringUtils.isEmpty(newMember.getPayPwd()) && (member.getPayPwd() == null || (member.getPayPwd() != null && !passwordEncoder.matches(newMember.getPayPwd(), member.getPayPwd())))) {
@@ -86,7 +86,7 @@ public class MemberServiceImpl implements MemberService {
                 () -> new RuntimeException("해당 제휴 매장이 존재하지 않습니다.")
         );
 
-        Car car = carRepository.findByPlateNum(validatePayPassword.getCarNo()).orElseThrow(
+        Car car = carRepository.findByPlateNum(validatePayPassword.getPlateNum()).orElseThrow(
                 () -> new RuntimeException("차량이 존재하지 않습니다.")
         );
 

@@ -183,7 +183,7 @@ public class CarServiceImpl implements CarService {
 		Map<String, String> map = codefUtil.registerCarIssuance(pending.getRegisterCar(), pending.getFirstPhaseInfo(), member, optionalCodefToken.get(), 2);
 
 		if (map != null && map.get("code").equals("CF-00000")) {
-			Optional<Car> optionalCar = carRepository.findByPlateNum(pending.getRegisterCar().getCarNo());
+			Optional<Car> optionalCar = carRepository.findByPlateNum(pending.getRegisterCar().getPlateNum());
 
 			if (optionalCar.isEmpty()) {
 				// 자동차 이미지 크롤링
@@ -224,7 +224,7 @@ public class CarServiceImpl implements CarService {
 				// 차량 정보 저장
 				carRepository.save(Car.builder()
 						.nickName(pending.getRegisterCar().getNickname())
-						.plateNum(pending.getRegisterCar().getCarNo())
+						.plateNum(pending.getRegisterCar().getPlateNum())
 						.carModel(map.get("commCarName"))
 						.carYearModel(map.get("resCarYearModel"))
 						.platePayFile(optionalPlatePayFile.get())

@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: plate_pay_kiosk-back
+
+server:
+  port: 8081
+
+platepay:
+  api:
+    url: http://localhost:8080

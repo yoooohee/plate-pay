@@ -34,21 +34,21 @@ public class ParkingLotController {
 	@Operation(summary = "주차장 내 차량 조회", description = "특정 주차장 안에 현재 입차 상태인 차량들을 번호판으로 검색합니다.")
 	@GetMapping("/{parkingLotId}/{plateNum}")
 	public ResponseEntity<?> getActiveCarsByParkingLot(
-		@PathVariable Long parkingLotId,
-		@PathVariable String plateNum
+			@PathVariable Long parkingLotId,
+			@PathVariable String plateNum
 	) {
 		try {
 			List<Car> cars = parkingLotService.getActiveCars(parkingLotId, plateNum);
 
 			// Car → DTO 변환
 			List<CarResponseDto.CarInfo> result = cars.stream()
-				.map(car -> CarResponseDto.CarInfo.builder()
-					.carUid(car.getCarUid())
-					.nickName(car.getNickName())
-					.plateNum(car.getPlateNum())
-					.carModel(car.getCarModel())
-					.build())
-				.collect(Collectors.toList());
+					.map(car -> CarResponseDto.CarInfo.builder()
+							.carUid(car.getCarUid())
+							.nickName(car.getNickName())
+							.plateNum(car.getPlateNum())
+							.carModel(car.getCarModel())
+							.build())
+					.collect(Collectors.toList());
 
 			return responseDto.success(result);
 		} catch (Exception e) {

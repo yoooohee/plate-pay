@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 public interface OrderHistoryService {
-    void addOrderHistory(Member loginMember, OrderHistoryRequestDto.addOrderHistoryRequestDto requestDto);
+    void addOrderHistory(OrderHistoryRequestDto.addOrderHistoryRequestDto requestDto);
     List<OrderHistoryResponseDto.PaymentHistoryInfo> getRecentPaymentHistories(Member loginMember);
     Map<LocalDate, List<OrderHistoryResponseDto.PaymentHistoryInfo>> getMonthlyPaymentHistories(Member loginMember, int year, int month);
     OrderHistoryResponseDto.PaymentHistoryInfo getActiveUnpaidHistory(Member member);

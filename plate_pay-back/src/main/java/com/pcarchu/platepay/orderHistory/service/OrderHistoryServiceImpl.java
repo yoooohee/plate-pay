@@ -44,42 +44,38 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
 
     @Override
     @Transactional
-    public void addOrderHistory(Member loginMember, OrderHistoryRequestDto.addOrderHistoryRequestDto requestDto) {
+    public void addOrderHistory(OrderHistoryRequestDto.addOrderHistoryRequestDto requestDto) {
 
+        // 차량 조회
         Car car = carRepository.findByPlateNum(requestDto.getPlateNum())
                 .orElseThrow(() -> new IllegalArgumentException("등록되지 않은 차량입니다."));
 
+        // 차량 소유주(Member)
+        Member owner = car.getMember();
+
+        // 주차 내역 확인 (아직 출차하지 않은 경우)
         InOutHistory inOutHistory = inOutHistoryRepository
                 .findByCarAndOutTimeIsNull(car)
                 .orElseThrow(() -> new IllegalArgumentException("해당 차량은 현재 주차 중이 아닙니다."));
 
+        // 매장 확인
         Store store = storeRepository.findById(requestDto.getStoreId())
                 .orElseThrow(() -> new IllegalArgumentException("해당 매장이 존재하지 않습니다."));
 
-        Account mainAccount = accountRepository.findByMember_MemberUidAndIsMainTrue(loginMember.getMemberUid())
+        // 차량 소유주의 주 계좌 조회
+        Account mainAccount = accountRepository.findByMember_MemberUidAndIsMainTrue(owner.getMemberUid())
                 .orElseThrow(() -> new IllegalArgumentException("주 계좌가 설정되어 있지 않습니다."));
 
-        String accountNo = mainAccount.getAccountNo();
-
-        JsonObject holderRec = ssafyUtil.inquireAccountHolder(loginMember.getUserKey(), accountNo);
-        if (holderRec == null) {
-            throw new IllegalArgumentException("계좌 정보를 불러오지 못했습니다.");
-        }
-        String holderName = holderRec.get("userName").getAsString();
-
-        String emailPrefix = loginMember.getEmail().split("@")[0];
-
-        if (!holderName.equals(emailPrefix)) {
-            throw new IllegalArgumentException("계좌 소유주와 회원 정보가 일치하지 않습니다.");
-        }
-
-        JsonObject balanceRec = ssafyUtil.inquireAccountBalance(loginMember.getUserKey(), accountNo);
+        // 계좌 잔액 조회 (토큰, userKey 불필요)
+        JsonObject balanceRec = ssafyUtil.inquireAccountBalance(owner.getUserKey(), mainAccount.getAccountNo());
         if (balanceRec == null) {
             throw new IllegalArgumentException("계좌 잔액 정보를 불러오지 못했습니다.");
         }
         long accountBalance = balanceRec.get("accountBalance").getAsLong();
 
-        Long unpaidCostSum = orderHistoryRepository.sumCostByInOutHistory_InOutHistoryUidAndIsPaidFalse(inOutHistory.getInOutHistoryUid())
+        // 미납 금액 합산
+        Long unpaidCostSum = orderHistoryRepository
+                .sumCostByInOutHistory_InOutHistoryUidAndIsPaidFalse(inOutHistory.getInOutHistoryUid())
                 .orElse(0L);
 
         long totalCost = unpaidCostSum + requestDto.getCost();
@@ -88,6 +84,7 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
             throw new IllegalArgumentException("계좌 잔액이 부족합니다.");
         }
 
+        // 주문 내역 저장
         OrderHistory orderHistory = OrderHistory.builder()
                 .store(store)
                 .inOutHistory(inOutHistory)
@@ -100,6 +97,7 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
         log.info("주문 내역 저장 완료: storeId={}, car={}, cost={}",
                 requestDto.getStoreId(), requestDto.getPlateNum(), requestDto.getCost());
     }
+
 
     @Transactional(readOnly = true)
     public List<OrderHistoryResponseDto.PaymentHistoryInfo> getRecentPaymentHistories(Member loginMember) {LocalDateTime oneWeekAgo = LocalDateTime.now().minusDays(7);
