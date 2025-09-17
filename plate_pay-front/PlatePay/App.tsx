@@ -1,2 +1,6 @@
-import WalletScreen from './src/features/wallet/screens/WalletScreen';
-export default function App() { return <WalletScreen /> }
+import React from 'react';
+import RootNavigator from './src/app/navigation/RootNavigator';
+
+export default function App() {
+  return <RootNavigator />;
+}
