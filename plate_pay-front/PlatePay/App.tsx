@@ -1,2 +1,14 @@
-import WalletScreen from './src/features/wallet/screens/WalletScreen';
-export default function App() { return <WalletScreen /> }
+import React from "react";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { enableScreens } from "react-native-screens";
+import RootNavigator from "./src/navigation/RootNavigator";
+
+enableScreens();
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <RootNavigator />
+    </SafeAreaProvider>
+  );
+}
