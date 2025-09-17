@@ -11,13 +11,11 @@ pipeline {
             }
         }
 
-
         stage('Build') {
             steps {
                 dir('plate_pay-back') {
                     sh 'chmod +x ./gradlew'
-                    sh './gradlew clean --no-build-cache bootJar -x test'  // 캐시 완전 무효화
-                    sh 'cp build/libs/*.jar build/libs/app.jar'
+                    sh './gradlew clean --no-build-cache bootJar -x test'
                 }
             }
         }
@@ -27,28 +25,21 @@ pipeline {
                 sshagent (credentials: ['ec2-ssh-key']) {
                     withCredentials([file(credentialsId: 'env-prod', variable: 'ENV_FILE')]) {
                         sh '''
-                            echo "[INFO] Ensuring target directory exists..."
-                            ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "mkdir -p /home/ubuntu/S13P21C108/plate_pay-back"
+                            echo "[INFO] Deploying directly from Git on EC2..."
 
-                            echo "[INFO] Copying .env.prod to EC2..."
-                            scp -o StrictHostKeyChecking=no $ENV_FILE ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/.env.prod
-
-                            echo "[INFO] Copying docker-compose.prod.yml to EC2..."
-                            scp -o StrictHostKeyChecking=no plate_pay-back/docker-compose.prod.yml ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/docker-compose.prod.yml
-
-                            echo "[INFO] Copying built JAR to EC2..."
-                            scp -o StrictHostKeyChecking=no plate_pay-back/build/libs/app.jar ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/app.jar
-
-                            echo "[INFO] Deploying application on EC2..."
                             ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "
-                                cd /home/ubuntu/S13P21C108/plate_pay-back &&
+                                cd /home/ubuntu/S13P21C108 &&
+                                git fetch --all &&
+                                git reset --hard origin/BE &&
+                                mkdir -p plate_pay-back &&
+                                cp /home/ubuntu/.env.prod /home/ubuntu/S13P21C108/plate_pay-back/.env.prod &&
+                                cd plate_pay-back &&
                                 docker compose -f docker-compose.prod.yml up -d --build --force-recreate
                             "
                         '''
                     }
                 }
             }
-
         }
     }
 }
