@@ -24,23 +24,15 @@ pipeline {
                 sshagent (credentials: ['ec2-ssh-key']) {
                     withCredentials([file(credentialsId: 'env-prod', variable: 'ENV_FILE')]) {
                         sh '''
-                            echo "[INFO] Ensuring target directory exists..."
-                            ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "mkdir -p /home/ubuntu/S13P21C108/plate_pay-back"
-
                             echo "[INFO] Copying .env.prod to EC2..."
                             scp -o StrictHostKeyChecking=no $ENV_FILE ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/.env.prod
 
-                            echo "[INFO] Updating code on EC2..."
-                            ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "
-                                cd /home/ubuntu/S13P21C108 &&
-                                git fetch --all &&
-                                git reset --hard origin/BE
-                            "
+                            echo "[INFO] Copying built JAR to EC2..."
+                            scp -o StrictHostKeyChecking=no plate_pay-back/build/libs/*.jar ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/app.jar
 
                             echo "[INFO] Deploying application on EC2..."
                             ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "
                                 cd /home/ubuntu/S13P21C108/plate_pay-back &&
-                                docker compose -f docker-compose.prod.yml pull &&
                                 docker compose -f docker-compose.prod.yml up -d --build --force-recreate
                             "
                         '''
