@@ -23,21 +23,24 @@ pipeline {
         stage('Deploy') {
             steps {
                 sshagent (credentials: ['ec2-ssh-key']) {
-                    withCredentials([file(credentialsId: 'env-prod', variable: 'ENV_FILE')]) {
-                        sh '''
-                            echo "[INFO] Deploying directly from Git on EC2..."
+                    sh '''
+                        echo "[INFO] Deploying artifact and config to EC2..."
 
-                            ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "
-                                cd /home/ubuntu/S13P21C108 &&
-                                git fetch --all &&
-                                git reset --hard origin/BE &&
-                                mkdir -p plate_pay-back &&
-                                cp /home/ubuntu/.env.prod /home/ubuntu/S13P21C108/plate_pay-back/.env.prod &&
-                                cd plate_pay-back &&
-                                docker compose -f docker-compose.prod.yml up -d --build --force-recreate
-                            "
-                        '''
-                    }
+                        scp -o StrictHostKeyChecking=no plate_pay-back/build/libs/*.jar \
+                            ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/app.jar
+
+                        # Dockerfile, docker-compose.prod.yml도 전송 (혹시 변경된 경우 반영)
+                        scp -o StrictHostKeyChecking=no plate_pay-back/Dockerfile \
+                            ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/Dockerfile
+                        scp -o StrictHostKeyChecking=no plate_pay-back/docker-compose.prod.yml \
+                            ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/docker-compose.prod.yml
+
+                        # EC2에서 컨테이너 재배포
+                        ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "
+                            cd /home/ubuntu/S13P21C108/plate_pay-back &&
+                            docker compose -f docker-compose.prod.yml up -d --build --force-recreate
+                        "
+                    '''
                 }
             }
         }
