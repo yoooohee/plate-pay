@@ -2,7 +2,7 @@
 import React from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { enableScreens } from "react-native-screens";
-import RootNavigator from "./src/navigation/RootNavigator";
+import RootNavigator from './src/app/navigation/RootNavigator';
 
 enableScreens();
 
@@ -12,5 +12,4 @@ export default function App() {
       <RootNavigator />
     </SafeAreaProvider>
   );
-
 }
