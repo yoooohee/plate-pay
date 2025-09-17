@@ -21,7 +21,9 @@ import java.util.Map;
 
 @EnableCaching
 @Configuration
-@EnableRedisRepositories(enableKeyspaceEvents = RedisKeyValueAdapter.EnableKeyspaceEvents.OFF)
+@EnableRedisRepositories(
+    enableKeyspaceEvents = RedisKeyValueAdapter.EnableKeyspaceEvents.OFF
+)
 public class RedisConfig {
     @Value("${spring.data.redis.host}")
     private String redisHost;
