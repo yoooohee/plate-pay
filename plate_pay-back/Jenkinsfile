@@ -31,15 +31,12 @@ pipeline {
                             scp -o StrictHostKeyChecking=no $ENV_FILE ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/.env.prod
 
                             echo "[INFO] Deploying application on EC2..."
-                            ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io << 'EOF'
-                              cd /home/ubuntu/S13P21C108/plate_pay-back
-                              docker compose -f docker-compose.prod.yml pull
-                              docker compose -f docker-compose.prod.yml up -d --force-recreate
-                            EOF
+                            ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "cd /home/ubuntu/S13P21C108/plate_pay-back && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d --force-recreate"
                         '''
                     }
                 }
             }
         }
+
     }
 }
