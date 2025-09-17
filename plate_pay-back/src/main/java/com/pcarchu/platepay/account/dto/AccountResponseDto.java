@@ -22,10 +22,11 @@ public class AccountResponseDto {
 
     @Getter
     @Setter
+    @AllArgsConstructor
     @Builder
     public static class StoreTypeUsage {
         private StoreType storeType;   // 매장 타입
-        private Long totalCost;        // 총 결제 금액
+        private Integer totalCost;        // 총 결제 금액
         private Long count;            // 거래 횟수
     }
 }
