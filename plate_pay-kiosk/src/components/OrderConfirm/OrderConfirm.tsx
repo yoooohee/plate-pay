@@ -1,13 +1,10 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import ProgressBar from '../common/ProgressBar';
 
-interface OrderConfirmProps {
-  onBack: () => void;
-  onNext: () => void;
-}
-
-export default function OrderConfirm({ onBack, onNext }: OrderConfirmProps) {
+export default function OrderConfirm() {
+  const navigate = useNavigate();
   const { state } = useApp();
 
   const getTotalAmount = () => {
@@ -62,10 +59,10 @@ export default function OrderConfirm({ onBack, onNext }: OrderConfirmProps) {
         </div>
 
         <div className="order-actions">
-          <button className="action-button back-button" onClick={onBack}>
+          <button className="action-button back-button" onClick={() => navigate('/')}>
             이전
           </button>
-          <button className="action-button next-button" onClick={onNext}>
+          <button className="action-button next-button" onClick={() => navigate('/payment-method')}>
             결제
           </button>
         </div>

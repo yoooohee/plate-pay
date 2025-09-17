@@ -1,22 +1,20 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import { Product } from '../../types';
 
-interface MainMenuProps {
-  onProceedToCheckout: () => void;
-}
-
 const mockProducts: Product[] = [
-  { id: '1', name: '빨개떡', price: 5500 },
-  { id: '2', name: '빨개떡', price: 5500 },
-  { id: '3', name: '빨개떡', price: 5500 },
-  { id: '4', name: '빨개떡', price: 5500 },
-  { id: '5', name: '빨개떡', price: 5500 },
-  { id: '6', name: '빨개떡', price: 5500 },
+  { id: '1', name: '빨계떡', price: 4500, image: 'teumsae1.png' },
+  { id: '2', name: '빨해떡', price: 5500, image: 'teumsae2.png' },
+  { id: '3', name: '빨부대', price: 5500, image: 'teumsae3.png' },
+  { id: '4', name: '치즈빨계떡', price: 5000, image: 'teumsae4.png' },
+  { id: '5', name: '만두빨계떡', price: 5500, image: 'teumsae5.png' },
+  { id: '6', name: '순두부 빨계떡', price: 5500, image: 'teumsae6.png' },
 ];
 
-export default function MainMenu({ onProceedToCheckout }: MainMenuProps) {
-  const { state, addToCart, clearCart } = useApp();
+export default function MainMenu() {
+  const navigate = useNavigate();
+  const { state, addToCart, removeFromCart, clearCart } = useApp();
 
   const getTotalAmount = () => {
     return state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
@@ -37,8 +35,15 @@ export default function MainMenu({ onProceedToCheckout }: MainMenuProps) {
         {mockProducts.map((product) => (
           <div key={product.id} className="product-card" onClick={() => addToCart(product)}>
             <div className="product-image">
-              {/* 상품 이미지 영역 */}
-              <div className="product-image-placeholder"></div>
+              {product.image ? (
+                <img
+                  src={`/images/${product.image}`}
+                  alt={product.name}
+                  className="product-image-img"
+                />
+              ) : (
+                <div className="product-image-placeholder"></div>
+              )}
             </div>
             <div className="product-info">
               <h3 className="product-name">{product.name}</h3>
@@ -70,7 +75,12 @@ export default function MainMenu({ onProceedToCheckout }: MainMenuProps) {
                 <td>{item.quantity}</td>
                 <td>{(item.product.price * item.quantity).toLocaleString()}</td>
                 <td>
-                  <button className="remove-button">삭제</button>
+                  <button
+                    className="remove-button"
+                    onClick={() => removeFromCart(item.product.id)}
+                  >
+                    삭제
+                  </button>
                 </td>
               </tr>
             ))}
@@ -91,7 +101,7 @@ export default function MainMenu({ onProceedToCheckout }: MainMenuProps) {
           </button>
           <button
             className="control-button checkout-button"
-            onClick={onProceedToCheckout}
+            onClick={() => navigate('/order-confirm')}
             disabled={state.cart.length === 0}
           >
             결제하기 →

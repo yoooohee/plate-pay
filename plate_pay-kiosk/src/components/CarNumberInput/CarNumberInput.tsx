@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
+import { searchCarsByLastDigits } from '../../services/api';
 import ProgressBar from '../common/ProgressBar';
 import NumberKeypad from '../common/NumberKeypad';
 
-interface CarNumberInputProps {
-  onNext: () => void;
-}
-
-export default function CarNumberInput({ onNext }: CarNumberInputProps) {
-  const { state } = useApp();
+export default function CarNumberInput() {
+  const navigate = useNavigate();
+  const { state, setAvailableCars, setLoadingCars } = useApp();
   const [carNumber, setCarNumber] = useState('');
 
   const getTotalAmount = () => {
@@ -25,9 +24,25 @@ export default function CarNumberInput({ onNext }: CarNumberInputProps) {
     setCarNumber(prev => prev.slice(0, -1));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (carNumber.length === 4) {
-      onNext();
+      setLoadingCars(true);
+
+      try {
+        const response = await searchCarsByLastDigits(carNumber);
+
+        if (response.success && response.data.length > 0) {
+          setAvailableCars(response.data);
+          navigate('/car-selection');
+        } else {
+          alert('해당 번호로 등록된 차량을 찾을 수 없습니다.');
+        }
+      } catch (error) {
+        console.error('차량 검색 중 오류 발생:', error);
+        alert('차량 검색 중 오류가 발생했습니다. 다시 시도해주세요.');
+      } finally {
+        setLoadingCars(false);
+      }
     }
   };
 
@@ -61,7 +76,7 @@ export default function CarNumberInput({ onNext }: CarNumberInputProps) {
           onNumberClick={handleNumberClick}
           onBackspace={handleBackspace}
           onSubmit={handleSubmit}
-          submitLabel="입력"
+          submitLabel={state.isLoadingCars ? "검색중..." : "다음"}
           maxLength={4}
           currentValue={carNumber}
         />
@@ -71,6 +86,15 @@ export default function CarNumberInput({ onNext }: CarNumberInputProps) {
             <span>총 결제금액</span>
             <span className="total-amount">{getTotalAmount().toLocaleString()}원</span>
           </div>
+        </div>
+
+        <div className="car-number-actions">
+          <button
+            className="action-button back-button"
+            onClick={() => navigate('/payment-method')}
+          >
+            이전
+          </button>
         </div>
       </div>
     </div>

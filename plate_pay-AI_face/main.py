@@ -24,72 +24,20 @@ app.add_middleware(
 )
 
 # Pydantic 모델들
-class FaceRegisterResponse(BaseModel):
+class ImageToBase64Response(BaseModel):
     success: bool
     message: str
-    user_id: Optional[str] = None
+    base64_data: Optional[str] = None
 
-class FaceVerifyResponse(BaseModel):
+class FaceCompareRequest(BaseModel):
+    base64_text: str
+
+class FaceCompareResponse(BaseModel):
     success: bool
     message: str
+    is_same_person: bool
     confidence: Optional[float] = None
-    user_id: Optional[str] = None
 
-class UserListResponse(BaseModel):
-    users: List[str]
-
-# 인메모리 얼굴 데이터베이스 클래스 (DeepFace용)
-class InMemoryFaceDB:
-    def __init__(self):
-        self._faces: Dict[str, str] = {}  # user_id -> base64_encoded_face_embedding
-        self._lock = asyncio.Lock()
-    
-    async def save_face_embedding(self, user_id: str, face_embedding: np.ndarray) -> bool:
-        """얼굴 임베딩을 저장"""
-        async with self._lock:
-            try:
-                # NumPy 배열을 base64로 인코딩하여 저장
-                encoded_face = base64.b64encode(face_embedding.tobytes()).decode('utf-8')
-                self._faces[user_id] = encoded_face
-                return True
-            except Exception:
-                return False
-    
-    async def get_face_embedding(self, user_id: str) -> Optional[np.ndarray]:
-        """얼굴 임베딩을 조회"""
-        async with self._lock:
-            try:
-                if user_id not in self._faces:
-                    return None
-                
-                # base64에서 NumPy 배열로 디코딩
-                encoded_face = self._faces[user_id]
-                face_bytes = base64.b64decode(encoded_face.encode('utf-8'))
-                face_embedding = np.frombuffer(face_bytes, dtype=np.float64)
-                return face_embedding
-            except Exception:
-                return None
-    
-    async def user_exists(self, user_id: str) -> bool:
-        """사용자 존재 여부 확인"""
-        async with self._lock:
-            return user_id in self._faces
-    
-    async def get_all_users(self) -> List[str]:
-        """모든 사용자 ID 반환"""
-        async with self._lock:
-            return list(self._faces.keys())
-    
-    async def delete_user(self, user_id: str) -> bool:
-        """사용자 삭제"""
-        async with self._lock:
-            if user_id in self._faces:
-                del self._faces[user_id]
-                return True
-            return False
-
-# 전역 데이터베이스 인스턴스
-face_db = InMemoryFaceDB()
 
 def extract_face_embedding(image_array: np.ndarray) -> Optional[np.ndarray]:
     """DeepFace를 사용하여 이미지에서 얼굴 임베딩 추출"""
@@ -189,210 +137,111 @@ async def process_uploaded_image(file: UploadFile) -> np.ndarray:
 async def root():
     return {"message": "Face Recognition API"}
 
-@app.post("/api/v1/face/register", response_model=FaceRegisterResponse)
-async def register_face(user_id: str = Form(...), file: UploadFile = File(...)):
-    """얼굴 등록 엔드포인트"""
-    
-    print(f"\n🆕 새로운 얼굴 등록 요청 - 사용자 ID: '{user_id}'")
-    
-    if not user_id.strip():
-        print(f"❌ 사용자 ID가 비어있음")
-        raise HTTPException(status_code=400, detail="사용자 ID가 필요합니다.")
-    
+@app.post("/api/v1/image/to-base64", response_model=ImageToBase64Response)
+async def convert_image_to_base64(file: UploadFile = File(...)):
+    """이미지를 base64로 변환하는 API"""
+
+    print(f"\n📸 이미지를 base64로 변환 요청 - 파일: {file.filename}")
+
     try:
-        print(f"📸 업로드된 파일: {file.filename}, 타입: {file.content_type}")
-        
         # 이미지 처리
         image_array = await process_uploaded_image(file)
         print(f"🖼️ 이미지 처리 완료 - 크기: {image_array.shape}")
-        
+
         # 얼굴 임베딩 추출
         face_embedding = extract_face_embedding(image_array)
-        
+
         if face_embedding is None:
-            print(f"❌ '{user_id}' 얼굴 임베딩 추출 실패")
-            return FaceRegisterResponse(
+            print(f"❌ 얼굴 임베딩 추출 실패")
+            return ImageToBase64Response(
                 success=False,
                 message="이미지에서 얼굴을 찾을 수 없습니다. 명확한 얼굴 사진을 사용해주세요."
             )
-        
-        # 데이터베이스에 저장
-        success = await face_db.save_face_embedding(user_id, face_embedding)
-        
-        if not success:
-            print(f"❌ '{user_id}' 데이터베이스 저장 실패")
-            raise HTTPException(status_code=500, detail="얼굴 데이터 저장 중 오류 발생")
-        
-        # 현재 등록된 사용자 수 확인
-        current_users = await face_db.get_all_users()
-        print(f"✅ '{user_id}' 얼굴 등록 성공! (총 등록된 사용자: {len(current_users)}명)")
-        print(f"📋 등록된 사용자 목록: {current_users}")
-        
-        return FaceRegisterResponse(
+
+        # NumPy 배열을 base64로 변환
+        base64_data = base64.b64encode(face_embedding.tobytes()).decode('utf-8')
+
+        print(f"✅ base64 변환 완료 - 길이: {len(base64_data)} 문자")
+
+        return ImageToBase64Response(
             success=True,
-            message="얼굴이 성공적으로 등록되었습니다.",
-            user_id=user_id
+            message="이미지가 성공적으로 base64로 변환되었습니다.",
+            base64_data=base64_data
         )
-        
+
     except HTTPException:
         raise
     except Exception as e:
-        print(f"❌ '{user_id}' 등록 중 예상치 못한 오류: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"얼굴 등록 중 오류 발생: {str(e)}")
+        print(f"❌ 이미지 변환 중 예상치 못한 오류: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"이미지 변환 중 오류 발생: {str(e)}")
 
-@app.post("/api/v1/face/verify", response_model=FaceVerifyResponse)
-async def verify_face(user_id: str = Form(...), file: UploadFile = File(...)):
-    """얼굴 검증 엔드포인트"""
-    
-    print(f"\n🔍 얼굴 검증 요청 - 사용자 ID: '{user_id}'")
-    
-    if not user_id.strip():
-        print(f"❌ 사용자 ID가 비어있음")
-        raise HTTPException(status_code=400, detail="사용자 ID가 필요합니다.")
-    
+@app.post("/api/v1/face/compare", response_model=FaceCompareResponse)
+async def compare_face_with_base64(file: UploadFile = File(...), base64_text: str = Form(...)):
+    """이미지와 base64 텍스트를 비교하여 동일 인물인지 확인하는 API"""
+
+    print(f"\n🔍 얼굴 비교 요청 - 파일: {file.filename}")
+
     try:
-        # 사용자 존재 확인
-        if not await face_db.user_exists(user_id):
-            print(f"❌ '{user_id}' 사용자가 등록되어 있지 않음")
-            current_users = await face_db.get_all_users()
-            print(f"📋 현재 등록된 사용자: {current_users}")
-            return FaceVerifyResponse(
-                success=False,
-                message="등록된 사용자를 찾을 수 없습니다.",
-                user_id=user_id
-            )
-        
-        print(f"✅ '{user_id}' 사용자 확인됨")
-        print(f"📸 검증용 파일: {file.filename}, 타입: {file.content_type}")
-        
-        # 이미지 처리
+        # 업로드된 이미지 처리
         image_array = await process_uploaded_image(file)
-        print(f"🖼️ 검증용 이미지 처리 완료 - 크기: {image_array.shape}")
-        
+        print(f"🖼️ 업로드 이미지 처리 완료 - 크기: {image_array.shape}")
+
         # 새 얼굴 임베딩 추출
         new_face_embedding = extract_face_embedding(image_array)
-        
+
         if new_face_embedding is None:
-            print(f"❌ '{user_id}' 검증용 얼굴 임베딩 추출 실패")
-            return FaceVerifyResponse(
+            print(f"❌ 업로드 이미지에서 얼굴 임베딩 추출 실패")
+            return FaceCompareResponse(
                 success=False,
-                message="이미지에서 얼굴을 찾을 수 없습니다. 명확한 얼굴 사진을 사용해주세요.",
-                user_id=user_id
+                message="업로드된 이미지에서 얼굴을 찾을 수 없습니다. 명확한 얼굴 사진을 사용해주세요.",
+                is_same_person=False
             )
-        
-        # 저장된 얼굴 임베딩 조회
-        stored_face_embedding = await face_db.get_face_embedding(user_id)
-        
-        if stored_face_embedding is None:
-            print(f"❌ '{user_id}' 저장된 얼굴 데이터 조회 실패")
-            raise HTTPException(status_code=500, detail="저장된 얼굴 데이터를 불러올 수 없습니다.")
-        
-        print(f"📊 저장된 임베딩 크기: {stored_face_embedding.shape}")
+
+        # base64 텍스트를 NumPy 배열로 변환
+        try:
+            face_bytes = base64.b64decode(base64_text.encode('utf-8'))
+            stored_face_embedding = np.frombuffer(face_bytes, dtype=np.float64)
+            print(f"📊 base64에서 복원된 임베딩 크기: {stored_face_embedding.shape}")
+        except Exception as e:
+            print(f"❌ base64 텍스트 디코딩 실패: {str(e)}")
+            return FaceCompareResponse(
+                success=False,
+                message="잘못된 base64 텍스트입니다.",
+                is_same_person=False
+            )
+
         print(f"📊 새로운 임베딩 크기: {new_face_embedding.shape}")
-        
+
         # 얼굴 비교
-        print(f"🔄 '{user_id}' 얼굴 유사도 비교 중...")
+        print(f"🔄 얼굴 유사도 비교 중...")
         is_match, confidence = compare_faces_deepface(stored_face_embedding, new_face_embedding)
-        
+
         print(f"📈 유사도 점수: {confidence:.2f}%")
         print(f"🎯 임계값: 60.0%")
-        
+
         if is_match:
-            print(f"✅ '{user_id}' 얼굴 인증 성공! (신뢰도: {confidence:.2f}%)")
-            return FaceVerifyResponse(
+            print(f"✅ 동일 인물 확인! (신뢰도: {confidence:.2f}%)")
+            return FaceCompareResponse(
                 success=True,
-                message="얼굴 인증에 성공했습니다.",
-                confidence=round(confidence, 2),
-                user_id=user_id
+                message="동일한 인물입니다.",
+                is_same_person=True,
+                confidence=round(confidence, 2)
             )
         else:
-            print(f"❌ '{user_id}' 얼굴 인증 실패 (신뢰도: {confidence:.2f}% < 60.0%)")
-            return FaceVerifyResponse(
-                success=False,
-                message="얼굴 인증에 실패했습니다.",
-                confidence=round(confidence, 2),
-                user_id=user_id
+            print(f"❌ 다른 인물 (신뢰도: {confidence:.2f}% < 60.0%)")
+            return FaceCompareResponse(
+                success=True,
+                message="다른 인물입니다.",
+                is_same_person=False,
+                confidence=round(confidence, 2)
             )
-        
+
     except HTTPException:
         raise
     except Exception as e:
-        print(f"❌ '{user_id}' 검증 중 예상치 못한 오류: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"얼굴 검증 중 오류 발생: {str(e)}")
+        print(f"❌ 얼굴 비교 중 예상치 못한 오류: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"얼굴 비교 중 오류 발생: {str(e)}")
 
-@app.get("/api/v1/face/users", response_model=UserListResponse)
-async def get_users():
-    """등록된 사용자 목록 조회"""
-    try:
-        users = await face_db.get_all_users()
-        return UserListResponse(users=users)
-    
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"사용자 목록 조회 중 오류 발생: {str(e)}")
-
-@app.delete("/api/v1/face/users/{user_id}")
-async def delete_user(user_id: str):
-    """사용자 삭제"""
-    try:
-        success = await face_db.delete_user(user_id)
-        
-        if success:
-            return {"success": True, "message": f"사용자 '{user_id}'가 삭제되었습니다."}
-        else:
-            return {"success": False, "message": "사용자를 찾을 수 없습니다."}
-    
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"사용자 삭제 중 오류 발생: {str(e)}")
-
-@app.get("/health")
-async def health_check():
-    """헬스체크 엔드포인트"""
-    return {"status": "healthy", "service": "face-recognition"}
-
-@app.get("/debug/memory-data")
-async def debug_memory_data():
-    """디버그: 메모리에 저장된 얼굴 데이터 구조 확인"""
-    try:
-        users = await face_db.get_all_users()
-        debug_info = {
-            "total_users": len(users),
-            "users": users,
-            "data_structure": {}
-        }
-        
-        for user_id in users:
-            # Base64 인코딩된 데이터 정보
-            encoded_data = face_db._faces.get(user_id, "")
-            
-            # 실제 NumPy 배열로 복원해서 정보 확인
-            face_embedding = await face_db.get_face_embedding(user_id)
-            
-            debug_info["data_structure"][user_id] = {
-                "base64_length": len(encoded_data),
-                "base64_preview": encoded_data[:100] + "..." if len(encoded_data) > 100 else encoded_data,
-                "numpy_shape": list(face_embedding.shape) if face_embedding is not None else None,
-                "numpy_dtype": str(face_embedding.dtype) if face_embedding is not None else None,
-                "numpy_range": {
-                    "min": float(face_embedding.min()) if face_embedding is not None else None,
-                    "max": float(face_embedding.max()) if face_embedding is not None else None,
-                    "mean": float(face_embedding.mean()) if face_embedding is not None else None
-                }
-            }
-        
-        print(f"\n📊 메모리 데이터 구조 디버그:")
-        print(f"총 사용자 수: {len(users)}")
-        for user_id, info in debug_info["data_structure"].items():
-            print(f"사용자 '{user_id}':")
-            print(f"  - Base64 길이: {info['base64_length']} 문자")
-            print(f"  - NumPy 배열 크기: {info['numpy_shape']}")
-            print(f"  - 데이터 타입: {info['numpy_dtype']}")
-            print(f"  - 값 범위: {info['numpy_range']['min']:.4f} ~ {info['numpy_range']['max']:.4f}")
-        
-        return debug_info
-        
-    except Exception as e:
-        print(f"❌ 디버그 중 오류: {str(e)}")
-        return {"error": str(e)}
 
 if __name__ == "__main__":
     import uvicorn

@@ -17,26 +17,26 @@ export default function KioskMain() {
   const renderScreen = () => {
     switch (currentScreen) {
       case 'main-menu':
-        return <MainMenu onProceedToCheckout={() => setCurrentScreen('order-confirm')} />;
+        return <MainMenu />;
       case 'order-confirm':
-        return <OrderConfirm onBack={() => setCurrentScreen('main-menu')} onNext={() => setCurrentScreen('payment-method')} />;
+        return <OrderConfirm />;
       case 'payment-method':
-        return <PaymentMethod onBack={() => setCurrentScreen('order-confirm')} onNext={() => setCurrentScreen('car-number-input')} />;
+        return <PaymentMethod />;
       case 'car-number-input':
-        return <CarNumberInput onNext={() => setCurrentScreen('car-selection')} />;
+        return <CarNumberInput />;
       case 'car-selection':
-        return <CarSelection onNext={() => setCurrentScreen('payment-password')} />;
+        return <CarSelection />;
       case 'payment-password':
-        return <PaymentPassword onComplete={() => setCurrentScreen('main-menu')} />;
+        return <PaymentPassword />;
       default:
-        return <MainMenu onProceedToCheckout={() => setCurrentScreen('order-confirm')} />;
+        return <MainMenu />;
     }
   };
 
   return (
     <div className="kiosk-main">
       <header className="kiosk-header">
-        <h1>들새라면 장덕점</h1>
+        <h1>틈새라면 장덕점</h1>
       </header>
       <main className="kiosk-content">
         {renderScreen()}

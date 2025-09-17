@@ -1,14 +1,11 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import ProgressBar from '../common/ProgressBar';
 import { PaymentMethod as PaymentMethodType } from '../../types';
 
-interface PaymentMethodProps {
-  onBack: () => void;
-  onNext: () => void;
-}
-
-export default function PaymentMethod({ onBack, onNext }: PaymentMethodProps) {
+export default function PaymentMethod() {
+  const navigate = useNavigate();
   const { state, setPaymentMethod } = useApp();
 
   const getTotalAmount = () => {
@@ -17,7 +14,7 @@ export default function PaymentMethod({ onBack, onNext }: PaymentMethodProps) {
 
   const handlePaymentMethodSelect = (method: PaymentMethodType) => {
     setPaymentMethod(method);
-    onNext();
+    navigate('/car-number-input');
   };
 
   return (
@@ -53,7 +50,7 @@ export default function PaymentMethod({ onBack, onNext }: PaymentMethodProps) {
         </div>
 
         <div className="payment-actions">
-          <button className="action-button back-button" onClick={onBack}>
+          <button className="action-button back-button" onClick={() => navigate('/order-confirm')}>
             이전
           </button>
         </div>

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useReducer, ReactNode } from 'react';
-import { AppState, CartItem, Product, PaymentMethod, Step } from '../types';
+import { AppState, CartItem, Product, PaymentMethod, Step, CarInfo } from '../types';
 
 interface AppContextType {
   state: AppState;
@@ -10,6 +10,8 @@ interface AppContextType {
   setPaymentMethod: (method: PaymentMethod) => void;
   setCurrentStep: (step: Step) => void;
   setCarNumber: (carNumber: string) => void;
+  setAvailableCars: (cars: CarInfo[]) => void;
+  setLoadingCars: (loading: boolean) => void;
   showPaymentError: () => void;
   hidePaymentError: () => void;
 }
@@ -22,6 +24,8 @@ type Action =
   | { type: 'SET_PAYMENT_METHOD'; payload: PaymentMethod }
   | { type: 'SET_CURRENT_STEP'; payload: Step }
   | { type: 'SET_CAR_NUMBER'; payload: string }
+  | { type: 'SET_AVAILABLE_CARS'; payload: CarInfo[] }
+  | { type: 'SET_LOADING_CARS'; payload: boolean }
   | { type: 'SHOW_PAYMENT_ERROR' }
   | { type: 'HIDE_PAYMENT_ERROR' };
 
@@ -31,6 +35,8 @@ const initialState: AppState = {
   order: null,
   paymentMethod: null,
   carNumber: '',
+  availableCars: [],
+  isLoadingCars: false,
   isPaymentErrorVisible: false,
 };
 
@@ -92,6 +98,16 @@ function appReducer(state: AppState, action: Action): AppState {
         ...state,
         isPaymentErrorVisible: true,
       };
+    case 'SET_AVAILABLE_CARS':
+      return {
+        ...state,
+        availableCars: action.payload,
+      };
+    case 'SET_LOADING_CARS':
+      return {
+        ...state,
+        isLoadingCars: action.payload,
+      };
     case 'HIDE_PAYMENT_ERROR':
       return {
         ...state,
@@ -143,6 +159,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'SHOW_PAYMENT_ERROR' });
   };
 
+  const setAvailableCars = (cars: CarInfo[]) => {
+    dispatch({ type: 'SET_AVAILABLE_CARS', payload: cars });
+  };
+
+  const setLoadingCars = (loading: boolean) => {
+    dispatch({ type: 'SET_LOADING_CARS', payload: loading });
+  };
+
   const hidePaymentError = () => {
     dispatch({ type: 'HIDE_PAYMENT_ERROR' });
   };
@@ -158,6 +182,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setPaymentMethod,
         setCurrentStep,
         setCarNumber,
+        setAvailableCars,
+        setLoadingCars,
         showPaymentError,
         hidePaymentError,
       }}
