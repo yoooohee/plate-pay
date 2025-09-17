@@ -8,6 +8,7 @@ import com.pcarchu.platepay.common.dto.ResponseDto;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.util.SsafyUtil;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -85,5 +86,22 @@ public class AccountController {
     public ResponseEntity<?> verifyAccount(@AuthenticationPrincipal Member loginMember, @RequestBody AccountRequestDto.AccountVerifyRequest requestDto) {
         accountService.verifyAccountRequest(loginMember, requestDto.getAccountNo(), requestDto.getAuthCode(), requestDto.getAccountName());
         return responseDto.success("1원 송금 검증 성공");
+    }
+
+    @Operation(summary = "계좌별 통계 내역", description = "계좌별 storeType 기준 총 결제 금액 및 거래 횟수를 조회합니다.")
+    @GetMapping("/{accountId}/stats")
+    public ResponseEntity<?> getAccountStats(
+        @AuthenticationPrincipal Member loginMember,
+        @PathVariable Long accountId) {
+        try {
+            // 서비스 호출
+            List<AccountResponseDto.StoreTypeUsage> stats = accountService.getAccountUsageStats(loginMember,accountId);
+            return responseDto.success(stats, "계좌별 통계 조회 성공", HttpStatus.OK);
+        } catch (EntityNotFoundException e) {
+            return responseDto.fail(e.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (Exception e) {
+            log.error("getAccountStats error occurred!", e);
+            return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
     }
 }

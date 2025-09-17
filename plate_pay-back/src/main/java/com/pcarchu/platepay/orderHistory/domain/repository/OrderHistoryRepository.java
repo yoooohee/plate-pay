@@ -3,6 +3,8 @@ package com.pcarchu.platepay.orderHistory.domain.repository;
 
 import com.pcarchu.platepay.inOutHistory.domain.entity.InOutHistory;
 import com.pcarchu.platepay.orderHistory.domain.entity.OrderHistory;
+import com.pcarchu.platepay.orderHistory.dto.OrderHistoryResponseDto;
+
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;

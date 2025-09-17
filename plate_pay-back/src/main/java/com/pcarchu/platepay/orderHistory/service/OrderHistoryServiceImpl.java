@@ -15,6 +15,8 @@ import com.pcarchu.platepay.orderHistory.dto.OrderHistoryResponseDto;
 import com.pcarchu.platepay.store.domain.entity.Store;
 import com.pcarchu.platepay.store.domain.repository.StoreRepository;
 import com.pcarchu.platepay.util.SsafyUtil;
+
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -220,6 +222,4 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
                 .totalCost(totalCost)
                 .build();
     }
-
-
 }

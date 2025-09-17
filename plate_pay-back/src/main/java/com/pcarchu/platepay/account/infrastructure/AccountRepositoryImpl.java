@@ -2,6 +2,8 @@ package com.pcarchu.platepay.account.infrastructure;
 
 import com.pcarchu.platepay.account.domain.entity.Account;
 import com.pcarchu.platepay.account.domain.repository.AccountRepository;
+import com.pcarchu.platepay.account.dto.AccountResponseDto;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -13,6 +15,7 @@ import java.util.Optional;
 public class AccountRepositoryImpl implements AccountRepository {
 
     private final AccountRepositoryJpa accountRepositoryJpa;
+    private final AccountRepositoryQuerydsl accountRepositoryQuerydsl;
 
     @Override
     public List<Account> findAllByMember_MemberUid(Long memberId) {
@@ -43,6 +46,16 @@ public class AccountRepositoryImpl implements AccountRepository {
 
     public Optional<Account> findByMember_MemberUidAndIsMainTrue(Long memberId) {
         return accountRepositoryJpa.findByMember_MemberUidAndIsMainTrue(memberId);
+    }
+
+    @Override
+    public List<AccountResponseDto.StoreTypeUsage> getTotalCostByStoreType(Long accountId) {
+        return accountRepositoryQuerydsl.getTotalCostByStoreType(accountId);
+    }
+
+    @Override
+    public boolean existsById(Long id) {
+        return accountRepositoryJpa.existsById(id);
     }
 
 }
