@@ -1,5 +1,6 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+// NavigationContainer와 함께 DefaultTheme를 import 합니다.
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
   NativeStackScreenProps,
@@ -20,10 +21,17 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+// 앱 전체의 배경색을 흰색으로 설정하는 테마를 정의합니다.
+const theme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: 'white' },
+};
+
 // App 전체의 화면 흐름을 정의하는 네비게이터 컴포넌트입니다.
 export default function RootNavigator() {
   return (
-    <NavigationContainer>
+    // NavigationContainer에 theme prop을 전달합니다.
+    <NavigationContainer theme={theme}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="Signup" component={SignupScreen} />
