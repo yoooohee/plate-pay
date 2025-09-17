@@ -42,6 +42,7 @@ services:
 
 volumes:
   es-data:
+  
 
 networks:
   backend:

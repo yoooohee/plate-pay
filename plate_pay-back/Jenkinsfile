@@ -4,17 +4,20 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
+                cleanWs()
                 git branch: 'BE',
                     url: 'https://lab.ssafy.com/s13-fintech-finance-sub1/S13P21C108.git',
                     credentialsId: 'gitlab_token_username_with_password'
             }
         }
 
+
         stage('Build') {
             steps {
                 dir('plate_pay-back') {
                     sh 'chmod +x ./gradlew'
-                    sh './gradlew clean bootJar -x test'
+                    sh './gradlew clean --no-build-cache bootJar -x test'  // 캐시 완전 무효화
+                    sh 'cp build/libs/*.jar build/libs/app.jar'
                 }
             }
         }
