@@ -22,6 +22,10 @@ import java.util.Map;
 @EnableCaching
 @Configuration
 @EnableRedisRepositories(
+    basePackages = {
+        "com.pcarchu.platepay.token.infrastructure",
+        "com.pcarchu.platepay.codefToken.infrastructure"
+    },
     enableKeyspaceEvents = RedisKeyValueAdapter.EnableKeyspaceEvents.OFF
 )
 public class RedisConfig {
