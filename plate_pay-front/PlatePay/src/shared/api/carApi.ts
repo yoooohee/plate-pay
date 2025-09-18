@@ -1,7 +1,16 @@
-// getMyCars 함수 아래에 추가
-import { VehicleRegistrationRequest, VehicleRegistrationResponse } from '../../types/type';
-import axiosInstance from './axiosInstance';
 
+import axiosInstance from './axiosInstance';
+import { Car, ApiResponse, VehicleRegistrationRequest, VehicleRegistrationResponse } from '../../types/type';
+
+export const getMyCars = async (): Promise<Car[]> => {
+  try {
+    const response = await axiosInstance.get<ApiResponse<Car[]>>('/cars');
+    return response.data.data; // data 객체 안의 data 배열을 반환
+  } catch (error) {
+    console.error("Failed to fetch cars:", error);
+    throw error;
+  }
+};
 
 export const startVehicleRegistration = async (
   data: VehicleRegistrationRequest,
@@ -24,6 +33,16 @@ export const confirmVehicleRegistration = async (): Promise<void> => {
     await axiosInstance.post('/cars/car-registration-a/issuance/secondary');
   } catch (error) {
     console.error('Failed to confirm vehicle registration:', error);
+    throw error;
+  }
+};
+
+export const deleteCar = async (carId: number): Promise<void> => {
+  try {
+    // API 응답의 data는 사용하지 않으므로 반환값은 void로 처리
+    await axiosInstance.delete(`/cars/${carId}`);
+  } catch (error) {
+    console.error(`Failed to delete car with ID ${carId}:`, error);
     throw error;
   }
 };
