@@ -246,6 +246,9 @@ management:
 app:
   front.url: http://13.125.255.131:80
 
+swagger:
+  server-url: ${SWAGGER_SERVER_URL}
+
 
 ---
 
