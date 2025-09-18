@@ -128,7 +128,7 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         long minutes = Duration.between(inTime, outTime).toMinutes();
         int payCnt = (int) Math.floor(minutes / 30L);
 
-        int totalCost = parkingLot.getParkingLotFeeId().getPrimaryFee() + payCnt * parkingLot.getParkingLotFeeId().getAdditionalFee();
+        int totalCost = parkingLot.getParkingLotFee().getPrimaryFee() + payCnt * parkingLot.getParkingLotFee().getAdditionalFee();
 
         // todo fetch join으로 최적화
         JsonObject rec = ssafyUtil.updateDemandDepositAccountWithdrawal(car.getMember().getUserKey(), inOutHistory.getAccount().getAccountNo(), totalCost, parkingLot.getParkingLotName());
@@ -137,16 +137,12 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         if (rec == null) { // 결제 실패
 
         } else {
-            Member member = car.getMember();
-
-            if (member != null) {
-                // 주차비 정보 업데이트
-                orderHistoryService.addOrderHistory(member, OrderHistoryRequestDto.AddOrderHistoryRequestDto.builder()
-                                .storeId(null)
-                                .plateNum(plateNo)
-                                .cost(totalCost)
-                                .build());
-            }
+            // 주차비 정보 업데이트
+            orderHistoryService.addOrderHistory(OrderHistoryRequestDto.AddOrderHistoryRequestDto.builder()
+                            .storeId(null)
+                            .plateNum(plateNo)
+                            .cost(totalCost)
+                            .build());
         }
 
         // 출차 표시
