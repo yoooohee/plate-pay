@@ -10,29 +10,31 @@ import org.springframework.data.elasticsearch.core.geo.GeoPoint;
 public class StoreDoc {
 
 	@Id
+	@Field(name = "store_uid", type = FieldType.Long)
 	private Long storeUid;
 
-	@Field(type = FieldType.Text)
+	@Field(name = "store_name", type = FieldType.Text, analyzer = "nori")
 	private String storeName;
 
-	@Field(type = FieldType.Keyword)
+	@Field(name = "store_type", type = FieldType.Keyword)
 	private String storeType;
 
-	@Field(type = FieldType.Text)
+	@Field(name = "store_type_desc", type = FieldType.Text)
 	private String storeTypeDesc;
 
 	@Field(type = FieldType.Text)
 	private String address;
 
-	@Field(type = FieldType.Text)
+	@Field(name = "road_address", type = FieldType.Text)
 	private String roadAddress;
 
-	@Field(type = FieldType.Keyword)
+	@Field(name = "store_phone_num", type = FieldType.Keyword)
 	private String storePhoneNum;
 
-	@Field(type = FieldType.Keyword)
+	@Field(name = "store_url", type = FieldType.Keyword)
 	private String storeUrl;
 
 	@GeoPointField
 	private GeoPoint location;
 }
+
