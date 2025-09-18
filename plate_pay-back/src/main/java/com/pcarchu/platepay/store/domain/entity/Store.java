@@ -63,7 +63,7 @@ public class Store extends BaseTimeEntity {
 
 
 	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "parking_lot_uid", nullable = false)
+	@JoinColumn(name = "parkingLotId", nullable = false)
 	private ParkingLot parkingLot;
 
 	@Builder

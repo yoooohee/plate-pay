@@ -106,7 +106,7 @@ public class ParkingLotUtil {
 							.longitude(longitude)
 							.address(address)
 							.roadAddress(roadAddress)
-							.parkingLotFeeId(fee)
+							.parkingLotFee(fee)
 							.build()
 					);
 

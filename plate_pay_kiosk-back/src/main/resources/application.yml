@@ -5,6 +5,16 @@ spring:
 server:
   port: 8081
 
+---
+
+spring:
+  config:
+    activate:
+      on-profile: prod
+
 platepay:
   api:
-    url: http://localhost:8080
+    url: http://j13a101.p.ssafy.io:8080
+
+---
+
