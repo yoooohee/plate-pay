@@ -5,11 +5,11 @@ import {
   StyleSheet,
   Pressable,
   Image,
-  SafeAreaView,
   StatusBar,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { ScreenProps } from '../../../app/navigation/RootNavigator';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const KakaoIcon = () => (
   <Svg width="24" height="24" viewBox="0 0 38 38">
@@ -27,15 +27,11 @@ const SsafyIcon = () => <Image source={ssafyLogo} style={styles.ssafyIcon} />;
 
 export default function LoginScreen({ navigation }: ScreenProps<'Login'>) {
   const handleKakaoLogin = () => {
-    console.log('Kakao Login Pressed');
-    // 'Signup' 화면으로 이동하며 'kakao' 파라미터를 전달합니다.
-    navigation.navigate('Signup', { authType: 'kakao' });
+    navigation.navigate('KakaoLogin'); // KakaoLoginScreen으로 이동
   };
 
   const handleSsafyLogin = () => {
-    console.log('SSAFY Login Pressed');
-    // 'Signup' 화면으로 이동하며 'ssafy' 파라미터를 전달합니다.
-    navigation.navigate('Signup', { authType: 'ssafy' });
+    navigation.navigate('SsafyLogin'); // SsafyLoginScreen으로 이동
   };
 
   return (
