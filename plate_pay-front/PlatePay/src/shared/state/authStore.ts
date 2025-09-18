@@ -2,13 +2,13 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// 백엔드에서 받는 사용자 정보에 대한 타입 정의
-interface MemberInfo {
+// MemberInfo 타입을 다른 파일에서 import해서 사용할 수 있도록 export 해줍니다.
+export interface MemberInfo {
   memberUid: number;
-  name: string;
+  name: string | null;
   nickname: string | null;
   email: string;
-  phoneNum: string;
+  phoneNum: string | null;
   loginType: 'kakao' | 'ssafy';
   isActive: boolean | null;
 }
@@ -19,7 +19,8 @@ interface AuthState {
   refreshToken: string | null;
   memberInfo: MemberInfo | null;
   isLoggedIn: boolean;
-  setAuthData: (data: { accessToken: string; refreshToken: string; memberInfo: MemberInfo }) => void;
+  // setAuthData가 AuthState의 일부만 받아도 되도록 Partial<>로 감싸줍니다.
+  setAuthData: (data: Partial<Omit<AuthState, 'setAuthData' | 'clearAuthData'>>) => void;
   clearAuthData: () => void;
 }
 
@@ -33,19 +34,18 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       memberInfo: null,
       isLoggedIn: false,
-      // 로그인 성공 시 데이터를 저장하는 함수
-      setAuthData: (data) => set({
-        accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
-        memberInfo: data.memberInfo,
-        isLoggedIn: true,
-      }),
+      // set 함수가 기존 state와 새로운 data를 합치도록 수정합니다.
+      setAuthData: (data) => set((state) => ({ 
+        ...state, 
+        ...data,
+        isLoggedIn: !!(data.accessToken || (state.accessToken && data.accessToken !== null)),
+      })),
       // 로그아웃 시 데이터를 초기화하는 함수
-      clearAuthData: () => set({
-        accessToken: null,
-        refreshToken: null,
-        memberInfo: null,
-        isLoggedIn: false,
+      clearAuthData: () => set({ 
+        accessToken: null, 
+        refreshToken: null, 
+        memberInfo: null, 
+        isLoggedIn: false 
       }),
     }),
     {

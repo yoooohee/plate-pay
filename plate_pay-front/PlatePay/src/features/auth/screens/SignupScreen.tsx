@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  SafeAreaView,
   View,
   Text,
   TextInput,
@@ -12,6 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { ScreenProps } from '../../../app/navigation/RootNavigator';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const AGREEMENT_ITEMS = [
   { id: 'personalInfo', label: '[필수] 개인정보 수집/이용 동의' },
@@ -31,8 +31,9 @@ const Checkbox = ({ checked, label, onPress, isParent = false }) => (
 );
 
 export default function SignupScreen({ route, navigation }: ScreenProps<'Signup'>) {
-  // route.params에서 authType을 받아옵니다.
-  const { authType } = route.params;
+  // route.params에서 authType 대신 memberInfo 객체 전체를 받아옵니다.
+  const { memberInfo } = route.params;
+  const authType = memberInfo.loginType; // memberInfo에서 로그인 타입을 가져옵니다.
 
   const [agreements, setAgreements] = useState(
     AGREEMENT_ITEMS.reduce((acc, item) => ({ ...acc, [item.id]: false }), {})
@@ -44,6 +45,15 @@ export default function SignupScreen({ route, navigation }: ScreenProps<'Signup'
   const [phone2, setPhone2] = useState('');
 
   const isSsafyLogin = authType === 'ssafy';
+
+  useEffect(() => {
+    // 전달받은 memberInfo를 사용해 이름 또는 닉네임의 초기값을 설정합니다.
+    if (isSsafyLogin) {
+      setName(memberInfo.nickname || '');
+    } else {
+      setName(memberInfo.name || '');
+    }
+  }, [memberInfo, isSsafyLogin]);
 
   useEffect(() => {
     const allItemsChecked = Object.values(agreements).every(Boolean);
@@ -64,6 +74,18 @@ export default function SignupScreen({ route, navigation }: ScreenProps<'Signup'
 
   const toggleAgreement = (id) => {
     setAgreements(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleSubmit = () => {
+    const phoneNum = phone1 + phone2;
+    const isSsafy = authType === 'ssafy';
+
+    // PinSetup 화면으로 이동할 때, 입력받은 이름/닉네임과 전화번호를 함께 전달합니다.
+    navigation.navigate('PinSetup', {
+      name: isSsafy ? memberInfo.name : name,
+      nickname: isSsafy ? name : memberInfo.nickname, // SSAFY 로그인의 경우 입력값이 닉네임이 됩니다.
+      phoneNum: phoneNum,
+    });
   };
 
   return (
@@ -133,7 +155,7 @@ export default function SignupScreen({ route, navigation }: ScreenProps<'Signup'
         <View style={styles.buttonContainer}>
           <Pressable
             style={styles.submitButton}
-            onPress={() => navigation.navigate('PinSetup')}
+            onPress={handleSubmit} // 기존 navigation.navigate('PinSetup')을 handleSubmit 함수로 변경
           >
             <Text style={styles.submitButtonText}>확인</Text>
           </Pressable>

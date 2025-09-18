@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  SafeAreaView,
   View,
   Text,
   StyleSheet,
@@ -10,6 +9,10 @@ import {
   Alert,
 } from 'react-native';
 import { ScreenProps } from '../../../app/navigation/RootNavigator';
+import { SafeAreaView } from 'react-native-safe-area-context';
+// API 호출을 위한 axiosInstance와 사용자 정보를 가져오기 위한 authStore를 import 합니다.
+import axiosInstance from '../../../shared/api/axiosInstance';
+import { useAuthStore } from '../../../shared/state/authStore';
 
 const PIN_LENGTH = 6;
 type Step = 'enter' | 'confirm' | 'complete';
@@ -33,7 +36,10 @@ const CustomKeypad = ({ onKeyPress }) => {
   );
 };
 
-export default function PinSetupScreen({ navigation }: ScreenProps<'PinSetup'>) {
+export default function PinSetupScreen({ route, navigation }: ScreenProps<'PinSetup'>) {
+  // SignupScreen에서 전달받은 파라미터를 가져옵니다.
+  const { name, nickname, phoneNum } = route.params;
+
   const [step, setStep] = useState<Step>('enter');
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
@@ -64,10 +70,46 @@ export default function PinSetupScreen({ navigation }: ScreenProps<'PinSetup'>) 
     if (step === 'enter' && pin.length === PIN_LENGTH) {
       setTimeout(() => setStep('confirm'), 200);
     }
+
     if (step === 'confirm' && confirmPin.length === PIN_LENGTH) {
       if (pin === confirmPin) {
-        setTimeout(() => setStep('complete'), 200);
+        // 비밀번호가 일치하면 API를 호출하는 함수를 실행합니다.
+        const registerUserInfo = async () => {
+          const { memberInfo } = useAuthStore.getState();
+          const memberId = memberInfo?.memberUid;
+
+          if (!memberId) {
+            Alert.alert("오류", "사용자 정보를 찾을 수 없어 로그인이 필요합니다.", [
+              { text: "확인", onPress: () => navigation.navigate('Login') }
+            ]);
+            return;
+          }
+
+          try {
+            const payload = {
+              name,
+              nickname,
+              phoneNum,
+              payPwd: pin, // 방금 설정한 비밀번호
+            };
+            
+            // PUT API 호출
+            await axiosInstance.put(`/members/${memberId}`, payload);
+            
+            // API 호출 성공 시, 설정 완료 화면으로 이동
+            setTimeout(() => setStep('complete'), 200);
+
+          } catch (error) {
+            console.error("회원정보 등록 실패:", error);
+            Alert.alert("등록 실패", "회원정보 등록 중 오류가 발생했습니다. 다시 시도해주세요.", [
+              { text: "확인", onPress: () => navigation.pop() } // 이전 화면(Signup)으로 돌아가기
+            ]);
+          }
+        };
+        
+        registerUserInfo();
       } else {
+        // 비밀번호 불일치 시의 기존 로직
         const newCount = failureCount + 1;
         setFailureCount(newCount);
         setIsError(true);
@@ -93,7 +135,7 @@ export default function PinSetupScreen({ navigation }: ScreenProps<'PinSetup'>) 
         }
       }
     }
-  }, [pin, confirmPin, step, navigation, failureCount]);
+  }, [pin, confirmPin, step, navigation, failureCount, name, nickname, phoneNum]);
 
   useEffect(() => {
     if (step === 'complete') {

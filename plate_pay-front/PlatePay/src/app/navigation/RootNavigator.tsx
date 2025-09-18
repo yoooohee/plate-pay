@@ -12,12 +12,18 @@ import PinSetupScreen from '../../features/auth/screens/PinSetupScreen';
 import KakaoLoginScreen from '../../features/auth/screens/KakaoLoginScreen';
 import SsafyLoginScreen from '../../features/auth/screens/SsafyLoginScreen';
 import BottomTabNavigator from './BottomTabNavigator';
+import { MemberInfo } from '../../shared/state/authStore';
 
 // 네비게이터가 관리할 화면들의 목록과 필요한 파라미터 타입을 정의합니다.
 export type RootStackParamList = {
   Login: undefined; // Login 화면은 파라미터가 필요 없습니다.
-  Signup: { authType: 'kakao' | 'ssafy' }; // Signup 화면은 authType 파라미터가 필요합니다.
-  PinSetup: undefined;
+  // Signup 스크린으로 이동할 때 memberInfo 객체를 전달하도록 타입을 수정합니다.
+  Signup: { memberInfo: MemberInfo };
+  PinSetup: {
+    name: string | null;
+    nickname: string | null;
+    phoneNum: string;
+  };
   KakaoLogin: undefined; // KakaoLogin 화면 추가
   SsafyLogin: undefined; // SsafyLogin 화면 추가
   MainApp: undefined; // 메인 앱(하단 탭) 화면 추가
