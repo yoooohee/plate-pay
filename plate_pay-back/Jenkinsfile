@@ -28,8 +28,9 @@ pipeline {
                             echo "[INFO] Deploying artifact and config to EC2..."
 
                             # jar 파일 전송
-                            scp -o StrictHostKeyChecking=no plate_pay-back/build/libs/*.jar \
+                            scp -o StrictHostKeyChecking=no plate_pay-back/build/libs/platepay-0.0.1-SNAPSHOT.jar \
                                 ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/app.jar
+
 
                             # Dockerfile, docker-compose.prod.yml 전송
                             scp -o StrictHostKeyChecking=no plate_pay-back/Dockerfile \
