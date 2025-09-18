@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { StyleSheet, View, ActivityIndicator } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { ScreenProps } from '../../../app/navigation/RootNavigator';
@@ -9,19 +9,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 const KakaoLoginScreen = ({ navigation }: ScreenProps<'KakaoLogin'>) => {
   const { setAuthData } = useAuthStore();
+  const [isLoading, setIsLoading] = useState(false);
   const webViewRef = useRef<WebView>(null);
   const kakaoLoginUrl = `${OAUTH_BASE_URL}/oauth2/authorization/kakao`;
 
   const handleMessage = (event: any) => {
-    console.log(
-      '----------- ✅ [WebView -> App] 메시지 수신 -----------',
-    );
-    console.log('수신된 원본 데이터 (앞 200자):', event.nativeEvent.data.substring(0, 200));
+    setIsLoading(true);
     try {
       const response = JSON.parse(event.nativeEvent.data);
-      console.log('JSON 파싱 성공:', response);
 
-      // 응답 내용에 success:true와 accessToken이 모두 있을 때만 로그인 성공으로 처리
       if (response.success === true && response.data.accessToken) {
         setAuthData({
           accessToken: response.data.accessToken,
@@ -41,12 +37,13 @@ const KakaoLoginScreen = ({ navigation }: ScreenProps<'KakaoLogin'>) => {
           navigation.replace('MainApp');
         }
       } else {
-        console.log(
-          'JSON 내용은 있지만, success가 아니거나 accessToken이 없습니다.',
-        );
+        // 로그인 실패 또는 예외 케이스 처리
+        setIsLoading(false);
+        // TODO: 사용자에게 에러 알림 표시
       }
     } catch (error) {
-      console.log('JSON 파싱 실패: 일반 웹페이지(HTML 등)이므로 무시합니다.');
+      // JSON 파싱 실패는 최종 응답이 아니므로 무시
+      setIsLoading(false);
     }
   };
 
@@ -82,28 +79,19 @@ const KakaoLoginScreen = ({ navigation }: ScreenProps<'KakaoLogin'>) => {
 
   return (
     <SafeAreaView style={styles.container}>
+      {isLoading && (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#007AFF" />
+        </View>
+      )}
       <WebView
         ref={webViewRef}
         source={{ uri: kakaoLoginUrl }}
         onMessage={handleMessage}
         // 페이지 로딩 시마다 스크립트 주입
         injectedJavaScript={scriptToInject}
-        onLoadStart={syntheticEvent => {
-          const { nativeEvent } = syntheticEvent;
-          console.log(
-            '----------- ⏳ [App -> WebView] 페이지 로딩 시작 -----------',
-          );
-          console.log('요청 URL:', nativeEvent.url);
-        }}
-        onNavigationStateChange={navState => {
-          console.log(
-            '----------- 🔀 [WebView] URL 변경 감지 -----------',
-          );
-          console.log('현재 URL:', navState.url);
-        }}
         onError={syntheticEvent => {
           const { nativeEvent } = syntheticEvent;
-          console.log('----------- ❌ [WebView] 에러 발생 -----------');
           console.error('WebView 에러:', nativeEvent);
         }}
         startInLoadingState={true}

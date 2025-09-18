@@ -10,8 +10,8 @@ enableScreens();
 export default function App() {
   return (
     <SafeAreaProvider>
-      {/* <RootNavigator /> */}
-      <PartnershipScreen/>
+      <RootNavigator />
+      {/* <PartnershipScreen/> */}
     
     </SafeAreaProvider>
   );
