@@ -7,7 +7,7 @@ public class OrderHistoryRequestDto {
 
     @Builder
     @Data
-    public static class addOrderHistoryRequestDto {
+    public static class AddOrderHistoryRequestDto {
         private Long storeId;
         private String plateNum;
         private Integer cost;

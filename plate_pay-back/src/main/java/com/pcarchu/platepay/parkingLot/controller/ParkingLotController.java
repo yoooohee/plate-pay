@@ -3,7 +3,7 @@ package com.pcarchu.platepay.parkingLot.controller;
 import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.car.dto.CarResponseDto;
 import com.pcarchu.platepay.common.dto.ResponseDto;
-import com.pcarchu.platepay.parkingLot.service.ParkingLotService;
+import com.pcarchu.platepay.parkingLot.service.ParkingLotServiceImpl;
 
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/v1/parking")
 public class ParkingLotController {
 
-	private final ParkingLotService parkingLotService;
+	private final ParkingLotServiceImpl parkingLotService;
 	private final ResponseDto responseDto;
 
 	/**

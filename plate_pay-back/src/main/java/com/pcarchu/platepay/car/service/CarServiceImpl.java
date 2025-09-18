@@ -238,6 +238,15 @@ public class CarServiceImpl implements CarService {
 	}
 
 	/**
+	 * 자동차 번호판으로 자동차 검색
+	 */
+	@Override
+	@Transactional
+	public Optional<Car> getCarByPlateNum(String plateNum) {
+		return carRepository.findByPlateNum(plateNum);
+	}
+
+	/**
 	 * 네이버에서 차량 이미지 크롤링
 	 */
 	private String searchNaverCarImage(String searchKeyword) {
