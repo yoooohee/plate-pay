@@ -9,6 +9,8 @@ import {
 import LoginScreen from '../../features/auth/screens/LoginScreen';
 import SignupScreen from '../../features/auth/screens/SignupScreen';
 import PinSetupScreen from '../../features/auth/screens/PinSetupScreen';
+import KakaoLoginScreen from '../../features/auth/screens/KakaoLoginScreen';
+import SsafyLoginScreen from '../../features/auth/screens/SsafyLoginScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 
 // 네비게이터가 관리할 화면들의 목록과 필요한 파라미터 타입을 정의합니다.
@@ -16,6 +18,8 @@ export type RootStackParamList = {
   Login: undefined; // Login 화면은 파라미터가 필요 없습니다.
   Signup: { authType: 'kakao' | 'ssafy' }; // Signup 화면은 authType 파라미터가 필요합니다.
   PinSetup: undefined;
+  KakaoLogin: undefined; // KakaoLogin 화면 추가
+  SsafyLogin: undefined; // SsafyLogin 화면 추가
   MainApp: undefined; // 메인 앱(하단 탭) 화면 추가
 };
 
@@ -36,6 +40,8 @@ export default function RootNavigator() {
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="Signup" component={SignupScreen} />
         <Stack.Screen name="PinSetup" component={PinSetupScreen} />
+        <Stack.Screen name="KakaoLogin" component={KakaoLoginScreen} />
+        <Stack.Screen name="SsafyLogin" component={SsafyLoginScreen} />
         <Stack.Screen name="MainApp" component={BottomTabNavigator} />
       </Stack.Navigator>
     </NavigationContainer>
