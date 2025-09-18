@@ -243,6 +243,9 @@ management:
     health:
       show-details: never
 
+swagger:
+  server-url: ${SWAGGER_SERVER_URL}
+
 
 ---
 
