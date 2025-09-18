@@ -1,54 +1,60 @@
 import React, { useRef } from 'react';
-import { SafeAreaView, StyleSheet, View, ActivityIndicator } from 'react-native';
+import { StyleSheet, View, ActivityIndicator } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { ScreenProps } from '../../../app/navigation/RootNavigator';
 import { useAuthStore } from '../../../shared/state/authStore';
 import { OAUTH_BASE_URL } from '../../../shared/api/api';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const SsafyLoginScreen = ({ navigation }: ScreenProps<'SsafyLogin'>) => {
   const { setAuthData } = useAuthStore();
-  const webViewRef = useRef(null);
+  const webViewRef = useRef<WebView>(null);
   const ssafyLoginUrl = `${OAUTH_BASE_URL}/oauth2/authorization/ssafy`;
 
   const handleMessage = (event: any) => {
     try {
       const response = JSON.parse(event.nativeEvent.data);
-      if (response.success && response.data.accessToken) {
+
+      // 응답 내용에 success:true와 accessToken이 모두 있을 때만 로그인 성공으로 처리
+      if (response.success === true && response.data.accessToken) {
         setAuthData({
           accessToken: response.data.accessToken,
           refreshToken: response.data.refreshToken,
           memberInfo: response.data.memberInfo,
+          isLoggedIn: true,
         });
-        navigation.replace('PinSetup'); // PinSetup 화면으로 이동
-      } else {
-        console.error('SSAFY Login Failed:', response.message);
-        navigation.goBack();
+
+        // statusCode를 확인하여 분기 처리
+        if (response.statusCode === 201) {
+          // 201: 신규 사용자 -> 회원가입 화면으로 이동
+          navigation.replace('Signup', {
+            memberInfo: response.data.memberInfo,
+          });
+        } else {
+          // 200 (또는 기타): 기존 사용자 -> 홈 화면으로 이동
+          navigation.replace('MainApp');
+        }
       }
     } catch (error) {
-      console.error('Failed to parse message from WebView', error);
-      navigation.goBack();
+      // JSON 파싱에 실패한 경우, 로그인 최종 응답이 아니므로 무시합니다.
     }
   };
 
-  const handleNavigationStateChange = (navState: any) => {
-    const isSuccessUrl = navState.url.includes('/login/success');
-    if (isSuccessUrl && webViewRef.current) {
-      const script = `
-        (function() {
-          const pre = document.querySelector('pre');
-          if (pre) {
-            window.ReactNativeWebView.postMessage(pre.textContent);
-          } else {
-            window.ReactNativeWebView.postMessage(document.body.innerText);
-          }
-          return true;
-        })();
-      `;
-      webViewRef.current.injectJavaScript(script);
-    }
-  };
+  // 모든 페이지 로딩 완료 시마다 실행될 스크립트
+  const scriptToInject = `
+    (function() {
+      // 페이지 내용을 텍스트로 앱에 전달
+      const pre = document.querySelector('pre');
+      if (pre) {
+        window.ReactNativeWebView.postMessage(pre.textContent);
+      } else {
+        window.ReactNativeWebView.postMessage(document.body.innerText);
+      }
+      return true;
+    })();
+  `;
 
-  // 페이지가 로드되기 전에 모바일 뷰포트를 설정하는 스크립트
+  // 화면 비율 등을 맞추기 위한 스크립트
   const injectedJavaScriptBeforeContentLoaded = `
     const meta = document.createElement('meta');
     meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
@@ -63,15 +69,19 @@ const SsafyLoginScreen = ({ navigation }: ScreenProps<'SsafyLogin'>) => {
         ref={webViewRef}
         source={{ uri: ssafyLoginUrl }}
         onMessage={handleMessage}
-        onNavigationStateChange={handleNavigationStateChange}
+        // 페이지 로딩 시마다 스크립트 주입
+        injectedJavaScript={scriptToInject}
         startInLoadingState={true}
         renderLoading={() => (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#007AFF" />
           </View>
         )}
-        // 뷰포트 스크립트 주입
-        injectedJavaScriptBeforeContentLoaded={injectedJavaScriptBeforeContentLoaded}
+        incognito={true}
+        cacheEnabled={false}
+        injectedJavaScriptBeforeContentLoaded={
+          injectedJavaScriptBeforeContentLoaded
+        }
       />
     </SafeAreaView>
   );
