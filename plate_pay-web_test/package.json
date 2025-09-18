@@ -54,7 +54,7 @@
     ]
   },
   "devDependencies": {
+    "http-proxy-middleware": "^3.0.5",
     "serve": "^14.2.5"
-  },
-  "proxy": "http://j13c108.p.ssafy.io:8000"
+  }
 }

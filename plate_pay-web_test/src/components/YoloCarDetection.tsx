@@ -43,14 +43,83 @@ const YoloCarDetection: React.FC = () => {
   const [openCVLoaded, setOpenCVLoaded] = useState(false);
   const [isWebcamMode, setIsWebcamMode] = useState(false);
   const [parkingSystemActive, setParkingSystemActive] = useState(false);
-  const [systemStatus, setSystemStatus] = useState<'waiting' | 'detected' | 'checking' | 'processing' | 'completed'>('waiting');
+  const [systemStatus, setSystemStatus] = useState<'waiting' | 'detected' | 'checking' | 'processing' | 'completed' | 'success' | 'failure'>('waiting');
   const [detectionTimer, setDetectionTimer] = useState<number | null>(null);
+  const [feedbackTimer, setFeedbackTimer] = useState<number | null>(null);
+  const [audioInitialized, setAudioInitialized] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const audioRef = useRef<{ good: HTMLAudioElement; notgood: HTMLAudioElement } | null>(null);
+
+  // 오디오 초기화 함수
+  const initializeAudio = async () => {
+    try {
+      const goodAudio = new Audio('/good.mp3');
+      const notgoodAudio = new Audio('/notgood.mp3');
+
+      goodAudio.volume = 1.0;
+      notgoodAudio.volume = 1.0;
+
+      // 두 오디오 로드
+      await Promise.all([
+        new Promise((resolve, reject) => {
+          goodAudio.addEventListener('canplaythrough', resolve, { once: true });
+          goodAudio.addEventListener('error', reject, { once: true });
+          goodAudio.load();
+        }),
+        new Promise((resolve, reject) => {
+          notgoodAudio.addEventListener('canplaythrough', resolve, { once: true });
+          notgoodAudio.addEventListener('error', reject, { once: true });
+          notgoodAudio.load();
+        })
+      ]);
+
+      audioRef.current = { good: goodAudio, notgood: notgoodAudio };
+      setAudioInitialized(true);
+      console.log('오디오 초기화 성공');
+
+      // 테스트 재생
+      setTimeout(() => {
+        console.log('초기화 후 테스트 사운드 재생');
+        goodAudio.play().catch(e => console.log('테스트 재생 실패:', e));
+      }, 1000);
+    } catch (error) {
+      console.warn('오디오 초기화 실패:', error);
+    }
+  };
+
+  // 음성 재생 함수 (간단한 방법)
+  const playSound = async (type: 'good' | 'notgood') => {
+    console.log(`음성 재생 시도: ${type}`);
+
+    try {
+      // 방법 1: 기존 오디오 사용
+      if (audioRef.current && audioRef.current[type]) {
+        const audio = audioRef.current[type];
+        audio.currentTime = 0;
+        await audio.play();
+        console.log('음성 재생 성공 (기존 오디오):', type);
+        return;
+      }
+
+      // 방법 2: 새로운 Audio 객체 생성
+      const audio = new Audio(`/${type}.mp3`);
+      audio.volume = 1.0;
+      await audio.play();
+      console.log('음성 재생 성공 (새 오디오):', type);
+
+    } catch (error) {
+      console.error('오디오 재생 실패:', type, error);
+
+      if (error instanceof Error && error.name === 'NotAllowedError') {
+        console.log('브라우저에서 자동재생을 차단함. 사용자가 수동으로 오디오 테스트 버튼을 눌러주세요.');
+      }
+    }
+  };
 
   // COCO-SSD 모델 및 OpenCV 로드
   useEffect(() => {
@@ -431,6 +500,11 @@ const YoloCarDetection: React.FC = () => {
   // 웹캠 시작
   const startWebcam = async () => {
     try {
+      // 오디오 초기화 (사용자 상호작용으로 인해 가능)
+      if (!audioInitialized) {
+        await initializeAudio();
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { width: 640, height: 480 }
       });
@@ -460,8 +534,13 @@ const YoloCarDetection: React.FC = () => {
   };
 
   // 주차장 시스템 시작
-  const startParkingSystem = () => {
+  const startParkingSystem = async () => {
     if (!model || !isWebcamMode) return;
+
+    // 오디오 초기화 확인
+    if (!audioInitialized) {
+      await initializeAudio();
+    }
 
     setParkingSystemActive(true);
     setSystemStatus('waiting');
@@ -505,13 +584,32 @@ const YoloCarDetection: React.FC = () => {
         clearInterval(checkInterval);
 
         // 10번 중 3번 이상 감지되면 성공
+        console.log(`차량 감지 결과: ${detectionCount}/10번 감지`);
+
         if (detectionCount >= 3) {
+          console.log('차량 감지 성공! 처리 시작');
           setSystemStatus('processing');
           await captureAndProcessImage();
         } else {
-          setSystemStatus('waiting');
-          setDetectionTimer(2); // 다시 2초 대기
-          setTimeout(startParkingSystem, 1000);
+          // 차량 탐지 실패 - 빨간 화면 + notgood.mp3
+          console.log('차량 감지 실패! 빨간 화면 표시');
+          setSystemStatus('failure');
+          playSound('notgood');
+
+          // 3초 후 다시 대기 상태로
+          setFeedbackTimer(3);
+          const failureCountdown = setInterval(() => {
+            setFeedbackTimer(prev => {
+              if (prev === null || prev <= 1) {
+                clearInterval(failureCountdown);
+                setSystemStatus('waiting');
+                setResult(null);
+                startParkingSystem(); // 다시 시작
+                return null;
+              }
+              return prev - 1;
+            });
+          }, 1000);
         }
       }
     }, 100);
@@ -573,17 +671,75 @@ const YoloCarDetection: React.FC = () => {
           };
 
           setResult(resultData);
-          setSystemStatus('completed');
+
+          // 번호판 인식 성공여부에 따른 피드백
+          console.log('OCR 결과 확인:', plateResult);
+
+          if (plateResult && plateResult.success && plateResult.plate_number) {
+            // 성공: 녹색 화면 + good.mp3
+            console.log('번호판 인식 성공! 녹색 화면 표시');
+            setSystemStatus('success');
+            playSound('good');
+          } else {
+            // 실패: 빨간 화면 + notgood.mp3
+            console.log('번호판 인식 실패! 빨간 화면 표시');
+            setSystemStatus('failure');
+            playSound('notgood');
+          }
 
           // 3초 후 다시 대기 상태로
-          setTimeout(() => {
-            setSystemStatus('waiting');
-            setResult(null);
-            startParkingSystem();
-          }, 3000);
+          setFeedbackTimer(3);
+          const feedbackCountdown = setInterval(() => {
+            setFeedbackTimer(prev => {
+              if (prev === null || prev <= 1) {
+                clearInterval(feedbackCountdown);
+                setSystemStatus('waiting');
+                setResult(null);
+                startParkingSystem();
+                return null;
+              }
+              return prev - 1;
+            });
+          }, 1000);
+        } else {
+          // 번호판 영역을 찾지 못한 경우 - 실패 처리
+          setSystemStatus('failure');
+          playSound('notgood');
+
+          setFeedbackTimer(3);
+          const failureCountdown = setInterval(() => {
+            setFeedbackTimer(prev => {
+              if (prev === null || prev <= 1) {
+                clearInterval(failureCountdown);
+                setSystemStatus('waiting');
+                setResult(null);
+                startParkingSystem();
+                return null;
+              }
+              return prev - 1;
+            });
+          }, 1000);
         }
       };
       tempImg.src = canvas.toDataURL();
+    } else {
+      // 차량이 감지되지 않은 경우 - 실패 처리
+      setSystemStatus('failure');
+      playSound('notgood');
+
+      setFeedbackTimer(3);
+      const failureCountdown = setInterval(() => {
+        setFeedbackTimer(prev => {
+          if (prev === null || prev <= 1) {
+            clearInterval(failureCountdown);
+            setSystemStatus('waiting');
+            setResult(null);
+            startParkingSystem();
+            return null;
+          }
+          return prev - 1;
+        });
+      }, 1000);
     }
   };
 
@@ -701,6 +857,29 @@ const YoloCarDetection: React.FC = () => {
         ) : (
           // 주차장 시스템 섹션
           <div className="parking-system-section">
+            {/* 오디오 테스트 버튼들 */}
+            {audioInitialized && (
+              <div style={{ marginBottom: '20px', textAlign: 'center', padding: '15px', backgroundColor: '#f8f9fa', borderRadius: '8px' }}>
+                <h4 style={{ margin: '0 0 10px 0', color: '#495057' }}>🔊 오디오 테스트</h4>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                  <button
+                    onClick={() => playSound('good')}
+                    className="start-btn"
+                    style={{ fontSize: '0.9rem', padding: '10px 20px' }}
+                  >
+                    🔊 성공음 테스트
+                  </button>
+                  <button
+                    onClick={() => playSound('notgood')}
+                    className="stop-btn"
+                    style={{ fontSize: '0.9rem', padding: '10px 20px' }}
+                  >
+                    🔊 실패음 테스트
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="parking-status">
               <h3>🚗 주차장 시스템 진행 단계</h3>
               <div className="status-steps">
@@ -708,7 +887,7 @@ const YoloCarDetection: React.FC = () => {
                   <span className="step-number">1</span>
                   <span className="step-text">차량 대기</span>
                 </div>
-                <div className={`status-step ${systemStatus === 'checking' ? 'active' : (systemStatus === 'processing' || systemStatus === 'completed') ? 'completed' : ''}`}>
+                <div className={`status-step ${systemStatus === 'checking' ? 'active' : (systemStatus === 'processing' || systemStatus === 'completed' || systemStatus === 'success' || systemStatus === 'failure') ? 'completed' : ''}`}>
                   <span className="step-number">2</span>
                   <span className="step-text">
                     차량 감지
@@ -716,11 +895,11 @@ const YoloCarDetection: React.FC = () => {
                     {systemStatus === 'checking' && ' - 감지 중...'}
                   </span>
                 </div>
-                <div className={`status-step ${systemStatus === 'processing' ? 'active' : systemStatus === 'completed' ? 'completed' : ''}`}>
+                <div className={`status-step ${systemStatus === 'processing' ? 'active' : (systemStatus === 'completed' || systemStatus === 'success' || systemStatus === 'failure') ? 'completed' : ''}`}>
                   <span className="step-number">3</span>
                   <span className="step-text">YOLO 처리 및 번호판 OCR</span>
                 </div>
-                <div className={`status-step ${systemStatus === 'completed' ? 'completed' : ''}`}>
+                <div className={`status-step ${(systemStatus === 'completed' || systemStatus === 'success' || systemStatus === 'failure') ? 'completed' : ''}`}>
                   <span className="step-icon">✓</span>
                   <span className="step-text">처리 완료</span>
                 </div>
@@ -728,13 +907,58 @@ const YoloCarDetection: React.FC = () => {
             </div>
 
             <div className="webcam-controls">
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                style={{ width: '100%', maxWidth: '640px', height: 'auto' }}
-              />
+              <div className="video-container">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  style={{ width: '100%', maxWidth: '640px', height: 'auto' }}
+                />
+
+                {/* 피드백 화면 오버레이 */}
+                {(systemStatus === 'success' || systemStatus === 'failure') && (
+                  <div className={`feedback-overlay ${systemStatus}`} style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 100,
+                    backgroundColor: systemStatus === 'success' ? 'rgba(40, 167, 69, 0.9)' : 'rgba(220, 53, 69, 0.9)',
+                    animation: 'fadeIn 0.5s ease-in-out'
+                  }}>
+                    <div className="feedback-content" style={{
+                      textAlign: 'center',
+                      color: 'white',
+                      padding: '30px',
+                      borderRadius: '15px',
+                      backgroundColor: 'rgba(0, 0, 0, 0.2)',
+                      backdropFilter: 'blur(5px)'
+                    }}>
+                      {systemStatus === 'success' ? (
+                        <>
+                          <div className="feedback-icon" style={{ fontSize: '4rem', marginBottom: '15px' }}>✅</div>
+                          <div className="feedback-title" style={{ fontSize: '2rem', fontWeight: '700', marginBottom: '10px' }}>번호판 인식 성공!</div>
+                          <div className="feedback-subtitle" style={{ fontSize: '1.1rem', marginBottom: '15px' }}>차량 정보가 성공적으로 처리되었습니다.</div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="feedback-icon" style={{ fontSize: '4rem', marginBottom: '15px' }}>❌</div>
+                          <div className="feedback-title" style={{ fontSize: '2rem', fontWeight: '700', marginBottom: '10px' }}>번호판 인식 실패</div>
+                          <div className="feedback-subtitle" style={{ fontSize: '1.1rem', marginBottom: '15px' }}>다시 시도해주세요.</div>
+                        </>
+                      )}
+                      {feedbackTimer !== null && (
+                        <div className="feedback-timer" style={{ fontSize: '1rem', opacity: 0.8 }}>{feedbackTimer}초 후 자동 재시도</div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
 
               <div className="control-buttons">
                 {!streamRef.current ? (
@@ -755,6 +979,7 @@ const YoloCarDetection: React.FC = () => {
                         ⏹ 주차장 시스템 정지
                       </button>
                     )}
+
                   </>
                 )}
               </div>
