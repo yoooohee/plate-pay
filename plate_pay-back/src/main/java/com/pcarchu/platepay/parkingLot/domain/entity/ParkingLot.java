@@ -42,18 +42,18 @@ public class ParkingLot extends BaseTimeEntity {
     private String roadAddress;
 
     @OneToOne
-    @JoinColumn(name="parking_lot_fee", nullable = false)
-    private ParkingLotFee parkingLotFeeId;
+    @JoinColumn(name="parkingLotFeeId", nullable = false)
+    private ParkingLotFee parkingLotFee;
 
     @Builder
     public ParkingLot(Long parkingLotUid, String parkingLotName, String latitude, String longitude, String address,
-        String roadAddress, ParkingLotFee parkingLotFeeId) {
+        String roadAddress, ParkingLotFee parkingLotFee) {
         this.parkingLotUid = parkingLotUid;
         this.parkingLotName = parkingLotName;
         this.latitude = latitude;
         this.longitude = longitude;
         this.address = address;
         this.roadAddress = roadAddress;
-        this.parkingLotFeeId = parkingLotFeeId;
+        this.parkingLotFee = parkingLotFee;
     }
 }

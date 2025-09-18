@@ -22,6 +22,7 @@ public class KioskController {
     @GetMapping("/{parkingLotId}/{plateNum}")
     public ResponseEntity<?> getCarsByParkingLot(@PathVariable Long parkingLotId, @PathVariable String plateNum) {
         try {
+            log.debug("getCarsByParkingLot occurred!");
             String response = kioskService.getParkingData(parkingLotId, plateNum);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
