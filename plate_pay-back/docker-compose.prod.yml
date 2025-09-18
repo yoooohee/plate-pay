@@ -13,7 +13,9 @@ services:
     networks:
       - backend
     depends_on:
-      - plate-elasticsearch
+      plate-elasticsearch:
+        condition: service_healthy
+    restart: always
 
   plate-elasticsearch:
     image: jinno321/elasticsearch-nori:1.0
@@ -29,6 +31,12 @@ services:
       - es-data:/usr/share/elasticsearch/data
     networks:
       - backend
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200 > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
 
   plate-kibana:
     image: docker.elastic.co/kibana/kibana:8.14.1
@@ -38,7 +46,8 @@ services:
     environment:
       - ELASTICSEARCH_HOSTS=http://plate-elasticsearch:9200
     depends_on:
-      - plate-elasticsearch
+      plate-elasticsearch:
+        condition: service_healthy
     networks:
       - backend
 
