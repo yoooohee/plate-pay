@@ -44,7 +44,7 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
 
     @Override
     @Transactional
-    public void addOrderHistory(OrderHistoryRequestDto.addOrderHistoryRequestDto requestDto) {
+    public void addOrderHistory(OrderHistoryRequestDto.AddOrderHistoryRequestDto requestDto) {
 
         // 차량 조회
         Car car = carRepository.findByPlateNum(requestDto.getPlateNum())

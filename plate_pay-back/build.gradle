@@ -94,6 +94,9 @@ dependencies {
 	// jsoup
 	implementation 'org.jsoup:jsoup:1.21.1'
 
+	// Firebase
+	implementation 'com.google.firebase:firebase-admin:9.4.3'
+
 }
 
 tasks.named('test') {
