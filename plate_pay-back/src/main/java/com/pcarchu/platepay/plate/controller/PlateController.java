@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -22,14 +23,21 @@ public class PlateController {
     private final ResponseDto responseDto;
 
     @Operation(summary = "자동차 번호판 검사", description = "자동차 번호판 검사를 수행합니다.")
-    @PostMapping("/scan")
-    //public ResponseEntity<?> scanPlate(@RequestBody PlateRequestDto.ScanPlate scanPlate) {
-    public ResponseEntity<?> scanPlate(@RequestBody PlateRequestDto.ScanPlate scanPlate, @RequestParam("image") MultipartFile image) {
+    @PostMapping(
+            value = "/scan",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<?> scanPlate(
+            @RequestParam("eventType") GateEventType eventType,
+            @RequestParam("parkingLotId") Long parkingLotId,
+            @RequestPart("image") MultipartFile image) {
         try {
-            if (scanPlate.getEventType() == GateEventType.ENTRY) { // 입차
-                plateService.enter(scanPlate.getParkingLotId(), image);
-            } else if (scanPlate.getEventType() == GateEventType.EXIT) { // 출차
-                plateService.leave(scanPlate.getParkingLotId(), image);
+            log.info("main enter() thread={}", Thread.currentThread().getName());
+
+            if (eventType == GateEventType.ENTRY) { // 입차
+                plateService.enter(parkingLotId, image);
+            } else if (eventType == GateEventType.EXIT) { // 출차
+                plateService.leave(parkingLotId, image);
             }
 
             return responseDto.success();

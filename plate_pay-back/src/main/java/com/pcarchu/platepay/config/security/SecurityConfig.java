@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -55,7 +56,8 @@ public class SecurityConfig {
                         authorizeRequests
                                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/test/**", "/api/v1/tokens/reissue", "/api/v1/parking/**", "/api/v1/plates/**", "/api/v1/members/password-validation", "/api/v1/order-histories/").permitAll()
-                                .requestMatchers("/members/**")
+                                .requestMatchers(HttpMethod.POST, "/api/v1/order-histories").permitAll()
+                                .requestMatchers("/api/v1/members/**")
                                 .hasAnyRole("USER", "ADMIN")
                                 .anyRequest().authenticated()
                 )

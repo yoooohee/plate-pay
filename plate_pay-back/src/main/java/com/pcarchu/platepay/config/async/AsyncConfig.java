@@ -12,7 +12,7 @@ import java.util.concurrent.Executor;
 
 @Slf4j
 @Configuration
-@EnableAsync
+@EnableAsync(proxyTargetClass = true)
 public class AsyncConfig implements AsyncConfigurer {
 
     @Bean(name = "ioExecutor")
