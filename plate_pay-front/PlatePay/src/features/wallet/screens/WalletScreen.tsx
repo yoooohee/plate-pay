@@ -33,32 +33,7 @@ export default function WalletScreen() {
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [ymVisible, setYmVisible] = useState(false);
 
-  const initialAccounts: Account[] = useMemo(() => ([
-    {
-      title: 'Vacation',
-      owner: '윤경호',
-      last4: '1121',
-      gradient: ['#010813','#050F1D','#10213D','#132A4E','#1F4785'],
-      stats: [
-        { label: 'Expenses', value: 46, color: '#4F46E5' },
-        { label: 'Income',   value: 32, color: '#0F172A' },
-        { label: 'Savings',  value: 22, color: '#2E7D6B' },
-      ],
-    },
-    {
-      title: 'Clothes',
-      owner: '윤경호',
-      last4: '3421',
-      gradient: ['#2E7D6B','#1F5F52'],
-      stats: [
-        { label: 'Expenses', value: 55, color: '#4F46E5' },
-        { label: 'Income',   value: 25, color: '#0F172A' },
-        { label: 'Savings',  value: 20, color: '#2E7D6B' },
-      ],
-    },
-  ]), []);
-
-  const [accounts, setAccounts] = useState<Account[]>(initialAccounts);
+  const [accounts, setAccounts] = useState<Account[]>([]);
 
   const current = accounts[currentIndex] ?? accounts[0];
   const isPrimary = currentIndex === primaryIndex;
@@ -90,6 +65,27 @@ export default function WalletScreen() {
       try {
         const list = await getAccounts();
         console.log('👉 서버에서 받아온 계좌 목록:', list);
+
+        const gradients = [
+          ['#010813', '#050F1D', '#10213D', '#132A4E', '#1F4785'],
+          ['#2E7D6B', '#1F5F52'],
+          ['#4F46E5', '#3C34B1'],
+          ['#0F172A', '#0A0F1C'],
+        ];
+
+        const mappedAccounts = list.map((acc, index) => ({
+          title: acc.accountName,
+          owner: '윤경호', // API 응답에 소유자 정보가 없어서 임시로 하드코딩
+          last4: acc.accountNo.slice(-4),
+          gradient: gradients[index % gradients.length],
+          stats: [
+            { label: 'Expenses', value: 46, color: '#4F46E5' },
+            { label: 'Income', value: 32, color: '#0F172A' },
+            { label: 'Savings', value: 22, color: '#2E7D6B' },
+          ],
+        }));
+
+        setAccounts(mappedAccounts);
       } catch (err) {
         console.error('❌ 계좌 불러오기 실패:', err);
       }
