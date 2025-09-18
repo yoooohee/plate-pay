@@ -247,7 +247,7 @@ app:
   front.url: http://13.125.255.131:80
 
 swagger:
-  server-url: ${SWAGGER_SERVER_URL}
+  server-url: j13c108.p.ssafy.io:8080
 
 
 ---
