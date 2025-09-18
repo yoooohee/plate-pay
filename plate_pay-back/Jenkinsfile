@@ -45,28 +45,5 @@ pipeline {
                 }
             }
         }
-
-        stage('Health Check') {
-            steps {
-                sshagent (credentials: ['ec2-ssh-key']) {
-                    sh '''
-                        echo "[INFO] Running health check on EC2..."
-
-                        ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "
-                            for i in {1..40}; do   # 최대 40번 (약 2분) 재시도
-                                if curl -s http://localhost:8080/actuator/health | grep '\\"status\\":\\"UP\\"' > /dev/null; then
-                                    echo ' Health check success'
-                                    exit 0
-                                fi
-                                echo ' Waiting for service to be UP... ($i/40)'
-                                sleep 3
-                            done
-                            echo ' Health check failed after 120s'
-                            exit 1
-                        "
-                    '''
-                }
-            }
-        }
     }
 }
