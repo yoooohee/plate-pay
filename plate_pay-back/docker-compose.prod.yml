@@ -8,6 +8,8 @@ services:
       - .env.prod
     environment:
       SPRING_PROFILES_ACTIVE: prod
+    volumes:
+      - ./app.jar:/app/app.jar
     networks:
       - backend
     depends_on:
