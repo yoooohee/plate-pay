@@ -2,6 +2,10 @@ spring:
   application:
     name: plate_pay_kiosk-back
 
+platepay:
+  api:
+    url: http://j13c108.p.ssafy.io:8080
+
 ---
 
 spring:
