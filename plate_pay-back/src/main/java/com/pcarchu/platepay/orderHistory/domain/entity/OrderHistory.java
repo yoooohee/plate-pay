@@ -36,6 +36,10 @@ public class OrderHistory extends BaseTimeEntity {
     @Column(name = "is_paid", nullable = false)
     private Boolean isPaid;
 
+    public void changeIsPaid(boolean isPaid) {
+        this.isPaid = isPaid;
+    }
+
     @Builder
     public OrderHistory(Store store, InOutHistory inOutHistory, Integer cost, Boolean isPaid) {
         this.store = store;

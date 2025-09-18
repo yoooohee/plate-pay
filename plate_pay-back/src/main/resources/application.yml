@@ -60,7 +60,7 @@ spring:
             client-id: ${KAKAO_CLIENT_ID}
             client-secret: ${KAKAO_CLIENT_SECRET}
             client-authentication-method: client_secret_post
-            redirect-uri: http://localhost:8080/login/oauth2/code/kakao
+            redirect-uri: ${OAUTH_REDIRECT_HOST}:8080/login/oauth2/code/kakao
             authorization-grant-type: authorization_code
             client-name: kakao
             scope:
@@ -73,7 +73,7 @@ spring:
             client-secret: ${SSAFY_CLIENT_SECRET}
             authorization-grant-type: authorization_code
             client-authentication-method: client_secret_post
-            redirect-uri: "http://localhost:8080/login/oauth2/code/ssafy"
+            redirect-uri: ${OAUTH_REDIRECT_HOST}:8080/login/oauth2/code/ssafy
             scope: [ ]
 
   # cache

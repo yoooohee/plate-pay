@@ -6,6 +6,9 @@ import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.car.service.CarService;
 import com.pcarchu.platepay.inOutHistory.domain.entity.InOutHistory;
 import com.pcarchu.platepay.inOutHistory.domain.repository.InOutHistoryRepository;
+import com.pcarchu.platepay.member.domain.entity.Member;
+import com.pcarchu.platepay.orderHistory.dto.OrderHistoryRequestDto;
+import com.pcarchu.platepay.orderHistory.service.OrderHistoryService;
 import com.pcarchu.platepay.parkingLot.domain.entity.ParkingLot;
 import com.pcarchu.platepay.parkingLot.service.ParkingLotServiceImpl;
 import com.pcarchu.platepay.util.SsafyUtil;
@@ -33,6 +36,7 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
 
     private final SsafyUtil ssafyUtil;
     private final SseUtil sseUtil;
+    private final OrderHistoryService orderHistoryService;
 
     @Override
     @Async("ioExecutor")
@@ -81,6 +85,8 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
     @Async("ioExecutor")
     @Transactional
     public CompletableFuture<Void> finalizeExit(Long parkingLotId, Map<String, Object> res) {
+        log.info("finalizeExit() thread={}", Thread.currentThread().getName());
+
         // 로직 처리
         ParkingLot parkingLot = parkingLotService.getParkingLotById(parkingLotId).orElseThrow(
                 () -> new RuntimeException("해당 주차장이 존재하지 없습니다.")
@@ -89,8 +95,6 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         if (res == null || (res != null && !res.containsKey("plate_number"))) {
             throw new RuntimeException("자동차 번호판 사진 인식에 실패했습니다.");
         }
-
-        res.put("plate_number", "13도0689");
 
         String plateNo = (String) res.get("plate_number");
         Car car = carService.getCarByPlateNum(plateNo).orElseThrow(
@@ -108,7 +112,12 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
             String storeName = orderHistory.getStore().getStoreName();
             JsonObject rec = ssafyUtil.updateDemandDepositAccountWithdrawal(car.getMember().getUserKey(), inOutHistory.getAccount().getAccountNo(), orderHistory.getCost(), storeName);
 
-            // todo 결제 실패시 보상 로직 구현
+            if (rec == null) { // 결제 실패
+                // todo 결제 실패시 보상 로직 구현
+
+            } else {
+                orderHistory.changeIsPaid(true);
+            }
         });
 
         // 주차장 비용 정산
@@ -125,6 +134,20 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         JsonObject rec = ssafyUtil.updateDemandDepositAccountWithdrawal(car.getMember().getUserKey(), inOutHistory.getAccount().getAccountNo(), totalCost, parkingLot.getParkingLotName());
 
         // todo 주차비 결제 실패시 보상 로직 구현
+        if (rec == null) { // 결제 실패
+
+        } else {
+            Member member = car.getMember();
+
+            if (member != null) {
+                // 주차비 정보 업데이트
+                orderHistoryService.addOrderHistory(member, OrderHistoryRequestDto.AddOrderHistoryRequestDto.builder()
+                                .storeId(null)
+                                .plateNum(plateNo)
+                                .cost(totalCost)
+                                .build());
+            }
+        }
 
         // 출차 표시
         inOutHistory.changeOutTime(outTime);
