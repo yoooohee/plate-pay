@@ -15,7 +15,7 @@ pipeline {
             steps {
                 dir('plate_pay-back') {
                     sh 'chmod +x ./gradlew'
-                    sh './gradlew clean build --refresh-dependencies -x test'
+                    sh './gradlew clean --no-build-cache bootJar -x test'
                 }
             }
         }
@@ -27,10 +27,12 @@ pipeline {
                         sh '''
                             echo "[INFO] Deploying artifact and config to EC2..."
 
-                            # jar 파일 전송
-                            scp -o StrictHostKeyChecking=no plate_pay-back/build/libs/platepay-0.0.1-SNAPSHOT.jar \
-                                ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/app.jar
+                            # EC2에 디렉토리 보장
+                            ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "mkdir -p /home/ubuntu/S13P21C108/plate_pay-back"
 
+                            # jar 파일 전송 (항상 app.jar로)
+                            scp -o StrictHostKeyChecking=no plate_pay-back/build/libs/*SNAPSHOT.jar \
+                                ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/app.jar
 
                             # Dockerfile, docker-compose.prod.yml 전송
                             scp -o StrictHostKeyChecking=no plate_pay-back/Dockerfile \
@@ -42,12 +44,10 @@ pipeline {
                             scp -o StrictHostKeyChecking=no $ENV_FILE \
                                 ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/.env.prod
 
-                            # EC2에서 plate-app만 교체 (ES 데이터는 그대로 둠)
+                            # EC2에서 컨테이너 재배포
                             ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "
                                 cd /home/ubuntu/S13P21C108/plate_pay-back &&
-                                docker compose -f docker-compose.prod.yml stop plate-app &&
-                                docker compose -f docker-compose.prod.yml rm -f plate-app &&
-                                docker compose -f docker-compose.prod.yml up -d --build --force-recreate plate-app
+                                docker compose -f docker-compose.prod.yml up -d --build --force-recreate
                             "
                         '''
                     }
