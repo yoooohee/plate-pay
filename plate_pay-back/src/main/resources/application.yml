@@ -152,7 +152,7 @@ spring:
     database: postgresql
 
 app:
-  front.url: http://localhost:8081
+  front.url: http://localhost:8081,http://localhost:5173
 
 ---
 spring:
@@ -331,4 +331,4 @@ swagger:
 server.port: 8080
 
 app:
-  front.url: http://localhost:8081
+  front.url: http://localhost:8081,http://localhost:5173
