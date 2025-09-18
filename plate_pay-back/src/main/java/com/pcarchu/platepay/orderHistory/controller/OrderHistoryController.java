@@ -37,12 +37,14 @@ public class OrderHistoryController {
         }
     }
 
+    @Operation(summary = "최근 결제 내역 조회", description = "최근 일주일 결제 내역을 조회합니다.")
     @GetMapping("/last-week")
     public ResponseEntity<?> getRecentPaymentHistories(@AuthenticationPrincipal Member loginMember) {
         List<OrderHistoryResponseDto.PaymentHistoryInfo> histories = orderHistoryService.getRecentPaymentHistories(loginMember);
         return ResponseEntity.ok(histories);
     }
 
+    @Operation(summary = "월별 내역 조회", description = "월 별 결제 내역을 조회합니다.")
     @GetMapping
     public ResponseEntity<?> getMonthlyPaymentHistories(@AuthenticationPrincipal Member loginMember,
                                                         @RequestParam int year,
@@ -51,6 +53,7 @@ public class OrderHistoryController {
         return ResponseEntity.ok(result);
     }
 
+    @Operation(summary = "결제 예정 내역 조회", description = "결제 예정 내역을 조회합니다.")
     @GetMapping("/pending")
     public ResponseEntity<?> getPendingOrderHistories(@AuthenticationPrincipal Member loginMember) {
         var result = orderHistoryService.getActiveUnpaidHistory(loginMember);

@@ -25,6 +25,8 @@ public class PlatePayUtil {
 
     public String getParkingInfo(Long parkingLotId, String plateNum) {
         try {
+            log.info("[getParkingInfo] 호출 시작 - parkingLotId: {}, plateNum: {}", parkingLotId, plateNum);
+
             UriComponents uri = UriComponentsBuilder
                     .fromHttpUrl(platePayUrl + "/api/v1/parking/{parkingLotId}/{plateNum}")
                     .buildAndExpand(parkingLotId, plateNum)
@@ -32,7 +34,10 @@ public class PlatePayUtil {
 
             ResponseEntity<String> response = restTemplate.getForEntity(uri.toUri(), String.class);
 
+            log.info("[getParkingInfo] 응답 상태코드 = {}", response.getStatusCode());
+
             if (response.getStatusCode().is2xxSuccessful()) {
+                log.info("[getParkingInfo] 성공 - 응답 바디 길이 = {}", response.getBody() != null ? response.getBody().length() : 0);
                 return response.getBody();
             } else {
                 log.error("getParkingInfo failed: status {}", response.getStatusCode());
