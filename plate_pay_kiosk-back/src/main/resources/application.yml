@@ -2,9 +2,6 @@ spring:
   application:
     name: plate_pay_kiosk-back
 
-server:
-  port: 8081
-
 ---
 
 spring:
@@ -14,7 +11,7 @@ spring:
 
 platepay:
   api:
-    url: http://j13a101.p.ssafy.io:8080
+    url: http://j13c108.p.ssafy.io:8080
 
 ---
 
