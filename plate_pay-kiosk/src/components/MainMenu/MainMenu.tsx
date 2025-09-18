@@ -16,13 +16,6 @@ export default function MainMenu() {
   const navigate = useNavigate();
   const { state, addToCart, removeFromCart, clearCart } = useApp();
 
-  const getTotalAmount = () => {
-    return state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
-  };
-
-  const getTotalQuantity = () => {
-    return state.cart.reduce((total, item) => total + item.quantity, 0);
-  };
 
   const getItemQuantity = (productId: string) => {
     const item = state.cart.find(item => item.product.id === productId);

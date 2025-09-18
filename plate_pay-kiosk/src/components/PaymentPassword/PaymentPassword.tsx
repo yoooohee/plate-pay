@@ -6,7 +6,7 @@ import NumberKeypad from '../common/NumberKeypad';
 
 export default function PaymentPassword() {
   const navigate = useNavigate();
-  const { state, showPaymentError } = useApp();
+  const { state } = useApp();
   const [password, setPassword] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
 

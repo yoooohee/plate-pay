@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import ProgressBar from '../common/ProgressBar';
@@ -20,19 +20,22 @@ export default function FaceRecognition() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const modelsLoadedRef = useRef(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
-  const [modelsLoaded, setModelsLoaded] = useState(false);
   const [currentDetection, setCurrentDetection] = useState<FaceDetection | null>(null);
   const [faceState, setFaceState] = useState<FaceDetectionState>({
     status: 'initializing',
     message: '카메라를 준비하고 있습니다...'
   });
 
-  const getTotalAmount = () => {
+  const getTotalAmount = useCallback(() => {
     return state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
-  };
+  }, [state.cart]);
 
-  const loadModels = async () => {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const loadModels = useCallback(async () => {
+    if (modelsLoadedRef.current) return;
+
     try {
       setFaceState({
         status: 'loading-models',
@@ -50,20 +53,44 @@ export default function FaceRecognition() {
       ]);
 
       console.log('모델 로딩 완료!');
-      setModelsLoaded(true);
+      modelsLoadedRef.current = true;
       console.log('modelsLoaded 상태 업데이트됨');
+
+      // 카메라가 이미 준비되었다면 감지 시작
+      if (videoRef.current && videoRef.current.readyState >= 2) {
+        setFaceState({
+          status: 'detecting',
+          message: '얼굴을 타원 안에 맞춰주세요'
+        });
+        setTimeout(() => {
+          console.log('모델 로드 완료, 얼굴 감지 시작');
+          startFaceDetection();
+        }, 100);
+      }
     } catch (error) {
       console.error('모델 로딩 실패:', error);
       // 모델 로딩 실패 시 간단한 감지 로직으로 대체
       console.log('간단한 감지 로직으로 대체');
-      setModelsLoaded(true);
-    }
-  };
+      modelsLoadedRef.current = true;
 
-  const detectFaces = async () => {
-    console.log('detectFaces 호출됨, modelsLoaded:', modelsLoaded);
-    if (!videoRef.current || !canvasRef.current || !modelsLoaded) {
-      console.log('감지 불가:', { video: !!videoRef.current, canvas: !!canvasRef.current, modelsLoaded });
+      // 카메라가 이미 준비되었다면 감지 시작
+      if (videoRef.current && videoRef.current.readyState >= 2) {
+        setFaceState({
+          status: 'detecting',
+          message: '얼굴을 타원 안에 맞춰주세요'
+        });
+        setTimeout(() => {
+          console.log('모델 로드 완료, 얼굴 감지 시작');
+          startFaceDetection();
+        }, 100);
+      }
+    }
+  }, []);
+
+  const detectFaces = useCallback(async () => {
+    console.log('detectFaces 호출됨, modelsLoaded:', modelsLoadedRef.current);
+    if (!videoRef.current || !canvasRef.current || !modelsLoadedRef.current) {
+      console.log('감지 불가:', { video: !!videoRef.current, canvas: !!canvasRef.current, modelsLoaded: modelsLoadedRef.current });
       return;
     }
 
@@ -142,7 +169,7 @@ export default function FaceRecognition() {
         });
       }
     }
-  };
+  }, [faceState.status]);
 
   const captureImage = async (): Promise<string | null> => {
     if (!videoRef.current) return null;
@@ -161,7 +188,7 @@ export default function FaceRecognition() {
     return canvas.toDataURL('image/jpeg', 0.8);
   };
 
-  const sendFaceToAPI = async (imageData: string) => {
+  const sendFaceToAPI = useCallback(async (imageData: string) => {
     try {
       console.log('얼굴 인증 API 호출 시작');
       console.log('차량번호:', state.carNumber);
@@ -207,9 +234,10 @@ export default function FaceRecognition() {
       console.error('API 호출 오류:', error);
       return { success: false, message: '서버와의 통신에 실패했습니다' };
     }
-  };
+  }, [state.carNumber, getTotalAmount]);
 
-  const initializeCamera = async () => {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const initializeCamera = useCallback(async () => {
     try {
       setFaceState({
         status: 'initializing',
@@ -228,16 +256,20 @@ export default function FaceRecognition() {
 
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream;
-        videoRef.current.onloadedmetadata = async () => {
+        videoRef.current.onloadedmetadata = () => {
           videoRef.current?.play();
 
-          // 모델 로드
-          await loadModels();
-
-          setFaceState({
-            status: 'detecting',
-            message: '얼굴을 타원 안에 맞춰주세요'
-          });
+          // 모델이 이미 준비되었다면 감지 시작
+          if (modelsLoadedRef.current) {
+            setFaceState({
+              status: 'detecting',
+              message: '얼굴을 타원 안에 맞춰주세요'
+            });
+            setTimeout(() => {
+              console.log('카메라 준비 완료, 얼굴 감지 시작');
+              startFaceDetection();
+            }, 100);
+          }
         };
       }
     } catch (error) {
@@ -247,10 +279,10 @@ export default function FaceRecognition() {
         message: '카메라에 접근할 수 없습니다'
       });
     }
-  };
+  }, []);
 
-  const startFaceDetection = () => {
-    console.log('startFaceDetection 호출됨, modelsLoaded:', modelsLoaded);
+  const startFaceDetection = useCallback(() => {
+    console.log('startFaceDetection 호출됨, modelsLoaded:', modelsLoadedRef.current);
     if (detectionIntervalRef.current) {
       clearInterval(detectionIntervalRef.current);
     }
@@ -258,7 +290,7 @@ export default function FaceRecognition() {
     detectionIntervalRef.current = setInterval(() => {
       detectFaces();
     }, 500); // 0.5초마다 얼굴 감지
-  };
+  }, [detectFaces]);
 
   const stopFaceDetection = () => {
     if (detectionIntervalRef.current) {
@@ -267,7 +299,7 @@ export default function FaceRecognition() {
     }
   };
 
-  const processFaceAuthentication = async () => {
+  const processFaceAuthentication = useCallback(async () => {
     if (!currentDetection) return;
 
     setFaceState({
@@ -317,10 +349,12 @@ export default function FaceRecognition() {
         startFaceDetection();
       }, 3000);
     }
-  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigate, stream, currentDetection, sendFaceToAPI]);
 
   useEffect(() => {
     initializeCamera();
+    loadModels();
 
     return () => {
       stopFaceDetection();
@@ -328,15 +362,9 @@ export default function FaceRecognition() {
         stream.getTracks().forEach(track => track.stop());
       }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 모델이 로드되면 얼굴 감지 시작
-  useEffect(() => {
-    if (modelsLoaded && faceState.status === 'detecting') {
-      console.log('모델 로드 완료, 얼굴 감지 시작');
-      startFaceDetection();
-    }
-  }, [modelsLoaded, faceState.status]);
 
   // 얼굴이 감지되면 2초 후 인증 시작
   useEffect(() => {
@@ -351,7 +379,7 @@ export default function FaceRecognition() {
     return () => {
       if (authTimer) clearTimeout(authTimer);
     };
-  }, [faceState.status, currentDetection]);
+  }, [faceState.status, currentDetection, processFaceAuthentication]);
 
   const handleCancel = () => {
     stopFaceDetection();
