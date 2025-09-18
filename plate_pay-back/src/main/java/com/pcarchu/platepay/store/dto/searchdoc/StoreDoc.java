@@ -6,7 +6,7 @@ import org.springframework.data.elasticsearch.annotations.*;
 import org.springframework.data.elasticsearch.core.geo.GeoPoint;
 
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
-@Document(indexName = "store_v2")
+@Document(indexName = "store")
 public class StoreDoc {
 
 	@Id
