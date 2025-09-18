@@ -1,3 +1,5 @@
+version: "3.8"
+
 services:
   plate-app:
     build: .
@@ -8,12 +10,9 @@ services:
       - .env.prod
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      # 외부 설정 파일(/config)을 JAR 내부보다 우선 적용
-      SPRING_CONFIG_ADDITIONAL_LOCATION: "file:/config/"
       JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true
     volumes:
-      - ./app.jar:/app/app.jar
-      - ./config:/config
+      - ./app.jar:/app/app.jar        # 빌드된 JAR만 마운트
     depends_on:
       plate-elasticsearch:
         condition: service_healthy
