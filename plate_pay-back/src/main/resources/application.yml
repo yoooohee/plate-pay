@@ -241,6 +241,8 @@ logging:
     root: INFO
     org.hibernate.SQL: WARN
     org.hibernate.type.descriptor.sql: WARN
+    org.elasticsearch.client: DEBUG
+    org.springframework.data.elasticsearch.client.WIRE: TRACE
 
 management:
   endpoints:
