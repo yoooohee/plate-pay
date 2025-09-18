@@ -61,8 +61,10 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
         if (StringUtils.isEmpty(member.getName()) || StringUtils.isEmpty(member.getNickname())) {
             // 처음 회원가입 했을 경우
+            tokenInfo.setStatusCode(201);
             response.setStatus(HttpServletResponse.SC_CREATED);
         } else {
+            tokenInfo.setStatusCode(200);
             response.setStatus(HttpServletResponse.SC_OK);
         }
 
