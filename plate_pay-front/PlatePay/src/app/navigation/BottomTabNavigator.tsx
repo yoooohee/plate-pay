@@ -22,6 +22,11 @@ export default function BottomTabNavigator() {
       {/* '차량' 탭의 컴포넌트를 VehicleNavigator로 변경합니다. */}
       <Tab.Screen name="차량" component={VehicleNavigator} />
       <Tab.Screen name="지갑" component={WalletScreen} />
+      <Tab.Screen
+        name="Partnership"
+        component={PartnershipScreen}
+        options={{ tabBarLabel: '제휴' }}
+      />
     </Tab.Navigator>
   );
 }

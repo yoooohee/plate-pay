@@ -13,6 +13,8 @@ import KakaoLoginScreen from '../../features/auth/screens/KakaoLoginScreen';
 import SsafyLoginScreen from '../../features/auth/screens/SsafyLoginScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 import { MemberInfo } from '../../shared/state/authStore';
+import AddAccountScreen from '../../features/wallet/screens/AddAccountScreen';
+import VerifyAccountScreen from '../../features/wallet/screens/VerifyAccountScreen';
 
 // 네비게이터가 관리할 화면들의 목록과 필요한 파라미터 타입을 정의합니다.
 export type RootStackParamList = {
@@ -49,6 +51,12 @@ export default function RootNavigator() {
         <Stack.Screen name="KakaoLogin" component={KakaoLoginScreen} />
         <Stack.Screen name="SsafyLogin" component={SsafyLoginScreen} />
         <Stack.Screen name="MainApp" component={BottomTabNavigator} />
+        <Stack.Screen name="AddAccount" component={AddAccountScreen} />
+        <Stack.Screen
+          name="VerifyAccount"
+          component={VerifyAccountScreen}
+          options={{ headerShown: false }}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );
