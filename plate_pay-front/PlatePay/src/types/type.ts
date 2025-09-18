@@ -18,6 +18,13 @@ export interface PendingOrderHistory {
   totalCost: number;
 }
 
+export interface Car {
+  carUid: number;
+  nickName: string;
+  plateNum: string;
+  carModel: string;
+}
+
 export interface Account {
   accountId: number;
   bankName: string;
@@ -39,4 +46,12 @@ export interface VehicleRegistrationResponse {
   threadIndex?: number;
   jti?: string;
   twoWayTimestamp?: number;
+}
+
+export interface ApiResponse<T> {
+  state: number;
+  result: string;
+  message: string | null;
+  data: T;
+  error: any[];
 }

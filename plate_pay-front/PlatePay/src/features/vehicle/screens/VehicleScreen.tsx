@@ -1,47 +1,73 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  Image,
   TouchableOpacity,
   ScrollView,
   Modal,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
-interface Vehicle {
-  id: number;
-  plateNumber: string;
-  model: string;
-  year: number;
-  registrationDate: string;
-  imageUrl: string;
-}
-
-// 차량이 없을 때 UI를 테스트하기 위해 초기 데이터를 비워둡니다.
-const initialVehicles: Vehicle[] = [];
+import { useFocusEffect } from '@react-navigation/native';
+import { Car } from '../../../types/type';
+import { getMyCars, deleteCar } from '../../../shared/api/carApi';
 
 const VehicleScreen = ({ navigation }) => {
-  const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles);
+  const [vehicles, setVehicles] = useState<Car[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  
   const [isModalVisible, setModalVisible] = useState(false);
-  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
+  const [selectedVehicle, setSelectedVehicle] = useState<Car | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleDeletePress = (vehicle: Vehicle) => {
+  const fetchVehicles = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await getMyCars();
+      setVehicles(data);
+    } catch (err) {
+      setError('차량 목록을 불러오는 데 실패했습니다.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // useFocusEffect를 사용하여 화면이 포커될 때마다 데이터를 다시 불러옵니다.
+  // (차량 등록 후 돌아왔을 때 목록이 갱신되도록)
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchVehicles();
+    }, [])
+  );
+
+  const handleDeletePress = (vehicle: Car) => {
     setSelectedVehicle(vehicle);
     setModalVisible(true);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (selectedVehicle) {
-      setVehicles(vehicles.filter(v => v.id !== selectedVehicle.id));
-      setModalVisible(false);
-      setSelectedVehicle(null);
+      setIsDeleting(true);
+      try {
+        await deleteCar(selectedVehicle.carUid);
+        // 삭제 성공 후 목록을 다시 불러와 화면을 갱신합니다.
+        await fetchVehicles();
+        Alert.alert('성공', '차량이 삭제되었습니다.');
+      } catch (err) {
+        Alert.alert('오류', '차량 삭제에 실패했습니다.');
+      } finally {
+        setIsDeleting(false);
+        setModalVisible(false);
+        setSelectedVehicle(null);
+      }
     }
   };
-
-  // "새 차량 등록" 버튼과 안내창을 재사용 가능한 컴포넌트로 분리합니다.
+  
   const registrationContent = (
     <>
       <TouchableOpacity
@@ -58,34 +84,45 @@ const VehicleScreen = ({ navigation }) => {
     </>
   );
 
+  const renderContent = () => {
+    if (isLoading) {
+      return <ActivityIndicator size="large" style={styles.centered} />;
+    }
+    if (error) {
+      return <Text style={styles.centered}>{error}</Text>;
+    }
+    if (vehicles.length === 0) {
+      return <View style={styles.emptyContainer}>{registrationContent}</View>;
+    }
+    return (
+      <ScrollView contentContainerStyle={styles.listContainer}>
+        {vehicles.map(vehicle => (
+          <View key={vehicle.carUid} style={styles.card}>
+            <View style={styles.cardHeader}>
+              <Text style={styles.carNickname}>{vehicle.nickName}</Text>
+            </View>
+            <View style={styles.cardBody}>
+              <Text style={styles.plateNumber}>{vehicle.plateNum}</Text>
+              <Text style={styles.modelText}>{vehicle.carModel}</Text>
+            </View>
+            <View style={styles.cardFooter}>
+               <TouchableOpacity style={styles.mainCarButton}>
+                <Text style={styles.mainCarButtonText}>대표차량</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => handleDeletePress(vehicle)}>
+                <Icon name="trash" size={24} color="#555" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        ))}
+        {registrationContent}
+      </ScrollView>
+    );
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-      {vehicles.length > 0 ? (
-        // 차량이 있을 경우: 스크롤 뷰를 사용
-        <ScrollView contentContainerStyle={styles.listContainer}>
-          {vehicles.map(vehicle => (
-            <View key={vehicle.id} style={styles.card}>
-              <Image source={{ uri: vehicle.imageUrl }} style={styles.carImage} />
-              <View style={styles.cardFooter}>
-                <View>
-                  <Text style={styles.plateNumber}>{vehicle.plateNumber}</Text>
-                  <Text style={styles.modelText}>{`${vehicle.model} (${vehicle.year}년)`}</Text>
-                  <Text style={styles.dateText}>{`등록일: ${vehicle.registrationDate}`}</Text>
-                </View>
-                <TouchableOpacity onPress={() => handleDeletePress(vehicle)}>
-                  <Icon name="trash" size={24} color="#555" />
-                </TouchableOpacity>
-              </View>
-            </View>
-          ))}
-          {registrationContent}
-        </ScrollView>
-      ) : (
-        // 차량이 없을 경우: 가운데 정렬을 위한 뷰를 사용
-        <View style={styles.emptyContainer}>{registrationContent}</View>
-      )}
-
-      {/* 삭제 확인 모달 */}
+      {renderContent()}
       <Modal
         animationType="fade"
         transparent={true}
@@ -104,10 +141,11 @@ const VehicleScreen = ({ navigation }) => {
                 <Text style={styles.cancelButtonText}>취소</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.modalButton, styles.deleteButton]}
+                style={[styles.modalButton, styles.deleteButton, isDeleting && styles.buttonDisabled]}
                 onPress={handleConfirmDelete}
+                disabled={isDeleting}
               >
-                <Text style={styles.deleteButtonText}>삭제</Text>
+                {isDeleting ? <ActivityIndicator color="#FFF" /> : <Text style={styles.deleteButtonText}>삭제</Text>}
               </TouchableOpacity>
             </View>
           </View>
@@ -118,19 +156,10 @@ const VehicleScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F7F7F7',
-  },
-  listContainer: {
-    padding: 20,
-    paddingBottom: 100, // 하단 탭 바와의 겹침 방지
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center', // 세로 가운데 정렬
-    padding: 20,
-  },
+  container: { flex: 1, backgroundColor: '#F7F7F7' },
+  listContainer: { padding: 20, paddingBottom: 100 },
+  emptyContainer: { flex: 1, justifyContent: 'center', padding: 20 },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
@@ -139,32 +168,32 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     overflow: 'hidden',
   },
-  carImage: {
-    width: '100%',
-    height: 200,
-    resizeMode: 'cover',
+  cardHeader: {
+    padding: 15,
+    backgroundColor: '#F0F8FF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E5EA',
   },
+  carNickname: { fontSize: 18, fontWeight: 'bold', color: '#007AFF' },
+  cardBody: { padding: 20, alignItems: 'center' },
+  plateNumber: { fontSize: 32, fontWeight: 'bold', color: '#000', marginBottom: 10 },
+  modelText: { fontSize: 18, color: '#555' },
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 15,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E5EA',
   },
-  plateNumber: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#000',
+  mainCarButton: {
+    borderWidth: 1,
+    borderColor: '#007AFF',
+    borderRadius: 20,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
   },
-  modelText: {
-    fontSize: 16,
-    color: '#333',
-    marginTop: 4,
-  },
-  dateText: {
-    fontSize: 14,
-    color: '#888',
-    marginTop: 4,
-  },
+  mainCarButtonText: { color: '#007AFF', fontWeight: 'bold' },
   addButton: {
     backgroundColor: '#007AFF',
     paddingVertical: 15,
@@ -172,11 +201,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
   },
-  addButtonText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '600',
-  },
+  addButtonText: { color: '#FFFFFF', fontSize: 18, fontWeight: '600' },
   infoBox: {
     borderWidth: 1,
     borderColor: '#007AFF',
@@ -184,71 +209,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 15,
   },
-  infoTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#000',
-    marginBottom: 10,
-  },
-  infoText: {
-    fontSize: 14,
-    color: '#333',
-    lineHeight: 22,
-  },
-  // Modal Styles
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 20,
-    width: '85%',
-    alignItems: 'center',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 10,
-  },
-  modalSubtitle: {
-    fontSize: 16,
-    color: '#666',
-    marginBottom: 25,
-    textAlign: 'center',
-  },
-  modalButtonContainer: {
-    flexDirection: 'row',
-    width: '100%',
-  },
-  modalButton: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  cancelButton: {
-    backgroundColor: '#FFF',
-    borderWidth: 1,
-    borderColor: '#CCC',
-    marginRight: 10,
-  },
-  cancelButtonText: {
-    color: '#333',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  deleteButton: {
-    backgroundColor: '#FF3B30',
-  },
-  deleteButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
+  infoTitle: { fontSize: 16, fontWeight: 'bold', color: '#000', marginBottom: 10 },
+  infoText: { fontSize: 14, color: '#333', lineHeight: 22 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.5)', justifyContent: 'center', alignItems: 'center' },
+  modalContent: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 20, width: '85%', alignItems: 'center' },
+  modalTitle: { fontSize: 20, fontWeight: 'bold', marginBottom: 10 },
+  modalSubtitle: { fontSize: 16, color: '#666', marginBottom: 25, textAlign: 'center' },
+  modalButtonContainer: { flexDirection: 'row', width: '100%' },
+  modalButton: { flex: 1, paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
+  cancelButton: { backgroundColor: '#FFF', borderWidth: 1, borderColor: '#CCC', marginRight: 10 },
+  cancelButtonText: { color: '#333', fontSize: 16, fontWeight: '600' },
+  deleteButton: { backgroundColor: '#FF3B30' },
+  deleteButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  buttonDisabled: { backgroundColor: '#A9A9A9' },
 });
 
 export default VehicleScreen;

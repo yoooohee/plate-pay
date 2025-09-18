@@ -232,11 +232,11 @@ const VehicleRegistrationScreen = ({ navigation }) => {
             </View>
             <Text style={styles.resultTitle}>인증이 완료되었어요!</Text>
             <Text style={styles.resultSubtitle}>
-              이제 '홈으로 가기' 버튼을 눌러 진행해 주세요.
+              이제 '홈으로' 버튼을 눌러 진행해 주세요.
             </Text>
             {/* 버튼 동작을 popToTop으로 수정하여 스택의 첫 화면(VehicleScreen)으로 돌아갑니다. */}
             <TouchableOpacity style={styles.button} onPress={() => navigation.popToTop()}>
-              <Text style={styles.buttonText}>홈으로 가기</Text>
+              <Text style={styles.buttonText}>홈으로</Text>
             </TouchableOpacity>
           </View>
         );
