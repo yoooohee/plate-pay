@@ -1,3 +1,4 @@
+// components/CardCarousel.tsx
 import React from 'react';
 import {
   ScrollView,
@@ -9,8 +10,13 @@ import {
   Pressable,
   Text,
 } from 'react-native';
-import { WalletCard } from './WalletCard';
+// ✅ 디버깅을 위해 모듈 전체 임포트 후, named/default 자동 선택
+import * as WalletCardMod from './WalletCard';
 import { useResponsive } from '../../../shared/ui/responsive';
+
+// named / default 어느 쪽이든 가져오도록 안전 처리
+const WalletCard: any =
+  (WalletCardMod as any)?.WalletCard ?? (WalletCardMod as any)?.default;
 
 type AccountItem = {
   title: string;
@@ -20,10 +26,10 @@ type AccountItem = {
 };
 
 type Props = {
-  onIndexChange?: (idx: number) => void; // 기존과 동일: 실제 계좌 인덱스 전달
+  onIndexChange?: (idx: number) => void; // 실제 계좌 인덱스 전달
   onPressAdd?: () => void;
   items?: AccountItem[];
-  /** 새로 추가: 현재 슬라이드 정보 전달 (account/add) */
+  /** 현재 슬라이드 정보 전달 (account/add) */
   onActiveSlideChange?: (info: {
     index: number;
     type: 'account' | 'add';
@@ -37,6 +43,16 @@ export const CardCarousel: React.FC<Props> = ({
   onActiveSlideChange,
 }) => {
   const { s, bp } = useResponsive();
+
+  // 🔎 어떤 식으로 export되었는지 콘솔에 남김
+  React.useEffect(() => {
+    try {
+      // eslint-disable-next-line no-console
+      console.log('[CardCarousel] WalletCard exports =', Object.keys(WalletCardMod || {}));
+      // eslint-disable-next-line no-console
+      console.log('[CardCarousel] WalletCard typeof  =', typeof WalletCard);
+    } catch {}
+  }, []);
 
   const screenWidth = Dimensions.get('window').width || 375;
   const cardWidth = bp === 'tablet' ? s(320) || 320 : s(280) || 280;
@@ -81,17 +97,21 @@ export const CardCarousel: React.FC<Props> = ({
     const isAdd = showAddCard && slideIdx === totalSlides - 1;
     const effectiveIdx = Math.min(slideIdx, accounts.length - 1);
 
-    // 기존 콜백(실제 계좌 인덱스)
+    // 실제 계좌 인덱스 전달
     if (accounts.length > 0) {
       onIndexChange?.(Math.max(0, effectiveIdx));
     }
 
-    // 새 콜백(슬라이드 타입)
+    // 슬라이드 타입 전달
     onActiveSlideChange?.({
       index: isAdd ? effectiveIdx : slideIdx,
       type: isAdd ? 'add' : 'account',
     });
   };
+
+  // WalletCard가 쓸 수 있는 타입인지 체크
+  const isWalletCardUsable =
+    WalletCard && (typeof WalletCard === 'function' || typeof WalletCard === 'object');
 
   return (
     <View style={{ height: cardHeight + (s(10) || 10) }}>
@@ -113,10 +133,32 @@ export const CardCarousel: React.FC<Props> = ({
             key={`acc-${idx}`}
             style={{ marginRight: idx === totalSlides - 1 ? 0 : cardGap }}
           >
-            <WalletCard
-              {...it}
-              size={{ width: cardWidth, height: cardHeight }}
-            />
+            {isWalletCardUsable ? (
+              <WalletCard
+                {...it}
+                size={{ width: cardWidth, height: cardHeight }}
+              />
+            ) : (
+              // ⛑️ WalletCard가 undefined일 때 죽지 않도록 임시 placeholder
+              <View
+                style={[
+                  styles.addCard,
+                  {
+                    width: cardWidth,
+                    height: cardHeight,
+                    borderRadius: radius,
+                    backgroundColor: '#E5E7EB',
+                  },
+                ]}
+              >
+                <Text style={{ color: '#111827', fontWeight: '700' }}>
+                  WalletCard undefined
+                </Text>
+                <Text style={{ color: '#6B7280', fontSize: 12, marginTop: 4 }}>
+                  check export/import or native link
+                </Text>
+              </View>
+            )}
           </View>
         ))}
 
