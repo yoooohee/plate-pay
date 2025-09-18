@@ -192,6 +192,8 @@ spring:
       port: ${SPRING_REDIS_PORT}
       repositories:
         enabled: false
+    elasticsearch:
+      uris: ${ELASTIC_URI}
 
 
   mail:
@@ -207,8 +209,7 @@ spring:
           starttls:
             enable: true
 
-  elasticsearch:
-    uris: ${ELASTIC_URI}
+
 
 server:
   port: ${SPRING_PORT}
