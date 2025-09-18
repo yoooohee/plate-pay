@@ -1,10 +1,13 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useEffect } from 'react'; // ✅ useEffect 추가
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CardCarousel } from '../components/CardCarousel';
 import { AccountDonutChart } from '../components/AccountDonutChart';
 import { useTabStore } from '../../../shared/state/tabStore';
 import { YearMonthModal } from '../components/modals/YearMonthModal';
 import { useNavigation } from '@react-navigation/native';
+
+// ✅ API 함수 import
+import { getAccounts } from '../api/accountApi';
 
 type Account = {
   title: string;
@@ -23,15 +26,13 @@ export default function WalletScreen() {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [primaryIndex, setPrimaryIndex] = useState(0);
-  const [isAddSlideActive, setIsAddSlideActive] = useState(false); // ★ 추가 카드 활성 여부
+  const [isAddSlideActive, setIsAddSlideActive] = useState(false);
 
-  // ▼ 년/월 선택 상태 (기본: 오늘)
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
-  const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1); // 1~12
+  const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [ymVisible, setYmVisible] = useState(false);
 
-  // 초기 계좌 목록
   const initialAccounts: Account[] = useMemo(() => ([
     {
       title: 'Vacation',
@@ -55,20 +56,17 @@ export default function WalletScreen() {
         { label: 'Savings',  value: 20, color: '#2E7D6B' },
       ],
     },
-    // 필요시 계좌를 더 추가
   ]), []);
 
-  // 계좌 상태
   const [accounts, setAccounts] = useState<Account[]>(initialAccounts);
 
   const current = accounts[currentIndex] ?? accounts[0];
   const isPrimary = currentIndex === primaryIndex;
+  const ymLabel = `${selectedYear}.${String(selectedMonth).padStart(2, '0')}`;
 
   const onPickPrimary = useCallback(() => {
     setPrimaryIndex(currentIndex);
   }, [currentIndex]);
-
-  const ymLabel = `${selectedYear}.${String(selectedMonth).padStart(2, '0')}`;
 
   const handlePressAdd = useCallback(() => {
     nav.navigate('AddAccount', {
@@ -86,6 +84,18 @@ export default function WalletScreen() {
     });
   }, [nav]);
 
+  // ✅ 마운트 시 한 번 API 호출해서 콘솔 출력
+  useEffect(() => {
+    (async () => {
+      try {
+        const list = await getAccounts();
+        console.log('👉 서버에서 받아온 계좌 목록:', list);
+      } catch (err) {
+        console.error('❌ 계좌 불러오기 실패:', err);
+      }
+    })();
+  }, []);
+
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -100,10 +110,10 @@ export default function WalletScreen() {
         onIndexChange={setCurrentIndex}
         onPressAdd={handlePressAdd}
         items={accounts}
-        onActiveSlideChange={({ type }) => setIsAddSlideActive(type === 'add')} // ★ 타입 감지
+        onActiveSlideChange={({ type }) => setIsAddSlideActive(type === 'add')}
       />
 
-      {/* CTA: 추가 카드가 활성화되어 있으면 숨김 */}
+      {/* CTA */}
       {!isAddSlideActive && (
         isPrimary ? (
           <View style={[styles.cta, { backgroundColor: '#9CA3AF' }]}>
@@ -120,21 +130,17 @@ export default function WalletScreen() {
         )
       )}
 
-      {/* 통계 섹션 */}
+      {/* 통계 */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>통계</Text>
-
-        {/* 추가 카드일 때는 년/월 선택도 가리는 게 자연스러우면 아래를 조건부 처리 */}
           {!isAddSlideActive && (
             <Pressable onPress={() => setYmVisible(true)} hitSlop={8}>
               <Text style={styles.sectionSub}>{ymLabel}</Text>
             </Pressable>
           )}
         </View>
-
-        {/* 통계 차트/리스트도 추가 카드일 땐 가릴 수 있음. 여기서는 보여주되 데이터는 현재 카드 기준 */}
-        {!isAddSlideActive && (
+        {!isAddSlideActive && current && (
           <>
             <AccountDonutChart data={current.stats} size={160} donutRadius={36} />
             <View style={{ height: 12 }} />
