@@ -8,8 +8,16 @@ import {
   SafeAreaView,
   ScrollView,
   Dimensions,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome5';
+import {
+  startVehicleRegistration,
+  confirmVehicleRegistration,
+} from '../../../shared/api/carApi';
+import { VehicleRegistrationRequest, VehicleRegistrationResponse } from '../../../types/type';
+
 
 const StepIndicator = ({ currentStep }: { currentStep: number }) => {
   return (
@@ -55,6 +63,7 @@ const VehicleRegistrationScreen = ({ navigation }) => {
   const [name, setName] = useState('홍길동');
   const [rrn, setRrn] = useState('000000');
   const [rrnBack, setRrnBack] = useState('');
+  const [isLoading, setIsLoading] = useState(false); // 로딩 상태 추가
 
   // 현재 단계(step)에 따라 헤더의 표시 여부를 동적으로 제어합니다.
   useEffect(() => {
@@ -66,7 +75,54 @@ const VehicleRegistrationScreen = ({ navigation }) => {
   }, [navigation, step]);
 
 
-  const handleNext = () => setStep(prev => prev + 1);
+  const handleNext = async () => {
+    if (step === 2) {
+      setIsLoading(true);
+      try {
+        const registrationData: VehicleRegistrationRequest = {
+          name: name,
+          nickname: nickname,
+          carNo: plateNumber,
+          ssn: `${rrn}${rrnBack}`,
+        };
+        
+        // API 호출
+        const response = await startVehicleRegistration(registrationData);
+
+        // 성공적으로 응답을 받으면 다음 단계로 이동
+        // TODO: response.code 등을 확인하는 로직 추가 필요
+        console.log('1차 검증 응답:', response);
+        setStep(prev => prev + 1);
+
+      } catch (error) {
+        // 에러 발생 시 알림 표시
+        Alert.alert('오류', '차량 소유주 확인에 실패했습니다. 입력 정보를 확인해주세요.');
+        // 실패 화면으로 이동하거나 현재 화면에 머무를 수 있습니다.
+        // setStep(5); 
+      } finally {
+        setIsLoading(false);
+      }
+    } else {
+      // 1단계 -> 2단계 이동
+      setStep(prev => prev + 1);
+    }
+  };
+
+  // 3단계 '내 차 등록하기' 버튼을 위한 핸들러 추가
+  const handleFinalRegistration = async () => {
+    setIsLoading(true);
+    try {
+      await confirmVehicleRegistration();
+      // 성공 시, 성공 화면으로 이동
+      setStep(4);
+    } catch (error) {
+      // 실패 시, 에러 알림 후 실패 화면으로 이동
+      Alert.alert('등록 실패', '차량 등록 최종 확인에 실패했습니다.');
+      setStep(5);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const renderContent = () => {
     switch (step) {
@@ -133,8 +189,16 @@ const VehicleRegistrationScreen = ({ navigation }) => {
               </View>
             </View>
             <InfoBox />
-            <TouchableOpacity style={styles.button} onPress={handleNext}>
-              <Text style={styles.buttonText}>다음</Text>
+            <TouchableOpacity 
+              style={[styles.button, isLoading && styles.buttonDisabled]} 
+              onPress={handleNext}
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <ActivityIndicator color="#FFF" />
+              ) : (
+                <Text style={styles.buttonText}>다음</Text>
+              )}
             </TouchableOpacity>
           </>
         );
@@ -147,8 +211,16 @@ const VehicleRegistrationScreen = ({ navigation }) => {
                 버튼을 눌러주세요
               </Text>
               <InfoBox />
-              <TouchableOpacity style={styles.button} onPress={() => setStep(4)}>
-                <Text style={styles.buttonText}>내 차 등록하기</Text>
+              {/* 버튼 onPress와 로딩 상태 연결 */}
+              <TouchableOpacity
+                style={[styles.button, isLoading && styles.buttonDisabled]}
+                onPress={handleFinalRegistration}
+                disabled={isLoading}>
+                {isLoading ? (
+                  <ActivityIndicator color="#FFF" />
+                ) : (
+                  <Text style={styles.buttonText}>내 차 등록하기</Text>
+                )}
               </TouchableOpacity>
             </>
           );
@@ -323,6 +395,9 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '600',
+  },
+  buttonDisabled: {
+    backgroundColor: '#A9A9A9',
   },
   // Footer
   footerText: {

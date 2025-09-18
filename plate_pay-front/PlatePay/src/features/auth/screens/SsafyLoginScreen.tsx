@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { StyleSheet, View, ActivityIndicator } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { ScreenProps } from '../../../app/navigation/RootNavigator';
@@ -8,10 +8,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 const SsafyLoginScreen = ({ navigation }: ScreenProps<'SsafyLogin'>) => {
   const { setAuthData } = useAuthStore();
+  const [isLoading, setIsLoading] = useState(false);
   const webViewRef = useRef<WebView>(null);
   const ssafyLoginUrl = `${OAUTH_BASE_URL}/oauth2/authorization/ssafy`;
 
   const handleMessage = (event: any) => {
+    setIsLoading(true);
     try {
       const response = JSON.parse(event.nativeEvent.data);
 
@@ -34,21 +36,31 @@ const SsafyLoginScreen = ({ navigation }: ScreenProps<'SsafyLogin'>) => {
           // 200 (또는 기타): 기존 사용자 -> 홈 화면으로 이동
           navigation.replace('MainApp');
         }
+      } else {
+        setIsLoading(false);
       }
     } catch (error) {
       // JSON 파싱에 실패한 경우, 로그인 최종 응답이 아니므로 무시합니다.
+      setIsLoading(false);
     }
   };
 
   // 모든 페이지 로딩 완료 시마다 실행될 스크립트
   const scriptToInject = `
     (function() {
-      // 페이지 내용을 텍스트로 앱에 전달
-      const pre = document.querySelector('pre');
-      if (pre) {
-        window.ReactNativeWebView.postMessage(pre.textContent);
-      } else {
-        window.ReactNativeWebView.postMessage(document.body.innerText);
+      try {
+        const pre = document.querySelector('pre');
+        const content = pre ? pre.textContent : document.body.innerText;
+        // 내용이 JSON 형태인지 먼저 파싱 시도
+        JSON.parse(content);
+
+        // 파싱에 성공했다면, 이건 우리가 찾는 JSON 응답 페이지임.
+        // 사용자에게 보이지 않도록 즉시 페이지 내용을 숨기고,
+        // 데이터는 앱으로 전달한다.
+        document.body.style.display = 'none';
+        window.ReactNativeWebView.postMessage(content);
+      } catch (e) {
+        // 파싱에 실패했다면, 일반 웹페이지이므로 아무것도 하지 않음.
       }
       return true;
     })();
@@ -65,6 +77,11 @@ const SsafyLoginScreen = ({ navigation }: ScreenProps<'SsafyLogin'>) => {
 
   return (
     <SafeAreaView style={styles.container}>
+      {isLoading && (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#007AFF" />
+        </View>
+      )}
       <WebView
         ref={webViewRef}
         source={{ uri: ssafyLoginUrl }}
