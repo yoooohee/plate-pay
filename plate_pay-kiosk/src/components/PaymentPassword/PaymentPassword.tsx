@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import ProgressBar from '../common/ProgressBar';
 import NumberKeypad from '../common/NumberKeypad';
+import { orderMenu } from '../../services/api';
 
 export default function PaymentPassword() {
   const navigate = useNavigate();
@@ -29,30 +30,23 @@ export default function PaymentPassword() {
       setIsProcessing(true);
 
       try {
-        // 결제 처리 시뮬레이션 (실제로는 API 호출)
-        await new Promise(resolve => setTimeout(resolve, 2000)); // 2초 딜레이
-
         const totalAmount = getTotalAmount();
 
-        // 개발용 로직 - 실제로는 백엔드 API 응답에 따라 처리
-        if (password === '123456') {
-          // 잔액 부족 시뮬레이션
-          navigate('/payment-failure', {
-            state: { errorMessage: '잔액이 부족합니다.' }
-          });
-        } else if (totalAmount > 50000) {
-          // 5만원 초과 시 잔액 부족으로 처리
-          navigate('/payment-failure', {
-            state: { errorMessage: '잔액이 부족합니다.' }
-          });
-        } else {
-          // 결제 성공
+        // 차량번호는 state.carNumber에서 가져온다고 가정
+        const plateNum = state.carNumber;
+        const response = await orderMenu(plateNum, password, totalAmount, 1);
+
+        if (response.success) {
           navigate('/payment-success');
+        } else {
+          navigate('/payment-failure', {
+            state: { errorMessage: response.message || '결제 실패' },
+          });
         }
       } catch (error) {
         console.error('결제 처리 중 오류:', error);
         navigate('/payment-failure', {
-          state: { errorMessage: '결제 처리 중 오류가 발생했습니다.' }
+          state: { errorMessage: '결제 처리 중 오류가 발생했습니다.' },
         });
       } finally {
         setIsProcessing(false);
