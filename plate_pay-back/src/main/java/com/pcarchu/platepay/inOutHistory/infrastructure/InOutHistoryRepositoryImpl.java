@@ -17,6 +17,11 @@ public class InOutHistoryRepositoryImpl implements InOutHistoryRepository {
     private final InOutHistoryRepositoryQueryDsl inOutHistoryRepositoryQueryDsl;
 
     @Override
+    public Optional<InOutHistory> save(InOutHistory inOutHistory) {
+        return Optional.ofNullable(inOutHistoryRepositoryJpa.save(inOutHistory));
+    }
+
+    @Override
     public Optional<InOutHistory> findByCarAndOutTimeIsNull(Car car) {
         return inOutHistoryRepositoryJpa.findByCarAndOutTimeIsNull(car);
     }

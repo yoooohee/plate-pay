@@ -8,5 +8,5 @@ import java.util.Optional;
 
 public interface InOutHistoryRepository {
     Optional<InOutHistory> findByCarAndOutTimeIsNull(Car car);
-
+    Optional<InOutHistory> save(InOutHistory inOutHistory);
 }

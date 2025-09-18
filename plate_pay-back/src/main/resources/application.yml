@@ -92,6 +92,11 @@ ssafy:
     key: ${SSAFY_FINANCIAL_KEY}
     url: https://finopenapi.ssafy.io
 
+# OCR
+ocr:
+  api:
+    url: http://j13c108.p.ssafy.io:8000
+
 # CODEF
 codef:
   api:

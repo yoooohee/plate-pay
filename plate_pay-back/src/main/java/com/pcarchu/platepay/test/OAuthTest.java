@@ -22,4 +22,7 @@ public class OAuthTest {
     public String success() {
         return "/kakao/success";
     }
+
+    @GetMapping("/ocr")
+    public String ocr() { return "/kakao/ocr"; }
 }
