@@ -254,11 +254,10 @@ management:
       show-details: never
 
 app:
-  front.url: http://13.125.255.131:80
+  front.url: http://13.125.255.131:80,http://localhost:5173
 
 swagger:
   server-url: http://j13c108.p.ssafy.io:8080
-
 
 ---
 
