@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useReducer, ReactNode } from 'react';
-import { AppState, CartItem, Product, PaymentMethod, Step, CarInfo } from '../types';
+import { AppState, Product, PaymentMethod, Step, CarInfo } from '../types';
 
 interface AppContextType {
   state: AppState;
