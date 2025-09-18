@@ -7,8 +7,10 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { registerAccount } from '../api/accountApi';
 
 type AddAccountPayload = {
   title: string;
@@ -56,22 +58,20 @@ export default function AddAccountScreen() {
 
   const handleCancel = () => nav.goBack();
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!isActive) return;
-    const last4 = number.slice(-4).padStart(4, '0');
-    const payload: AddAccountPayload = {
-      title: alias.trim(),
-      owner: ownerName ?? '사용자',
-      last4,
-      gradient: ['#010813', '#050F1D', '#10213D', '#132A4E', '#1F4785'],
-    };
-
-    nav.navigate('VerifyAccount', {
-      accountDisplay: `${payload.owner} ${formatAccount(number)}`,
-      onVerified: () => {
-        onSubmit?.(payload);
-      },
-    });
+    try {
+      await registerAccount(number);
+      nav.navigate('VerifyAccount', {
+        accountDisplay: `${alias} ${formatAccount(number)}`,
+        onVerified: () => {
+          onSubmit?.(payload);
+        },
+      });
+    } catch (error) {
+      console.error('계좌 등록 중 오류 발생:', error);
+      // 사용자에게 오류 메시지 표시 (예: Toast, Alert)
+    }
   };
 
   return (

@@ -14,3 +14,18 @@ export const getAccounts = async (): Promise<Account[]> => {
     throw error;
   }
 };
+
+export const registerAccount = async (accountNo: string): Promise<any> => {
+  try {
+    const res = await axiosInstance.post<ApiResponse<any>>('/accounts/register', {
+      accountNo,
+    });
+    if (res.data.state !== 200 || res.data.result !== 'success') {
+      throw new Error(res.data.message || '계좌 등록 실패');
+    }
+    return res.data.data;
+  } catch (error) {
+    console.error('Failed to register account:', error);
+    throw error;
+  }
+};
