@@ -5,7 +5,8 @@ import { Car, ApiResponse, VehicleRegistrationRequest, VehicleRegistrationRespon
 export const getMyCars = async (): Promise<Car[]> => {
   try {
     const response = await axiosInstance.get<ApiResponse<Car[]>>('/cars');
-    return response.data.data; // data 객체 안의 data 배열을 반환
+    // data 필드가 null이나 undefined일 경우 빈 배열을 반환하도록 수정
+    return response.data.data || [];
   } catch (error) {
     console.error("Failed to fetch cars:", error);
     throw error;
