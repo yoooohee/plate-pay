@@ -1,5 +1,7 @@
 package com.pcarchu.platepay.store.service;
 
+import com.pcarchu.platepay.parkingLot.dto.ParkingLotResponseDto;
+import com.pcarchu.platepay.parkingLot.infrastructure.ParkingLotRepositoryEs;
 import com.pcarchu.platepay.store.domain.entity.Store;
 import com.pcarchu.platepay.store.domain.enums.StoreType;
 import com.pcarchu.platepay.store.domain.repository.StoreRepository;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class StoreService {
 
 	private final StoreRepository storeRepository;
+	private final ParkingLotRepositoryEs parkingLotRepositoryEs;
 
 
 	/**
@@ -31,15 +34,20 @@ public class StoreService {
 	/**
 	 * 근접 매장 검색 (ES 기반, 거리순 + 페이징 + 필터링)
 	 */
-	public Page<StoreResponseDto.SearchHit> search(
+	/**
+	 * 근접 매장 + 주차장 검색 (ES 기반)
+	 */
+	public CombinedSearchResult search(
 		double lat,
 		double lon,
-
 		StoreType type,
 		String keyword,
 		Pageable pageable
 	) {
-		return storeRepository.search(lat, lon, type, keyword, pageable);
+		Page<StoreResponseDto.SearchHit> stores = storeRepository.search(lat, lon, type, keyword, pageable);
+		Page<ParkingLotResponseDto.SearchHit> parkingLots = parkingLotRepositoryEs.search(lat, lon, keyword, pageable);
+
+		return new CombinedSearchResult(stores, parkingLots);
 	}
 
 	// === DTO 변환 ===
@@ -56,4 +64,12 @@ public class StoreService {
 			.storeUrl(s.getStoreUrl())
 			.build();
 	}
+
+	/**
+	 * 매장 + 주차장 통합 검색 응답 DTO
+	 */
+	public record CombinedSearchResult(
+		Page<StoreResponseDto.SearchHit> stores,
+		Page<ParkingLotResponseDto.SearchHit> parkingLots
+	) {}
 }

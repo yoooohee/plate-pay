@@ -1,5 +1,8 @@
 package com.pcarchu.platepay.store.controller;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.pcarchu.platepay.common.dto.ResponseDto;
 import com.pcarchu.platepay.store.domain.enums.StoreType;
 import com.pcarchu.platepay.store.dto.StoreResponseDto;
@@ -40,7 +43,7 @@ public class StoreController {
 		}
 	}
 
-	@Operation(summary = "매장 검색", description = "위도/경도, 매장유형, 키워드로 매장을 검색합니다.")
+	@Operation(summary = "매장/주차장 검색", description = "위도/경도, 매장유형, 키워드로 매장과 주차장을 검색합니다.")
 	@GetMapping("/search")
 	public ResponseEntity<?> search(
 		@Parameter(description = "사용자 현재 위도", example = "35.1796")
@@ -59,11 +62,16 @@ public class StoreController {
 		Pageable pageable
 	) {
 		try {
-			Page<StoreResponseDto.SearchHit> page =
+			StoreService.CombinedSearchResult result =
 				storeService.search(lat, lon, type, keyword, pageable);
-			return responseDto.success(page);
+
+			Map<String, Object> response = new HashMap<>();
+			response.put("stores", result.stores());
+			response.put("parkingLots", result.parkingLots());
+
+			return responseDto.success(response);
 		} catch (Exception e) {
-			log.error("근접 매장 검색 오류", e);
+			log.error("근접 매장/주차장 검색 오류", e);
 			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}
