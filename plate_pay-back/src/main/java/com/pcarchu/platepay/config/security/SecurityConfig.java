@@ -49,7 +49,7 @@ public class SecurityConfig {
     @Order(SecurityProperties.BASIC_AUTH_ORDER)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/v1/plates/scan"))
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/v1/plates/scan", "/api/v1/members/password-validation", "/api/v1/order-histories/**"))
                 .formLogin(form -> form.disable())
                 .httpBasic(basic->basic.disable())
                 .sessionManagement(configurer->configurer.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -59,7 +59,7 @@ public class SecurityConfig {
                                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                                 .requestMatchers("/actuator/health/**", "/actuator/info/**").permitAll()
                                 .requestMatchers(HttpMethod.POST, "/api/v1/plates/scan").permitAll()
-                                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/test/**", "/api/v1/tokens/reissue", "/api/v1/parking/**", "/api/v1/plates/**", "/api/v1/members/password-validation", "/api/v1/order-histories/").permitAll()
+                                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/test/**", "/api/v1/tokens/reissue", "/api/v1/parking/**", "/api/v1/plates/**", "/api/v1/members/password-validation", "/api/v1/order-histories/**").permitAll()
                                 .requestMatchers(HttpMethod.POST, "/api/v1/order-histories").permitAll()
                                 .requestMatchers("/api/v1/members/**")
                                 .hasAnyRole("USER", "ADMIN")

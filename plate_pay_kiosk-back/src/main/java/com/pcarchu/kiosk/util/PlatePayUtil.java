@@ -51,6 +51,7 @@ public class PlatePayUtil {
 
     public boolean validatePayPassword(String plateNum, Long storeId, String password) {
         try {
+            log.info("[validatePayPassword] 호출 시작 - plateNum: {}, storeId: {}, password: {}", plateNum, storeId, password);
             UriComponents uri = UriComponentsBuilder
                     .fromHttpUrl(platePayUrl + "/api/v1/members/password-validation")
                     .build()
@@ -68,6 +69,8 @@ public class PlatePayUtil {
 
             ResponseEntity<String> response = restTemplate.postForEntity(uri.toUri(), httpEntity, String.class);
 
+            log.info("[validatePayPassword] 응답 상태코드 = {}", response.getStatusCode());
+
             return response.getStatusCode().is2xxSuccessful();
         } catch (Exception e) {
             log.error("validatePayPassword error: {}", e.getMessage());
@@ -76,6 +79,7 @@ public class PlatePayUtil {
     }
 
     public boolean orderMenu(Long storeId, String plateNum, Integer cost, String password) {
+        log.info("[orderMenu] 호출 시작 - plateNum: {}, storeId: {}, password: {}, cost: {} ", plateNum, storeId, password, cost);
         if (!validatePayPassword(plateNum, storeId, password)) {
             log.error("비밀번호 검증 실패");
             return false;
@@ -98,6 +102,8 @@ public class PlatePayUtil {
             HttpEntity<Map<String, Object>> httpEntity = new HttpEntity<>(requestBody, headers);
 
             ResponseEntity<String> response = restTemplate.postForEntity(uri.toUri(), httpEntity, String.class);
+
+            log.info("[orderMenu] 응답 상태코드 = {}", response.getStatusCode());
 
             return response.getStatusCode().is2xxSuccessful();
         } catch (Exception e) {
