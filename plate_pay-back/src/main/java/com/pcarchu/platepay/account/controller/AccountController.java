@@ -30,7 +30,9 @@ public class AccountController {
     @GetMapping("/")
     public ResponseEntity<?> getAccounts(@AuthenticationPrincipal Member loginMember) {
         try {
+            log.info("getAccounts occurred!");
             List<AccountResponseDto.AccountInfo> list = accountService.getAccounts(loginMember);
+            log.info("getAccounts completed!");
             return responseDto.success(list, "계좌 목록 조회 성공", HttpStatus.OK);
         } catch (Exception e) {
             log.debug("getAccounts error occurred!");
