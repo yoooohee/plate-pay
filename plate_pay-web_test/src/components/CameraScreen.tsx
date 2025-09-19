@@ -163,7 +163,88 @@ const CameraScreen: React.FC = () => {
     }
   };
 
-  // 도커 API로 번호판 좌표 감지 (FormData 방식으로 복구)
+  // 도커 API로 번호판 좌표 감지 (이미지 크기 정보 포함)
+  const detectLicensePlateCoordinatesWithSize = async (imageDataUrl: string): Promise<{plateDetections: LicensePlateDetection[], imageSize: {width: number, height: number}} | null> => {
+    try {
+      console.log('🎯 도커 API로 번호판 좌표 감지 시작...');
+
+      // base64 데이터에서 실제 base64 부분만 추출
+      const base64Data = imageDataUrl.replace(/^data:image\/[a-z]+;base64,/, '');
+      console.log('📸 base64 데이터 준비 완료, 길이:', base64Data.length);
+
+      // JSON 형태로 요청 (스웨거와 동일한 형식)
+      const requestBody = {
+        "model_id": "yolov8-anpr/1",
+        "api_key": "IMv3ZjNtl2lvMVUKOZCr",
+        "image": [
+          {
+            "type": "base64",
+            "value": base64Data
+          }
+        ],
+        "confidence": 0.4,
+        "iou_threshold": 0.5
+      };
+
+      console.log('📋 JSON 요청 준비 완료');
+
+      // 도커 API 호출 (직접 localhost:9001) - JSON으로 요청
+      const apiResponse = await fetch('http://localhost:9001/infer/object_detection', {
+        mode: 'cors',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'accept': 'application/json'
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      if (!apiResponse.ok) {
+        throw new Error(`도커 API 오류: ${apiResponse.status}`);
+      }
+
+      const results: DockerAPIResponse[] = await apiResponse.json();
+      console.log('📊 도커 API 응답:', results);
+
+      if (!results || results.length === 0 || !results[0].predictions || results[0].predictions.length === 0) {
+        console.log('⚠️ 번호판이 감지되지 않음');
+        return null;
+      }
+
+      const firstResult = results[0];
+      console.log(`📊 도커 API 이미지 크기: ${firstResult.image.width}x${firstResult.image.height}`);
+      console.log('📊 첫 번째 결과의 predictions:', firstResult.predictions);
+
+      // 번호판 좌표 변환 (중심점 + 크기 → 좌상단, 우하단)
+      const plateDetections: LicensePlateDetection[] = firstResult.predictions.map(pred => {
+        const x1 = pred.x - pred.width / 2;
+        const y1 = pred.y - pred.height / 2;
+        const x2 = pred.x + pred.width / 2;
+        const y2 = pred.y + pred.height / 2;
+
+        return {
+          bbox: [x1, y1, x2, y2],
+          confidence: pred.confidence
+        };
+      });
+
+      console.log(`✅ ${plateDetections.length}개 번호판 좌표 획득`);
+
+      return {
+        plateDetections,
+        imageSize: {
+          width: firstResult.image.width,
+          height: firstResult.image.height
+        }
+      };
+
+    } catch (error) {
+      console.error('❌ 도커 API 번호판 감지 실패:', error);
+      return null;
+    }
+  };
+
+  // 도커 API로 번호판 좌표 감지 (기존 함수 유지)
   const detectLicensePlateCoordinates = async (imageDataUrl: string): Promise<LicensePlateDetection[]> => {
     try {
       console.log('🎯 도커 API로 번호판 좌표 감지 시작...');
@@ -212,6 +293,7 @@ const CameraScreen: React.FC = () => {
       }
 
       const firstResult = results[0];
+      console.log(`📊 도커 API 이미지 크기: ${firstResult.image.width}x${firstResult.image.height}`);
       console.log('📊 첫 번째 결과의 predictions:', firstResult.predictions);
 
       // 번호판 좌표 변환 (중심점 + 크기 → 좌상단, 우하단)
@@ -354,7 +436,7 @@ const CameraScreen: React.FC = () => {
   };
 
   // 번호판 영역 크롭 (카메라 또는 테스트 이미지)
-  const cropLicensePlateArea = useCallback((plateDetection: LicensePlateDetection, sourceImage?: string): Promise<string | null> => {
+  const cropLicensePlateArea = useCallback((plateDetection: LicensePlateDetection, sourceImage?: string, dockerImageSize?: {width: number, height: number}): Promise<string | null> => {
     return new Promise((resolve) => {
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
@@ -363,11 +445,35 @@ const CameraScreen: React.FC = () => {
         return;
       }
 
-      const [x1, y1, x2, y2] = plateDetection.bbox;
-      const width = x2 - x1;
-      const height = y2 - y1;
+      let [x1, y1, x2, y2] = plateDetection.bbox;
+      let width = x2 - x1;
+      let height = y2 - y1;
 
-      console.log(`📏 번호판 크롭 좌표: x=${x1}, y=${y1}, w=${width}, h=${height}`);
+      console.log(`📏 원본 번호판 크롭 좌표: x=${x1}, y=${y1}, w=${width}, h=${height}`);
+
+      // 웹캠 모드에서 좌표 변환 필요한지 확인
+      if (!isTestMode && dockerImageSize && webcamRef.current?.video) {
+        const video = webcamRef.current.video;
+        const actualWidth = video.videoWidth;
+        const actualHeight = video.videoHeight;
+
+        console.log(`🔄 좌표 변환: 도커(${dockerImageSize.width}x${dockerImageSize.height}) → 웹캠(${actualWidth}x${actualHeight})`);
+
+        if (dockerImageSize.width !== actualWidth || dockerImageSize.height !== actualHeight) {
+          // 좌표 스케일링
+          const scaleX = actualWidth / dockerImageSize.width;
+          const scaleY = actualHeight / dockerImageSize.height;
+
+          x1 = Math.round(x1 * scaleX);
+          y1 = Math.round(y1 * scaleY);
+          x2 = Math.round(x2 * scaleX);
+          y2 = Math.round(y2 * scaleY);
+          width = x2 - x1;
+          height = y2 - y1;
+
+          console.log(`📏 변환된 번호판 크롭 좌표: x=${x1}, y=${y1}, w=${width}, h=${height}`);
+        }
+      }
 
       if (width < 30 || height < 10) {
         console.log('❌ 번호판 크기가 너무 작음');
@@ -419,59 +525,77 @@ const CameraScreen: React.FC = () => {
     });
   }, [isTestMode]);
 
-  // Spring 백엔드 API에 번호판 이미지 전송
+  // Spring 백엔드 API에 번호판 이미지를 FormData로 전송 (참고 코드 방식)
   const sendToSpringAPI = useCallback(async (imageData: string): Promise<string | null> => {
     try {
       console.log('🌸 Spring API로 번호판 이미지 전송 시작...');
 
+      // 실시간 상태 확인을 위해 현재 UI 상태 직접 조회
+      const currentParkingAction = (document.querySelector('select.setting-select') as HTMLSelectElement)?.value || parkingAction;
+      const currentParkingLotName = (document.querySelector('input.setting-input') as HTMLInputElement)?.value || parkingLotName;
+
+      // eventType 변환 (enter -> ENTRY, leave -> EXIT)
+      const eventType = currentParkingAction === 'enter' ? 'ENTRY' : 'EXIT';
+
+      // parkingLotId는 주차장 이름 입력값을 정수로 변환
+      const parkingLotId = parseInt(currentParkingLotName) || 1;
+
+      console.log(`🚗 현재 설정 - parkingAction: ${currentParkingAction} (UI에서 직접 조회)`);
+      console.log(`📋 전송 파라미터: eventType=${eventType}, parkingLotId=${parkingLotId}`);
+
+      // 이미지 데이터를 Blob으로 변환
       const response = await fetch(imageData);
       const blob = await response.blob();
 
-      // eventType 변환 (enter -> ENTRY, leave -> EXIT)
-      const eventType = parkingAction === 'enter' ? 'ENTRY' : 'EXIT';
-
-      // parkingLotId는 주차장 이름 입력값을 정수로 변환
-      const parkingLotId = parseInt(parkingLotName) || 1;
-
-      console.log(`📋 전송 파라미터: eventType=${eventType}, parkingLotId=${parkingLotId}`);
-
+      // FormData 생성 (참고 코드와 동일한 방식)
       const formData = new FormData();
-      formData.append('image', blob, 'license_plate.jpg');
+      formData.append("image", blob, "license_plate.jpg");
+      formData.append("eventType", eventType);
+      formData.append("parkingLotId", parkingLotId.toString());
 
-      // 쿼리 파라미터로 eventType과 parkingLotId 전송 (curl 예시와 동일)
+      // FormData 내용 확인
+      console.log('📦 FormData 파라미터:');
+      const formDataEntries = Array.from(formData.entries());
+      formDataEntries.forEach(([key, value]) => {
+        if (value instanceof File) {
+          console.log(`  ${key}: ${value.name} (${value.size} bytes, ${value.type})`);
+        } else {
+          console.log(`  ${key}: ${value}`);
+        }
+      });
+
+      // 쿼리 파라미터로도 전송 (참고 코드와 동일)
       const queryParams = new URLSearchParams({
         eventType: eventType,
         parkingLotId: parkingLotId.toString()
       });
 
-      const springResponse = await fetch(`/api/v1/plates/scan?${queryParams}`, {
-        method: 'POST',
-        mode: 'cors',
+      // 성공한 코드와 동일한 방식: axios + 직접 백엔드 URL
+      const url = `http://j13c108.p.ssafy.io:8080/api/v1/plates/scan?eventType=${encodeURIComponent(eventType)}&parkingLotId=${encodeURIComponent(parkingLotId.toString())}`;
+
+      console.log('🌐 최종 요청 URL:', url);
+      console.log('📨 요청 방식: POST with multipart/form-data');
+
+      const axios = (await import('axios')).default;
+      const springResponse = await axios.post(url, formData, {
         headers: {
-          'Accept': '*/*',
-          'Content-Type': 'multipart/form-data',
+          // 🔴 Content-Type 헤더를 제거! 브라우저가 자동으로 multipart/form-data boundary 설정
+          "accept": "application/json"
         },
-        body: formData,
       });
 
       console.log(`🌸 Spring API 응답 상태: ${springResponse.status}`);
+      console.log('🌸 Spring API 응답:', springResponse.data);
 
-      if (springResponse.ok) {
-        const result = await springResponse.json();
-        console.log('🌸 Spring API 응답:', result);
-
-        // Spring API 응답 형태에 따라 번호판 번호 추출 (응답 구조 확인 필요)
-        if (result && result.plateNumber) {
-          return result.plateNumber;
-        } else if (result && result.plate_number) {
-          return result.plate_number;
-        }
-        // 응답 구조를 모르므로 임시로 success 체크
-        return "번호판 인식 성공"; // 임시 반환값
+      // Spring API 응답 형태에 따라 번호판 번호 추출
+      const result = springResponse.data;
+      if (result && result.plateNumber) {
+        return result.plateNumber;
+      } else if (result && result.plate_number) {
+        return result.plate_number;
       }
-
-      console.error('🌸 Spring API 요청 실패:', springResponse.status);
-      return null;
+      // 응답 구조를 모르므로 임시로 success 체크
+      return "번호판 인식 성공"; // 임시 반환값
     } catch (error) {
       console.error('🌸 Spring API 요청 실패:', error);
       return null;
@@ -489,11 +613,11 @@ const CameraScreen: React.FC = () => {
     setFeedbackStatus('success');
     playSound('good');
 
-    // 3초 딜레이 후 리셋
+    // 1초 딜레이 후 다시 1단계 대기로
     setTimeout(() => {
       setFeedbackStatus(null);
-      resetToWaiting();
-    }, 3000);
+      resetToWaitingAndStartDetection();
+    }, 1000);
   }, []);
 
   // 처리 실패 핸들러
@@ -501,14 +625,174 @@ const CameraScreen: React.FC = () => {
     setFeedbackStatus('failure');
     playSound('notgood');
 
-    // 3초 딜레이 후 리셋
+    // 1초 딜레이 후 다시 1단계 대기로
     setTimeout(() => {
       setFeedbackStatus(null);
-      resetToWaiting();
-    }, 3000);
+      resetToWaitingAndStartDetection();
+    }, 1000);
   }, []);
 
-  // 대기 상태로 리셋
+  // 대기 상태로 리셋하고 다시 지속적 감지 시작
+  const resetToWaitingAndStartDetection = useCallback(() => {
+    console.log('🔄 리셋 후 다시 차량 감지 시작');
+
+    // 상태 초기화
+    setParkingState('waiting');
+    setWaitTimer(0);
+    setLicensePlateNumber(null);
+    setCroppedPlateImage(null);
+    setCarDetections([]);
+    setPlateDetections([]);
+    processingLockRef.current = false;
+    isVehicleProcessingRef.current = false;
+    setOutputText('1단계: 차량 감지 대기 중...');
+
+    // 기존 타이머들 정리
+    if (waitTimeoutRef.current) {
+      clearTimeout(waitTimeoutRef.current);
+      waitTimeoutRef.current = null;
+    }
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
+    if (detectionIntervalRef.current) {
+      clearInterval(detectionIntervalRef.current);
+      detectionIntervalRef.current = null;
+    }
+
+    // 테스트 모드가 아니면 다시 지속적 감지 시작
+    if (!isTestMode) {
+      // 지속적 감지를 다시 시작하는 타이머 설정
+      setTimeout(() => {
+        console.log('🔄 지속적 차량 감지 재시작...');
+
+        // 1초마다 차량 감지 시도
+        detectionIntervalRef.current = setInterval(async () => {
+          if (parkingState !== 'waiting') {
+            return;
+          }
+
+          try {
+            console.log('🔍 차량 감지 시도 중...');
+            const vehicles = await detectVehiclesWithCocoSsd();
+
+            if (vehicles.length > 0) {
+              console.log('✅ 차량 발견! 프로세스 시작');
+              setCarDetections(vehicles);
+
+              // 지속적 감지 중단
+              if (detectionIntervalRef.current) {
+                clearInterval(detectionIntervalRef.current);
+                detectionIntervalRef.current = null;
+              }
+
+              // 차량 발견되면 2→3→4 단계 진행 (직접 구현)
+              try {
+                // 2단계: 차량 감지됨, 2초 대기
+                setParkingState('vehicle_detected');
+                setWaitTimer(2);
+                setOutputText('2단계: 차량 감지됨! 2초 대기 중...');
+
+                for (let i = 2; i > 0; i--) {
+                  setWaitTimer(i);
+                  console.log(`⏰ 대기 중: ${i}초`);
+                  await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+
+                // 3단계: 번호판 좌표 감지 및 OCR
+                setParkingState('processing');
+                setOutputText('3단계: 번호판 좌표 감지 중...');
+
+                // 이미지 캡처
+                let lastValidImage: string | null = null;
+                if (isTestMode && testImage) {
+                  lastValidImage = testImage;
+                  console.log('📸 테스트 이미지 사용');
+                } else {
+                  lastValidImage = webcamRef.current?.getScreenshot() || null;
+                  console.log('📸 웹캠 스크린샷 촬영');
+
+                  // 웹캠 비디오 요소의 실제 크기 확인
+                  if (webcamRef.current?.video) {
+                    const video = webcamRef.current.video;
+                    console.log(`📹 웹캠 비디오 크기: ${video.videoWidth}x${video.videoHeight}`);
+                    console.log(`📺 웹캠 요소 크기: ${video.clientWidth}x${video.clientHeight}`);
+
+                    // 스크린샷 이미지의 실제 크기도 확인
+                    if (lastValidImage) {
+                      const img = new Image();
+                      img.onload = () => {
+                        console.log(`📸 스크린샷 이미지 크기: ${img.width}x${img.height}`);
+                      };
+                      img.src = lastValidImage;
+                    }
+                  }
+                }
+
+                if (!lastValidImage) {
+                  console.log('❌ 유효한 이미지가 없음');
+                  handleProcessingFailure();
+                  return;
+                }
+
+                console.log('🎯 도커 API로 번호판 좌표 감지 시작...');
+                const plateDetectionResult = await detectLicensePlateCoordinatesWithSize(lastValidImage);
+
+                if (plateDetectionResult && plateDetectionResult.plateDetections.length > 0) {
+                  console.log(`🎯 ${plateDetectionResult.plateDetections.length}개 번호판 좌표 획득`);
+                  setPlateDetections(plateDetectionResult.plateDetections);
+
+                  // 가장 신뢰도 높은 번호판 선택
+                  const bestPlate = plateDetectionResult.plateDetections.reduce((prev, current) =>
+                    prev.confidence > current.confidence ? prev : current
+                  );
+
+                  // 번호판 영역 크롭 (도커 이미지 크기 정보 포함)
+                  const croppedImage = await cropLicensePlateArea(
+                    bestPlate,
+                    isTestMode ? lastValidImage : undefined,
+                    plateDetectionResult.imageSize
+                  );
+                  if (croppedImage) {
+                    console.log('📸 번호판 크롭 완료, OCR 요청 중...');
+                    setCroppedPlateImage(croppedImage);
+
+                    const plateNumber = await sendToSpringAPI(croppedImage);
+
+                    if (plateNumber) {
+                      // 4단계: 처리 완료
+                      console.log('🎉 전체 프로세스 성공 완료!');
+                      handleProcessingSuccess(plateNumber);
+                    } else {
+                      console.log('❌ OCR 처리 실패');
+                      handleProcessingFailure();
+                    }
+                  } else {
+                    console.log('❌ 번호판 크롭 실패');
+                    handleProcessingFailure();
+                  }
+                } else {
+                  console.log('❌ 번호판 좌표 감지 실패');
+                  handleProcessingFailure();
+                }
+
+              } catch (error) {
+                console.error('❌ 차량 감지 후 프로세스 오류:', error);
+                handleProcessingFailure();
+              }
+            }
+          } catch (error) {
+            console.error('🔍 차량 감지 중 오류:', error);
+          }
+        }, 1000); // 1초마다 감지
+      }, 100); // 100ms 후 시작
+    }
+
+    console.log('🔄 리셋 완료, 차량 감지 재시작');
+  }, [isTestMode, detectVehiclesWithCocoSsd, testImage, detectLicensePlateCoordinates, cropLicensePlateArea, sendToSpringAPI, handleProcessingSuccess, handleProcessingFailure]);
+
+  // 대기 상태로 리셋 (기존 함수 유지)
   const resetToWaiting = useCallback(() => {
     setParkingState('waiting');
     setWaitTimer(0);
@@ -551,7 +835,7 @@ const CameraScreen: React.FC = () => {
     }
   }, [isTestMode, testImage, detectVehiclesWithCocoSsd]);
 
-  // 전체 프로세스를 딱 한 번만 실행
+  // 지속적으로 차량 감지 시작
   const startDetection = useCallback(async () => {
     if (hasExecutedOnce) {
       console.log('🚫 이미 실행되었습니다. F5로 새로고침하여 재시작하세요.');
@@ -559,15 +843,132 @@ const CameraScreen: React.FC = () => {
       return;
     }
 
-    console.log('▶️ Start 버튼 클릭됨 (전체 프로세스 한 번만 실행)');
+    console.log('▶️ Start 버튼 클릭됨 - 지속적 차량 감지 시작');
     console.log('현재 상태 - isTestMode:', isTestMode, 'testImage:', !!testImage);
 
     setHasExecutedOnce(true);
     setIsDetecting(true);
+    setParkingState('waiting');
+    setOutputText('1단계: 차량 감지 대기 중...');
 
-    // 즉시 한 번의 프로세스 시작 (반복 없음)
-    await performSingleDetectionProcess();
+    // 지속적으로 차량 감지 시작
+    if (isTestMode) {
+      // 테스트 모드에서는 즉시 프로세스 시작
+      await performSingleDetectionProcess();
+    } else {
+      // 실제 모드에서는 지속적 감지 시작
+      startContinuousVehicleDetection();
+    }
   }, [isTestMode, testImage, hasExecutedOnce]);
+
+  // 지속적으로 차량 감지 (차량이 나타날 때까지 계속 감지)
+  const startContinuousVehicleDetection = useCallback(() => {
+    console.log('🔄 지속적 차량 감지 시작...');
+
+    // 1초마다 차량 감지 시도
+    detectionIntervalRef.current = setInterval(async () => {
+      if (parkingState !== 'waiting') {
+        // 이미 다른 상태로 넘어갔으면 감지 중단
+        return;
+      }
+
+      try {
+        console.log('🔍 차량 감지 시도 중...');
+        const vehicles = await detectVehiclesWithCocoSsd();
+
+        if (vehicles.length > 0) {
+          console.log('✅ 차량 발견! 프로세스 시작');
+          setCarDetections(vehicles);
+
+          // 지속적 감지 중단
+          if (detectionIntervalRef.current) {
+            clearInterval(detectionIntervalRef.current);
+            detectionIntervalRef.current = null;
+          }
+
+          // 차량 발견되면 2→3→4 단계 진행
+          await performVehicleDetectedProcess();
+        }
+      } catch (error) {
+        console.error('🔍 차량 감지 중 오류:', error);
+      }
+    }, 1000); // 1초마다 감지
+  }, [parkingState, detectVehiclesWithCocoSsd]);
+
+  // 차량 감지 후 2→3→4 단계 처리
+  const performVehicleDetectedProcess = useCallback(async () => {
+    try {
+      // 2단계: 차량 감지됨, 2초 대기
+      setParkingState('vehicle_detected');
+      setWaitTimer(2);
+      setOutputText('2단계: 차량 감지됨! 2초 대기 중...');
+
+      for (let i = 2; i > 0; i--) {
+        setWaitTimer(i);
+        console.log(`⏰ 대기 중: ${i}초`);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+
+      // 3단계: 번호판 좌표 감지 및 OCR
+      setParkingState('processing');
+      setOutputText('3단계: 번호판 좌표 감지 중...');
+
+      // 이미지 캡처
+      let lastValidImage: string | null = null;
+      if (isTestMode && testImage) {
+        lastValidImage = testImage;
+      } else {
+        lastValidImage = webcamRef.current?.getScreenshot() || null;
+      }
+
+      if (!lastValidImage) {
+        console.log('❌ 유효한 이미지가 없음');
+        handleProcessingFailure();
+        return;
+      }
+
+      console.log('🎯 도커 API로 번호판 좌표 감지 시작...');
+      const plateDetections = await detectLicensePlateCoordinates(lastValidImage);
+
+      if (plateDetections.length > 0) {
+        console.log(`🎯 ${plateDetections.length}개 번호판 좌표 획득`);
+        setPlateDetections(plateDetections);
+
+        // 가장 신뢰도 높은 번호판 선택
+        const bestPlate = plateDetections.reduce((prev, current) =>
+          prev.confidence > current.confidence ? prev : current
+        );
+
+        // 번호판 영역 크롭
+        const croppedImage = await cropLicensePlateArea(bestPlate, isTestMode ? lastValidImage : undefined);
+        if (croppedImage) {
+          console.log('📸 번호판 크롭 완료, OCR 요청 중...');
+          setCroppedPlateImage(croppedImage);
+
+          const plateNumber = await sendToSpringAPI(croppedImage);
+
+          if (plateNumber) {
+            // 4단계: 처리 완료
+            console.log('🎉 전체 프로세스 성공 완료!');
+            handleProcessingSuccess(plateNumber);
+          } else {
+            console.log('❌ OCR 처리 실패');
+            handleProcessingFailure();
+          }
+        } else {
+          console.log('❌ 번호판 크롭 실패');
+          handleProcessingFailure();
+        }
+      } else {
+        console.log('❌ 번호판 좌표 감지 실패');
+        handleProcessingFailure();
+      }
+
+    } catch (error) {
+      console.error('❌ 차량 감지 후 프로세스 오류:', error);
+      handleProcessingFailure();
+    }
+  }, [isTestMode, testImage, detectLicensePlateCoordinates, cropLicensePlateArea, sendToSpringAPI, handleProcessingSuccess, handleProcessingFailure]);
 
   // 단일 프로세스 실행 (1→2→3→4단계 한 번만)
   const performSingleDetectionProcess = useCallback(async () => {
@@ -718,7 +1119,7 @@ const CameraScreen: React.FC = () => {
               onChange={(e) => setParkingLotName(e.target.value)}
               className="setting-input"
               placeholder="주차장 ID를 입력하세요 (숫자)"
-              disabled={isDetecting}
+              disabled={false}
             />
           </div>
 
@@ -728,7 +1129,7 @@ const CameraScreen: React.FC = () => {
               value={parkingAction}
               onChange={(e) => setParkingAction(e.target.value as ParkingAction)}
               className="setting-select"
-              disabled={isDetecting}
+              disabled={false}
             >
               <option value="enter">입차</option>
               <option value="leave">출차</option>
