@@ -7,9 +7,10 @@ import { YearMonthModal } from '../components/modals/YearMonthModal';
 import { useNavigation } from '@react-navigation/native';
 
 // ✅ API 함수 import
-import { getAccounts } from '../api/accountApi';
+import { getAccounts, setPrimaryAccount } from '../api/accountApi';
 
 type Account = {
+  accountId: number;
   title: string;
   owner: string;
   last4: string;
@@ -33,15 +34,78 @@ export default function WalletScreen() {
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [ymVisible, setYmVisible] = useState(false);
 
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  const initialAccounts: Account[] = useMemo(
+    () => [
+      {
+        accountId: 1,
+        title: 'Vacation',
+        owner: '윤경호',
+        last4: '1234',
+        gradient: ['#010813', '#050F1D', '#10213D', '#132A4E', '#1F4785'],
+        stats: [
+          { label: 'Expenses', value: 46, color: '#4F46E5' },
+          { label: 'Income', value: 32, color: '#0F172A' },
+          { label: 'Savings', value: 22, color: '#2E7D6B' },
+        ],
+      },
+      {
+        accountId: 2,
+        title: 'Clothes',
+        owner: '윤경호',
+        last4: '3421',
+        gradient: ['#2E7D6B', '#1F5F52'],
+        stats: [
+          { label: 'Expenses', value: 40, color: '#4F46E5' },
+          { label: 'Income', value: 40, color: '#0F172A' },
+          { label: 'Savings', value: 20, color: '#2E7D6B' },
+        ],
+      },
+      {
+        accountId: 3,
+        title: 'Food',
+        owner: '윤경호',
+        last4: '5678',
+        gradient: ['#4F46E5', '#3C34B1'],
+        stats: [
+          { label: 'Expenses', value: 40, color: '#4F46E5' },
+          { label: 'Income', value: 40, color: '#0F172A' },
+          { label: 'Savings', value: 20, color: '#2E7D6B' },
+        ],
+      },
+      {
+        accountId: 4,
+        title: 'Transportation',
+        owner: '윤경호',
+        last4: '9012',
+        gradient: ['#0F172A', '#0A0F1C'],
+        stats: [
+          { label: 'Expenses', value: 40, color: '#4F46E5' },
+          { label: 'Income', value: 40, color: '#0F172A' },
+          { label: 'Savings', value: 20, color: '#2E7D6B' },
+        ],
+      },
+    ],
+    [],
+  );
+
+  const [accounts, setAccounts] = useState<Account[]>(initialAccounts);
 
   const current = accounts[currentIndex] ?? accounts[0];
   const isPrimary = currentIndex === primaryIndex;
   const ymLabel = `${selectedYear}.${String(selectedMonth).padStart(2, '0')}`;
 
-  const onPickPrimary = useCallback(() => {
-    setPrimaryIndex(currentIndex);
-  }, [currentIndex]);
+  const onPickPrimary = useCallback(async () => {
+    const selectedAccount = accounts[currentIndex];
+    if (!selectedAccount) return;
+
+    try {
+      await setPrimaryAccount(selectedAccount.accountId);
+      setPrimaryIndex(currentIndex);
+    } catch (error) {
+      console.error('주 계좌 변경에 실패했습니다.', error);
+      // 사용자에게 오류 메시지를 표시하는 로직을 추가할 수 있습니다.
+    }
+  }, [currentIndex, accounts]);
 
   const handlePressAdd = useCallback(() => {
     nav.navigate('AddAccount', {
@@ -74,6 +138,7 @@ export default function WalletScreen() {
         ];
 
         const mappedAccounts = list.map((acc, index) => ({
+          accountId: acc.accountId, // Add accountId
           title: acc.accountName,
           owner: '윤경호', // API 응답에 소유자 정보가 없어서 임시로 하드코딩
           last4: acc.accountNo.slice(-4),
