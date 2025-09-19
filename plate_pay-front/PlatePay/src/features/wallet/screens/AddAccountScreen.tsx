@@ -7,10 +7,9 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { registerAccount } from '../api/accountApi';
+import { registerAccount, verifyAccount } from '../api/accountApi'; // ✅ verifyAccount import 추가
 
 type AddAccountPayload = {
   title: string;
@@ -21,7 +20,7 @@ type AddAccountPayload = {
 
 type RouteParams = {
   onSubmit?: (acc: AddAccountPayload) => void;
-  ownerName?: string;
+  ownerName?: string; // 예금주명(서버에 보낼 값)
 };
 
 const PRIMARY = '#0064FF';
@@ -45,7 +44,8 @@ export default function AddAccountScreen() {
   const { onSubmit, ownerName } = (route.params ?? {}) as RouteParams;
 
   const [alias, setAlias] = useState('');
-  const [number, setNumber] = useState('');
+  const [number, setNumber] = useState(''); // 숫자만
+  const [loading, setLoading] = useState(false); // ✅ 중복요청 방지
 
   const numberRef = useRef<TextInput>(null);
 
@@ -53,30 +53,54 @@ export default function AddAccountScreen() {
   const aliasValid = aliasLen > 0 && aliasLen <= 10;
   const numberFilled = number.trim().length > 0;
 
-  // ✅ 실시간 활성화 기준
-  const isActive = aliasValid && numberFilled;
+  const isActive = aliasValid && numberFilled && !loading;
 
   const handleCancel = () => nav.goBack();
 
   const handleSubmit = async () => {
     if (!isActive) return;
+
+    const accountNo = number; // ✅ 실제 요청에 보낼 계좌번호(숫자만)
+    const accountName = alias ?? ''; // ✅ 예금주명(라우트에서 받음, 없으면 빈 문자열)
+
     try {
-      await registerAccount(number);
+      setLoading(true);
+
+      // 1) 1원 인증 송금 트리거
+      await registerAccount(accountNo);
+
+      // 2) 검증 성공 시 부모에 넘길 payload 미리 구성
+      const payload: AddAccountPayload = {
+        title: alias.trim(),
+        owner: accountName,
+        last4: accountNo.slice(-4).padStart(4, '0'),
+        // 필요 시 서버/은행별 색상 규칙으로 변경
+        gradient: ['#4F46E5', '#06B6D4'],
+      };
+
+      // 3) 인증 화면으로 이동 + validateCode 콜백 주입
       nav.navigate('VerifyAccount', {
-        accountDisplay: `${alias} ${formatAccount(number)}`,
+        accountDisplay: `${alias} ${formatAccount(accountNo)}`,
         onVerified: () => {
           onSubmit?.(payload);
+        },
+        // ✅ 여기서 실제 서버 검증 수행
+        validateCode: async (code: string) => {
+          await verifyAccount(accountNo, code, accountName);
+          return true; // 예외 없이 끝나면 성공
         },
       });
     } catch (error) {
       console.error('계좌 등록 중 오류 발생:', error);
-      // 사용자에게 오류 메시지 표시 (예: Toast, Alert)
+      // TODO: Toast/Alert 등 사용자 피드백
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <View style={s.container}>
-      {/* WalletScreen과 동일 규격 헤더 */}
+      {/* Header */}
       <View style={s.header}>
         <Pressable style={s.iconBtn} onPress={handleCancel} hitSlop={8}>
           <Text style={s.icon}>{'<'}</Text>
@@ -94,9 +118,7 @@ export default function AddAccountScreen() {
           <View style={s.field}>
             <View style={s.labelRow}>
               <Text style={s.label}>계좌 별명</Text>
-              <Text
-                style={[s.counter, aliasValid ? s.counterOk : s.counterBad]}
-              >
+              <Text style={[s.counter, aliasValid ? s.counterOk : s.counterBad]}>
                 {aliasLen}/10
               </Text>
             </View>
@@ -137,7 +159,7 @@ export default function AddAccountScreen() {
           </View>
         </View>
 
-        {/* 하단 버튼 (실시간 활성화) */}
+        {/* 하단 버튼 */}
         <View style={s.footer}>
           <Pressable
             style={[s.btn, s.btnGray]}
@@ -151,9 +173,7 @@ export default function AddAccountScreen() {
             disabled={!isActive}
             onPress={handleSubmit}
           >
-            <Text style={s.btnPrimaryText}>
-              등록
-            </Text>
+            <Text style={s.btnPrimaryText}>{loading ? '등록 중...' : '등록'}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -163,7 +183,6 @@ export default function AddAccountScreen() {
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFFFFF' },
-
   header: {
     height: 150,
     paddingHorizontal: 16,
@@ -172,35 +191,15 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
   },
   headerTitle: { fontSize: 18, fontWeight: '700', color: '#111' },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 18,
-  },
+  iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 18 },
   icon: { fontSize: 18, color: '#111' },
-
-  body: {
-    flex: 1,
-    paddingHorizontal: 60,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
+  body: { flex: 1, paddingHorizontal: 60, alignItems: 'center', justifyContent: 'center' },
   field: { width: '100%' },
-
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { fontSize: 13, color: '#6B7280', marginBottom: 8, marginLeft: 12 },
-
   counter: { fontSize: 12, marginRight: 12 },
   counterOk: { color: '#6B7280' },
   counterBad: { color: '#EF4444', fontWeight: '600' },
-
   input: {
     height: 44,
     paddingHorizontal: 16,
@@ -209,16 +208,8 @@ const s = StyleSheet.create({
     color: '#111827',
     borderWidth: 0,
   },
-
   helper: { marginTop: 6, marginLeft: 12, fontSize: 12, color: '#9CA3AF' },
-  error: {
-    marginTop: 6,
-    marginLeft: 12,
-    fontSize: 12,
-    color: '#EF4444',
-    fontWeight: '600',
-  },
-
+  error: { marginTop: 6, marginLeft: 12, fontSize: 12, color: '#EF4444', fontWeight: '600' },
   footer: {
     paddingHorizontal: 24,
     paddingTop: 10,
@@ -227,16 +218,9 @@ const s = StyleSheet.create({
     gap: 12,
     justifyContent: 'center',
   },
-  btn: {
-    flex: 1,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  btn: { flex: 1, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   btnGray: { backgroundColor: '#E5E7EB' },
   btnGrayText: { color: '#111827', fontWeight: '700' },
-  
   btnPrimary: { backgroundColor: PRIMARY },
   btnPrimaryDisabled: { backgroundColor: '#A5B4FC' },
   btnPrimaryText: { color: '#FFFFFF', fontWeight: '700' },
