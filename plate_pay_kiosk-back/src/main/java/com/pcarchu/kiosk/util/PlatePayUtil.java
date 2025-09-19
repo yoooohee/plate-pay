@@ -87,7 +87,7 @@ public class PlatePayUtil {
 
         try {
             UriComponents uri = UriComponentsBuilder
-                    .fromHttpUrl(platePayUrl + "/api/v1/order-histories/")
+                    .fromHttpUrl(platePayUrl + "/api/v1/order-histories")
                     .build()
                     .encode();
 
