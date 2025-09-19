@@ -1,3 +1,4 @@
+// components/MapViewKakao.tsx
 import React, { useImperativeHandle, useMemo, useRef } from 'react';
 import { StyleSheet, ViewStyle } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -11,6 +12,11 @@ type Props = {
   onMarkerClick?: (id: string) => void;
   onLocateOk?: (coords: { latitude: number; longitude: number }) => void;
   onLocateError?: (reason: string | number) => void;
+
+  /** ✅ ready 시 자동으로 내 위치로 이동: 'if-granted' | 'always' | false */
+  autoLocateOnReady?: 'if-granted' | 'always' | false;
+  /** ✅ 네이티브 권한이 이미 허용된 상태인지(선택) */
+  hasNativeLocationPermission?: boolean;
 };
 
 export type MapViewKakaoHandle = {
@@ -34,7 +40,7 @@ const makeHtml = (JS_KEY: string, partners: Partner[]) => `
     });
 
     const zoomControl = new kakao.maps.ZoomControl();
-    map.addControl(zoomControl, kakao.maps.ControlPosition.BOTTOMRIGHT);
+    map.addControl(zoomControl, kakao.maps.ControlPosition.CENTERRIGHT);
 
     partners.forEach(p=>{
       const m = new kakao.maps.Marker({ position: new kakao.maps.LatLng(p.lat,p.lng), clickable:true });
@@ -78,10 +84,21 @@ const makeHtml = (JS_KEY: string, partners: Partner[]) => `
 `;
 
 const MapViewKakao = React.forwardRef<MapViewKakaoHandle, Props>(({
-  jsKey, partners, style, onReady, onMarkerClick, onLocateOk, onLocateError,
+  jsKey,
+  partners,
+  style,
+  onReady,
+  onMarkerClick,
+  onLocateOk,
+  onLocateError,
+  autoLocateOnReady = 'if-granted',
+  hasNativeLocationPermission,
 }, ref) => {
   const webRef = useRef<WebView>(null);
   const html = useMemo(() => makeHtml(jsKey, partners), [jsKey, partners]);
+
+  // ✅ ready에서 중복 호출 방지
+  const didAutoLocateRef = useRef(false);
 
   useImperativeHandle(ref, () => ({
     locateMe: () => webRef.current?.injectJavaScript('window.locateMe && window.locateMe(); true;'),
@@ -97,10 +114,37 @@ const MapViewKakao = React.forwardRef<MapViewKakaoHandle, Props>(({
       javaScriptEnabled
       domStorageEnabled
       geolocationEnabled
-      onMessage={(e) => {
+      // ⚠️ 필요시 안드로이드에서 WebView 권한 팝업 자동 수락:
+      // onGeolocationPermissionsShowPrompt={(e: any) => {
+      //   // RN WebView 버전에 따라 이벤트 형태가 다를 수 있어 안전하게 분기
+      //   const grant = e?.grant || e?.nativeEvent?.grant || e?.nativeEvent?.permissionHandler;
+      //   if (typeof grant === 'function') {
+      //     // 최신 grant(): void, 구버전 permissionHandler(allow, retain)
+      //     try { grant(true, false); } catch { grant(); }
+      //   }
+      // }}
+      onMessage={(evt) => {
         try {
-          const data = JSON.parse(e.nativeEvent.data || '{}');
-          if (data?.type === 'ready') onReady?.();
+          const data = JSON.parse(evt.nativeEvent.data || '{}');
+
+          if (data?.type === 'ready') {
+            onReady?.();
+
+            if (!didAutoLocateRef.current) {
+              const shouldAuto =
+                autoLocateOnReady === 'always' ||
+                (autoLocateOnReady === 'if-granted' && hasNativeLocationPermission);
+
+              if (shouldAuto) {
+                didAutoLocateRef.current = true;
+                // 살짝 지연해 WebView 측 준비를 보장
+                setTimeout(() => {
+                  webRef.current?.injectJavaScript('window.locateMe && window.locateMe(); true;');
+                }, 0);
+              }
+            }
+          }
+
           if (data?.type === 'markerClick') onMarkerClick?.(data.id);
           if (data?.type === 'locOk') onLocateOk?.(data.coords);
           if (data?.type === 'locError') onLocateError?.(String(data.reason));

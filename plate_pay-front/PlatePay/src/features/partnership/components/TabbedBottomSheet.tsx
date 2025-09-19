@@ -23,9 +23,9 @@ const { height: H, width: W } = Dimensions.get('window');
 const SNAP = { open: 84, mid: H * 0.45, closed: H - 140 };
 const THRESH = 6;
 const PADDING = 16;
-const DIST_W = 80;
+// const DIST_W = 80; // ▽ parking UI에서만 사용하던 상수 → 주석 처리
 
-type Tab = 'shop' | 'parking';
+type Tab = 'shop' /* | 'parking' */;
 
 type ShopItem = Partner & {
   hours?: string;
@@ -34,19 +34,19 @@ type ShopItem = Partner & {
   parkingName?: string;
   phone?: string;            // ✅ 전화번호(표시/호출에 사용)
 };
-type ParkingItem = Partner & { price?: number };
+// type ParkingItem = Partner & { price?: number }; // ▽ parking 타입 주석
 
 type Props = {
   activeTab: Tab;
   onChangeTab: (t: Tab) => void;
 
   shopItems?: ShopItem[];
-  parkingItems?: ParkingItem[];
+  // parkingItems?: ParkingItem[]; // ▽ 주석 처리
 
   distances?: Record<string, number>;
 
   onPressShop?: (p: ShopItem) => void;
-  onPressParking?: (p: ParkingItem) => void;
+  // onPressParking?: (p: ParkingItem) => void; // ▽ 주석 처리
 };
 
 /** -------------------- DUMMY DATA -------------------- **/
@@ -95,52 +95,24 @@ const DUMMY_SHOPS: ShopItem[] = [
   },
 ];
 
-const DUMMY_PARKINGS: ParkingItem[] = [
-  {
-    id: 'p1',
-    name: '하남2지구 임시공영주차장',
-    addr: '광주광역시 광산구 오선동 549-1',
-    lat: 37.4979,
-    lng: 127.0276,
-    dis: 60,
-    price: 2000,
-  },
-  {
-    id: 'p2',
-    name: '시청 공영주차장',
-    addr: '서울특별시 중구 세종대로 110',
-    lat: 37.5665,
-    lng: 126.978,
-    dis: 380,
-    price: 2000,
-  },
-  {
-    id: 'p3',
-    name: '강남 공영주차장',
-    addr: '서울특별시 강남구 테헤란로 231',
-    lat: 37.504,
-    lng: 127.024,
-    dis: 520,
-    price: 2500,
-  },
-];
+// const DUMMY_PARKINGS: ParkingItem[] = [ ... ]; // ▽ parking 더미 주석
 
 /** -------------------- COMPONENT -------------------- **/
 export default function TabbedBottomSheet({
   activeTab,
   onChangeTab,
   shopItems,
-  parkingItems,
+  // parkingItems,
   distances,
   onPressShop,
-  onPressParking,
+  // onPressParking,
 }: Props) {
   const sheetY = useRef(new Animated.Value(SNAP.mid)).current;
   const startY = useRef(SNAP.mid);
   const [listScrollEnabled, setListScrollEnabled] = useState(true);
 
-  // Tabs animation
-  const tabAnim = useRef(new Animated.Value(activeTab === 'shop' ? 0 : 1)).current;
+  // Tabs animation (이제 단일 탭이므로 이동 애니메이션은 0 고정)
+  const tabAnim = useRef(new Animated.Value(0)).current;
   const contentAnim = useRef(new Animated.Value(1)).current;
   const [tabsWidth, setTabsWidth] = useState(0);
   const onTabsLayout = (e: LayoutChangeEvent) => setTabsWidth(e.nativeEvent.layout.width);
@@ -151,13 +123,7 @@ export default function TabbedBottomSheet({
   });
 
   useEffect(() => {
-    Animated.spring(tabAnim, {
-      toValue: activeTab === 'shop' ? 0 : 1,
-      useNativeDriver: true,
-      friction: 10,
-      tension: 120,
-    }).start();
-
+    // activeTab 변해도 이제 항상 'shop'만 사용
     contentAnim.setValue(0);
     Animated.timing(contentAnim, {
       toValue: 1,
@@ -196,15 +162,12 @@ export default function TabbedBottomSheet({
   ).current;
 
   const shops = (shopItems?.length ? shopItems : DUMMY_SHOPS) as ShopItem[];
-  const parks = (parkingItems?.length ? parkingItems : DUMMY_PARKINGS) as ParkingItem[];
-  const data = activeTab === 'shop' ? shops : parks;
+  // const parks = (parkingItems?.length ? parkingItems : DUMMY_PARKINGS) as ParkingItem[];
+  const data = shops; // ← 항상 매장 리스트만 노출
 
-  // indicator movement
+  // indicator (단일 탭: 전체 폭 사용 + 이동 없음)
   const innerW = Math.max(0, tabsWidth - PADDING * 2);
-  const indicatorTranslateX = tabAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, innerW / 2 || 0],
-  });
+  const indicatorTranslateX = 0;
 
   // ✅ 전화 모달 열기
   const openDialModal = (raw?: string) => {
@@ -237,21 +200,24 @@ export default function TabbedBottomSheet({
           <View style={styles.grabberBar} />
         </View>
 
-        {/* Tabs with sliding indicator */}
+        {/* Tabs (매장만 표시) */}
         <View style={styles.tabsWrap} onLayout={onTabsLayout}>
           <Animated.View
             pointerEvents="none"
             style={[
               styles.tabsIndicator,
-              { left: PADDING, width: innerW / 2, transform: [{ translateX: indicatorTranslateX }] },
+              { left: PADDING, width: innerW, transform: [{ translateX: indicatorTranslateX }] },
             ]}
           />
           <Pressable style={styles.tabBtn} onPress={() => onChangeTab('shop')}>
-            <Text style={[styles.tabText, activeTab === 'shop' && styles.tabTextActive]}>매장</Text>
+            <Text style={[styles.tabText, styles.tabTextActive]}>매장</Text>
           </Pressable>
+
+          {/* ▽ 주차 탭 전체 주석
           <Pressable style={styles.tabBtn} onPress={() => onChangeTab('parking')}>
             <Text style={[styles.tabText, activeTab === 'parking' && styles.tabTextActive]}>주차장</Text>
           </Pressable>
+          */}
         </View>
 
         {/* List with fade+slide animation */}
@@ -275,22 +241,14 @@ export default function TabbedBottomSheet({
             scrollEnabled={listScrollEnabled}
             contentContainerStyle={{ paddingBottom: 24 }}
             ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-            renderItem={({ item }) =>
-              activeTab === 'shop' ? (
-                <ShopRow
-                  item={item as ShopItem}
-                  onPress={() => onPressShop?.(item as ShopItem)}
-                  dist={fmtDist(item.dis ?? distances?.[item.id])}
-                  onPressCall={openDialModal} // ✅ 전화 모달 오픈
-                />
-              ) : (
-                <ParkingRow
-                  item={item as ParkingItem}
-                  onPress={() => onPressParking?.(item as ParkingItem)}
-                  dist={fmtDist(item.dis ?? distances?.[item.id])}
-                />
-              )
-            }
+            renderItem={({ item }) => (
+              <ShopRow
+                item={item as ShopItem}
+                onPress={() => onPressShop?.(item as ShopItem)}
+                dist={fmtDist(item.dis ?? distances?.[item.id])}
+                onPressCall={openDialModal} // ✅ 전화 모달 오픈
+              />
+            )}
             showsVerticalScrollIndicator={false}
           />
         </Animated.View>
@@ -366,6 +324,7 @@ function ShopRow({
   );
 }
 
+/* ▽ ParkingRow 전체 주석
 function ParkingRow({
   item,
   dist,
@@ -379,29 +338,11 @@ function ParkingRow({
 
   return (
     <Pressable style={styles.rowCol} onPress={onPress}>
-      <View style={styles.topGroup}>
-        <View style={styles.headerRow}>
-          <Text style={styles.pTitle}>{item.name}</Text>
-          <Text style={styles.pDistTop}>{dist}</Text>
-        </View>
-        <Text style={styles.pAddr} numberOfLines={1}>{item.addr}</Text>
-      </View>
-      <View style={{ flex: 1 }} />
-      <View style={styles.bottomGroup}>
-        <View style={styles.priceTableRight}>
-          <View style={styles.priceRowRight}>
-            <Text style={styles.priceLabelRight}>기본(30분)</Text>
-            <Text style={styles.priceValue}>{priceText}</Text>
-          </View>
-          <View style={styles.priceRowRight}>
-            <Text style={[styles.priceLabelRight, { fontWeight: '600' }]}>30분당</Text>
-            <Text style={styles.priceValue}>{priceText}</Text>
-          </View>
-        </View>
-      </View>
+      ...
     </Pressable>
   );
 }
+*/
 
 /** -------------------- Styles -------------------- **/
 const styles = StyleSheet.create({
@@ -465,31 +406,7 @@ const styles = StyleSheet.create({
   parkingText: { fontSize: 13, color: '#111' },
   parkingLabel: { color: '#6B7280', fontWeight: '700' },
 
-  /* Parking row (상/하) */
-  rowCol: {
-    flexDirection: 'column',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    minHeight: 140,
-    gap: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
-  },
-  topGroup: { gap: 6 },
-  headerRow: { position: 'relative', paddingRight: DIST_W },
-  pTitle: { fontSize: 16, fontWeight: '700', color: '#111', lineHeight: 22, width: '100%', flexWrap: 'wrap' },
-  pDistTop: { position: 'absolute', right: 0, top: 0, minWidth: DIST_W - 8, textAlign: 'right', fontSize: 12, color: '#6B7280' },
-  pAddr: { fontSize: 13, color: '#111', lineHeight: 19, width: '100%' },
-
-  bottomGroup: { alignSelf: 'flex-end', alignItems: 'flex-end', justifyContent: 'flex-end', width: '100%' },
-  priceTableRight: { alignItems: 'flex-end', gap: 4 },
-  priceRowRight: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', width: '100%' },
-  priceLabelRight: { textAlign: 'right', fontSize: 11, color: '#111', marginRight: 14 },
-  priceValue: { fontSize: 12, fontWeight: '700', color: '#111', textAlign: 'right' },
-
-  /* 호환 */
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginTop: 2 },
-  priceLabel: { minWidth: 64, textAlign: 'right', fontSize: 11, color: '#111' },
+  /* ▽ Parking 전용 스타일들은 제거/주석 (rowCol, priceTable 등) */
 
   /* 기타 */
   dist: { marginLeft: 8, fontSize: 12, color: '#6B7280' },
