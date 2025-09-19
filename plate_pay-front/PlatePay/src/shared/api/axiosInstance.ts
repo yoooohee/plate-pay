@@ -14,9 +14,12 @@ export const axiosInstance = axios.create({
 axiosInstance.interceptors.request.use(
   config => {
     const { accessToken } = useAuthStore.getState();
+    // ✅ 토큰 존재 여부와 헤더 추가 과정을 로그로 확인합니다.
+    console.log('Axios Interceptor: Attaching token:', accessToken);
     if (accessToken) {
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
+    console.log('Axios Interceptor: Final Headers:', config.headers);
     return config;
   },
   error => Promise.reject(error),
