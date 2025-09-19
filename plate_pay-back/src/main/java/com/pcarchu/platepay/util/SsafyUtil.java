@@ -16,11 +16,12 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
-import java.util.UUID;
+import java.time.ZoneId;
 
 
 @Slf4j
@@ -31,11 +32,18 @@ public class SsafyUtil {
     @Value("${ssafy.api.key}")
     private String key;
 
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+    private static final DateTimeFormatter DATE8 = DateTimeFormatter.ofPattern("yyyyMMdd");
+    private static final DateTimeFormatter TIME6 = DateTimeFormatter.ofPattern("HHmmss");
+    private static final DateTimeFormatter DT14  = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
     private Map<String, Object> buildHeader(String apiName, String apiServiceCode, String userKey) {
+        ZonedDateTime now = ZonedDateTime.now(KST);
+
         Map<String, Object> header = new HashMap<>();
         header.put("apiName", apiName);
-        header.put("transmissionDate", LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")));
-        header.put("transmissionTime", LocalTime.now().format(DateTimeFormatter.ofPattern("HHmmss")));
+        header.put("transmissionDate", now.format(DATE8));
+        header.put("transmissionTime", now.format(TIME6));
         header.put("institutionCode", "00100");
         header.put("fintechAppNo", "001");
         header.put("apiServiceCode", apiServiceCode);
