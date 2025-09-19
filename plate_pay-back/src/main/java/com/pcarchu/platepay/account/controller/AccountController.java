@@ -27,7 +27,7 @@ public class AccountController {
     private final ResponseDto responseDto;
 
     @Operation(summary = "사용자 계좌 조회", description = "사용자가 등록한 계좌를 조회합니다.")
-    @GetMapping("/")
+    @GetMapping
     public ResponseEntity<?> getAccounts(@AuthenticationPrincipal Member loginMember) {
         try {
             log.info("getAccounts occurred!");
