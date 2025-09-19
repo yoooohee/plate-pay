@@ -49,7 +49,7 @@ public class SecurityConfig {
     @Order(SecurityProperties.BASIC_AUTH_ORDER)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/v1/plates/scan", "/api/v1/members/password-validation", "/api/v1/order-histories/**"))
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/v1/plates/scan", "/api/v1/members/password-validation", "/api/v1/order-histories/**", "/api/v1/accounts/**"))
                 .formLogin(form -> form.disable())
                 .httpBasic(basic->basic.disable())
                 .sessionManagement(configurer->configurer.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
