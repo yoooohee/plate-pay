@@ -1,5 +1,7 @@
 package com.pcarchu.platepay.member.domain.entity;
 
+import com.pcarchu.platepay.account.domain.entity.Account;
+import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.common.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.*;
@@ -45,7 +47,7 @@ public class Member extends BaseTimeEntity {
 
     @Comment("페이 활성화")
     @Column(name = "is_active")
-    private Boolean isActive = false;
+    private Boolean isActive;
 
     @Comment("결제 비밀번호")
     @Column(name = "pay_pwd")
@@ -59,6 +61,12 @@ public class Member extends BaseTimeEntity {
     @ElementCollection(fetch = FetchType.EAGER)
     private List<String> roles = new ArrayList<>();
 
+    @OneToMany(mappedBy = "member", fetch=FetchType.EAGER)
+    private List<Car> cars = new ArrayList<>();
+
+    @OneToMany(mappedBy = "member", fetch=FetchType.EAGER)
+    private List<Account> accounts = new ArrayList<>();
+
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return this.roles.stream()
                 .map(SimpleGrantedAuthority::new)
@@ -69,12 +77,18 @@ public class Member extends BaseTimeEntity {
         this.name = name;
     }
 
+    public void changeNickname(String nickname) { this.nickname = nickname;}
+
     public void changePhoneNum(String phoneNum) {
         this.phoneNum = phoneNum;
     }
 
     public void changePayPwd(String payPwd) {
         this.payPwd = payPwd;
+    }
+
+    public void changeIsActive(boolean newValue) {
+        this.isActive = newValue;
     }
 
     @Builder

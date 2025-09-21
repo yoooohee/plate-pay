@@ -3,6 +3,7 @@ package com.pcarchu.platepay.security.filter;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.domain.repository.MemberRepository;
 import com.pcarchu.platepay.security.provider.TokenProvider;
+import com.pcarchu.platepay.token.domain.repository.StaleTokenRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,6 +25,7 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final MemberRepository memberRepository;
+    private final StaleTokenRepository staleTokenRepository;
     private final TokenProvider tokenProvider;
 
     @Override
@@ -60,6 +62,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
+            if (staleTokenRepository.findByAccessToken(token).isPresent()) {
+                unauthorized(response, "stale token");
+                return;
+            }
+
             if (tokenProvider.validateToken(token)) {
                 String email = tokenProvider.validateAndGetEmail(token);
                 Member member = memberRepository.findByEmail(email).orElse(null);
