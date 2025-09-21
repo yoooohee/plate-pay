@@ -43,8 +43,8 @@ public class StoreController {
 		}
 	}
 
-	@Operation(summary = "매장/주차장 검색", description = "위도/경도, 매장유형, 키워드로 매장을 검색합니다.")
-	@GetMapping("/search")
+	@Operation(summary = "매장 검색", description = "위도/경도, 매장유형, 키워드로 매장을 검색합니다.")
+	@GetMapping("/search/stores")
 	public ResponseEntity<?> searchStores(
 		@Parameter(description = "사용자 현재 위도", example = "35.1796")
 		@RequestParam double lat,
@@ -75,8 +75,8 @@ public class StoreController {
 		}
 	}
 
-	@Operation(summary = "차장 검색", description = "위도/경도, 매장유형, 키워드로 주차장을 검색합니다.")
-	@GetMapping("/search")
+	@Operation(summary = "주차장 검색", description = "위도/경도, 매장유형, 키워드로 주차장을 검색합니다.")
+	@GetMapping("/search/parkingLots")
 	public ResponseEntity<?> searchParkingLots(
 		@Parameter(description = "사용자 현재 위도", example = "35.1796")
 		@RequestParam double lat,
