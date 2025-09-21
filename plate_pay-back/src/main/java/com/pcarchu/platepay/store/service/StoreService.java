@@ -37,7 +37,7 @@ public class StoreService {
 	/**
 	 * 근접 매장 + 주차장 검색 (ES 기반)
 	 */
-	public CombinedSearchResult search(
+	public StoreSearchResults searchStores(
 		double lat,
 		double lon,
 		StoreType type,
@@ -45,9 +45,20 @@ public class StoreService {
 		Pageable pageable
 	) {
 		Page<StoreResponseDto.SearchHit> stores = storeRepository.search(lat, lon, type, keyword, pageable);
+
+
+		return new StoreSearchResults(stores);
+	}
+
+	public ParkingLotSearchResults searchParkingLots(
+		double lat,
+		double lon,
+		String keyword,
+		Pageable pageable
+	) {
 		Page<ParkingLotResponseDto.SearchHit> parkingLots = parkingLotRepositoryEs.search(lat, lon, keyword, pageable);
 
-		return new CombinedSearchResult(stores, parkingLots);
+		return new ParkingLotSearchResults(parkingLots);
 	}
 
 	// === DTO 변환 ===
@@ -68,8 +79,13 @@ public class StoreService {
 	/**
 	 * 매장 + 주차장 통합 검색 응답 DTO
 	 */
-	public record CombinedSearchResult(
-		Page<StoreResponseDto.SearchHit> stores,
+	public record StoreSearchResults(
+		Page<StoreResponseDto.SearchHit> stores
+	) {}
+
+	public record ParkingLotSearchResults(
 		Page<ParkingLotResponseDto.SearchHit> parkingLots
 	) {}
+
+
 }
