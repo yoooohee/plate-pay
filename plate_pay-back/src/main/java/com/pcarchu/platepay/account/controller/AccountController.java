@@ -104,7 +104,7 @@ public class AccountController {
             return responseDto.fail(e.getMessage(), HttpStatus.NOT_FOUND);
         } catch (Exception e) {
             log.error("getAccountStats error occurred!", e);
-            return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+            return responseDto.fail("Interner server error", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }

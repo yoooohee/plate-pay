@@ -1,5 +1,8 @@
 package com.pcarchu.platepay.store.controller;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.pcarchu.platepay.common.dto.ResponseDto;
 import com.pcarchu.platepay.store.domain.enums.StoreType;
 import com.pcarchu.platepay.store.dto.StoreResponseDto;
@@ -41,8 +44,8 @@ public class StoreController {
 	}
 
 	@Operation(summary = "매장 검색", description = "위도/경도, 매장유형, 키워드로 매장을 검색합니다.")
-	@GetMapping("/search")
-	public ResponseEntity<?> search(
+	@GetMapping("/search/stores")
+	public ResponseEntity<?> searchStores(
 		@Parameter(description = "사용자 현재 위도", example = "35.1796")
 		@RequestParam double lat,
 
@@ -59,11 +62,45 @@ public class StoreController {
 		Pageable pageable
 	) {
 		try {
-			Page<StoreResponseDto.SearchHit> page =
-				storeService.search(lat, lon, type, keyword, pageable);
-			return responseDto.success(page);
+			StoreService.StoreSearchResults result =
+				storeService.searchStores(lat, lon, type, keyword, pageable);
+
+			Map<String, Object> response = new HashMap<>();
+			response.put("stores", result.stores());
+
+			return responseDto.success(response);
 		} catch (Exception e) {
 			log.error("근접 매장 검색 오류", e);
+			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	@Operation(summary = "주차장 검색", description = "위도/경도, 매장유형, 키워드로 주차장을 검색합니다.")
+	@GetMapping("/search/parkingLots")
+	public ResponseEntity<?> searchParkingLots(
+		@Parameter(description = "사용자 현재 위도", example = "35.1796")
+		@RequestParam double lat,
+
+		@Parameter(description = "사용자 현재 경도", example = "129.0756")
+		@RequestParam double lon,
+
+
+		@Parameter(description = "검색 키워드", example = "삼겹살")
+		@RequestParam(required = false) String keyword,
+
+		@Parameter(description = "페이지네이션 (size, page, sort 지원)", hidden = true)
+		Pageable pageable
+	) {
+		try {
+			StoreService.ParkingLotSearchResults result =
+				storeService.searchParkingLots(lat, lon, keyword, pageable);
+
+			Map<String, Object> response = new HashMap<>();
+			response.put("parkingLots", result.parkingLots());
+
+			return responseDto.success(response);
+		} catch (Exception e) {
+			log.error("근접 주차장 검색 오류", e);
 			return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
 		}
 	}

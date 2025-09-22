@@ -1,28 +1,27 @@
 package com.pcarchu.platepay.store.dto.searchdoc;
 
-import lombok.*;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.elasticsearch.annotations.*;
-import org.springframework.data.elasticsearch.core.geo.GeoPoint;
+import org.springframework.data.elasticsearch.annotations.Document;
+import org.springframework.data.elasticsearch.annotations.Field;
+import org.springframework.data.elasticsearch.annotations.FieldType;
 
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 @Document(indexName = "store")
 public class StoreDoc {
 
-	@Id
-	@Field(name = "store_uid", type = FieldType.Long)
+	@Field(name = "store_uid", type = FieldType.Integer)
 	private Long storeUid;
 
-	@Field(name = "store_name", type = FieldType.Text, analyzer = "nori")
+	@Field(name = "store_name", type = FieldType.Text)
 	private String storeName;
 
 	@Field(name = "store_type", type = FieldType.Keyword)
 	private String storeType;
 
-	@Field(name = "store_type_desc", type = FieldType.Text)
-	private String storeTypeDesc;
-
-	@Field(type = FieldType.Text)
+	@Field(name = "address", type = FieldType.Text)
 	private String address;
 
 	@Field(name = "road_address", type = FieldType.Text)
@@ -34,7 +33,30 @@ public class StoreDoc {
 	@Field(name = "store_url", type = FieldType.Keyword)
 	private String storeUrl;
 
-	@GeoPointField
-	private GeoPoint location;
-}
+	@Field(name = "open_time", type = FieldType.Keyword)
+	private String openTime;
 
+	@Field(name = "close_time", type = FieldType.Keyword)
+	private String closeTime;
+
+	@Field(name = "location", type = FieldType.Object)
+	private Location location;
+
+	@Field(name = "parking_lot", type = FieldType.Object)
+	private ParkingLotDoc parkingLot;
+
+	@Getter @Setter
+	public static class Location {
+		private Double lat;
+		private Double lon;
+	}
+
+	@Getter @Setter
+	public static class ParkingLotDoc {
+		@Field(name = "parking_lot_uid", type = FieldType.Integer)
+		private Long parkingLotUid;
+
+		@Field(name = "parking_lot_name", type = FieldType.Text)
+		private String parkingLotName;
+	}
+}
