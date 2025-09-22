@@ -10,10 +10,10 @@ import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
 
-//@Configuration
+@Configuration
 public class FcmConfig {
 
-    //@Bean
+    @Bean
     public FirebaseApp firebaseApp() throws IOException {
         String base64 = System.getenv("FIREBASE_CREDENTIALS_BASE64");
         if (base64 != null && !base64.isBlank()) {
@@ -34,7 +34,7 @@ public class FcmConfig {
         }
     }
 
-    //@Bean
+    @Bean
     public FirebaseMessaging firebaseMessaging(FirebaseApp app) {
         return FirebaseMessaging.getInstance(app);
     }
