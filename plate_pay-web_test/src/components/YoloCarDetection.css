@@ -511,6 +511,271 @@
 }
 
 /* 반응형 디자인 */
+/* 주차장 시스템 스타일 */
+.parking-system-section {
+  background: white;
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.mode-selection {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.mode-btn {
+  padding: 12px 25px;
+  border: 2px solid #3498db;
+  background: white;
+  color: #3498db;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.mode-btn:hover {
+  background: #e8f4fd;
+}
+
+.mode-btn.active {
+  background: #3498db;
+  color: white;
+}
+
+.mode-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.parking-status {
+  margin-bottom: 25px;
+}
+
+.parking-status h3 {
+  color: #2c3e50;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.status-steps {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+}
+
+.status-steps::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #e9ecef;
+  z-index: 1;
+}
+
+.status-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+  position: relative;
+  z-index: 2;
+  min-width: 120px;
+  text-align: center;
+}
+
+.status-step.active {
+  background: #e8f4fd;
+  border: 2px solid #3498db;
+}
+
+.status-step.completed {
+  background: #d4edda;
+  border: 2px solid #28a745;
+}
+
+.step-number, .step-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #6c757d;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.status-step.active .step-number {
+  background: #3498db;
+}
+
+.status-step.completed .step-number, .status-step.completed .step-icon {
+  background: #28a745;
+}
+
+.step-text {
+  font-size: 0.9rem;
+  color: #495057;
+  font-weight: 500;
+}
+
+.status-step.active .step-text {
+  color: #2c3e50;
+  font-weight: 600;
+}
+
+.webcam-controls {
+  text-align: center;
+}
+
+.video-container {
+  position: relative;
+  display: inline-block;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.control-buttons {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.start-btn, .stop-btn, .system-btn {
+  padding: 12px 25px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.start-btn {
+  background: #28a745;
+  color: white;
+}
+
+.start-btn:hover {
+  background: #218838;
+  transform: translateY(-2px);
+}
+
+.stop-btn {
+  background: #dc3545;
+  color: white;
+}
+
+.stop-btn:hover {
+  background: #c82333;
+  transform: translateY(-2px);
+}
+
+.system-btn {
+  background: #17a2b8;
+  color: white;
+}
+
+.system-btn:hover:not(:disabled) {
+  background: #138496;
+  transform: translateY(-2px);
+}
+
+.system-btn:disabled {
+  background: #6c757d;
+  cursor: not-allowed;
+}
+
+/* 피드백 오버레이 스타일 */
+.feedback-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+.feedback-overlay.success {
+  background: rgba(40, 167, 69, 0.9);
+}
+
+.feedback-overlay.failure {
+  background: rgba(220, 53, 69, 0.9);
+}
+
+.feedback-content {
+  text-align: center;
+  color: white;
+  padding: 30px;
+  border-radius: 15px;
+  background: rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(5px);
+}
+
+.feedback-icon {
+  font-size: 4rem;
+  margin-bottom: 15px;
+  animation: bounceIn 0.8s ease;
+}
+
+.feedback-title {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.feedback-subtitle {
+  font-size: 1.1rem;
+  margin-bottom: 15px;
+  opacity: 0.9;
+}
+
+.feedback-timer {
+  font-size: 1rem;
+  opacity: 0.8;
+  font-weight: 500;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bounceIn {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
 @media (max-width: 768px) {
   .yolo-detection-container {
     padding: 15px;
@@ -539,5 +804,40 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 5px;
+  }
+
+  .mode-selection {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .mode-btn {
+    width: 250px;
+  }
+
+  .status-steps {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .status-steps::before {
+    display: none;
+  }
+
+  .control-buttons {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .start-btn, .stop-btn, .system-btn {
+    width: 200px;
+  }
+
+  .feedback-title {
+    font-size: 1.5rem;
+  }
+
+  .feedback-subtitle {
+    font-size: 1rem;
   }
 }
