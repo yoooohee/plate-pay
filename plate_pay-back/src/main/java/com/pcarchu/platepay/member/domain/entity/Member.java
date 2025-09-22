@@ -1,5 +1,7 @@
 package com.pcarchu.platepay.member.domain.entity;
 
+import com.pcarchu.platepay.account.domain.entity.Account;
+import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.common.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.*;
@@ -28,7 +30,7 @@ public class Member extends BaseTimeEntity {
     private String name;
 
     @Comment("닉네임")
-    @Column(name = "nickname", length = 50, nullable = false)
+    @Column(name = "nickname", length = 50, nullable = true)
     private String nickname;
 
     @Comment("이메일")
@@ -51,9 +53,19 @@ public class Member extends BaseTimeEntity {
     @Column(name = "pay_pwd")
     private String payPwd;
 
+    @Comment("사용자 키")
+    @Column(name = "user_key")
+    private String userKey;
+
     @Column
     @ElementCollection(fetch = FetchType.EAGER)
     private List<String> roles = new ArrayList<>();
+
+    @OneToMany(mappedBy = "member", fetch=FetchType.EAGER)
+    private List<Car> cars = new ArrayList<>();
+
+    @OneToMany(mappedBy = "member", fetch=FetchType.EAGER)
+    private List<Account> accounts = new ArrayList<>();
 
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return this.roles.stream()
@@ -65,6 +77,8 @@ public class Member extends BaseTimeEntity {
         this.name = name;
     }
 
+    public void changeNickname(String nickname) { this.nickname = nickname;}
+
     public void changePhoneNum(String phoneNum) {
         this.phoneNum = phoneNum;
     }
@@ -73,8 +87,12 @@ public class Member extends BaseTimeEntity {
         this.payPwd = payPwd;
     }
 
+    public void changeIsActive(boolean newValue) {
+        this.isActive = newValue;
+    }
+
     @Builder
-    public Member(String name, String nickname, String email, String phoneNum, String loginType, Boolean isActive, String payPwd, List<String> roles) {
+    public Member(String name, String nickname, String email, String phoneNum, String loginType, Boolean isActive, String payPwd, String userKey, List<String> roles) {
         this.name = name;
         this.nickname = nickname;
         this.email = email;
@@ -82,6 +100,7 @@ public class Member extends BaseTimeEntity {
         this.loginType = loginType;
         this.isActive = isActive;
         this.payPwd = payPwd;
+        this.userKey = userKey;
         this.roles = roles;
     }
 }

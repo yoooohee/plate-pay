@@ -21,7 +21,13 @@ import java.util.Map;
 
 @EnableCaching
 @Configuration
-@EnableRedisRepositories(enableKeyspaceEvents = RedisKeyValueAdapter.EnableKeyspaceEvents.ON_STARTUP)
+@EnableRedisRepositories(
+    basePackages = {
+        "com.pcarchu.platepay.token.infrastructure",
+        "com.pcarchu.platepay.codefToken.infrastructure"
+    },
+    enableKeyspaceEvents = RedisKeyValueAdapter.EnableKeyspaceEvents.OFF
+)
 public class RedisConfig {
     @Value("${spring.data.redis.host}")
     private String redisHost;

@@ -16,11 +16,9 @@ spring:
 
   # Database
   datasource:
-    url: jdbc:postgresql://localhost:5432/platepay
-    driver-class-name: org.postgresql.Driver
-    username: postgres
-    password: 1234
-
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
   # JPA
   jpa:
     hibernate:
@@ -52,28 +50,63 @@ spring:
             token-uri: https://kauth.kakao.com/oauth/token
             user-info-uri: https://kapi.kakao.com/v2/user/me
             user-name-attribute: id
+          ssafy:
+            authorization-uri: https://project.ssafy.com/oauth/sso-check
+            token-uri: https://project.ssafy.com/ssafy/oauth2/token
+            user-info-uri: https://project.ssafy.com/ssafy/resources/userInfo
+            user-name-attribute: userId
         registration:
           kakao:
-            client-id: c7b03e069625574a3cde960ec972f4d5
-            client-secret: DJRAJ3PLmrehXsotKuvIfqZJUs8Ue2mJ
+            client-id: ${KAKAO_CLIENT_ID}
+            client-secret: ${KAKAO_CLIENT_SECRET}
             client-authentication-method: client_secret_post
-            redirect-uri: http://localhost:8080/login/oauth2/code/kakao
+            redirect-uri: ${OAUTH_REDIRECT_HOST}:8080/login/oauth2/code/kakao
             authorization-grant-type: authorization_code
             client-name: kakao
             scope:
               - profile_nickname
               - profile_image
               - account_email
+          ssafy:
+            provider: ssafy
+            client-id: ${SSAFY_CLIENT_ID}
+            client-secret: ${SSAFY_CLIENT_SECRET}
+            authorization-grant-type: authorization_code
+            client-authentication-method: client_secret_post
+            redirect-uri: ${OAUTH_REDIRECT_HOST}:8080/login/oauth2/code/ssafy
+            scope: [ ]
+
+  # cache
+  cache:
+    type: caffeine
 
   # redis
   data:
     redis:
-      port: 6379
-      host: localhost
+      port: ${SPRING_REDIS_PORT}
+      host: ${SPRING_REDIS_HOST}
+
+# SSAFY
+ssafy:
+  api:
+    key: ${SSAFY_FINANCIAL_KEY}
+    url: https://finopenapi.ssafy.io
+
+# OCR
+ocr:
+  api:
+    url: http://j13c108.p.ssafy.io:8000
+
+# CODEF
+codef:
+  api:
+    client-id: 01a1a57b-9ec1-4fd0-b88b-2b373b33a00a
+    client-secret: efcd123d-ebe5-4f7e-94bf-1ad03ced21a6
+    url: https://development.codef.io
 
 # JWT
 jwt:
-  secret: jA+YxXxRUvN+uE0V3zYmWg4kaSFO5XT+ANeOE93Eeb7Inw9BQ4QLQZgqZjC/qEygdz9WejAjNs80zyPvjh+7tA==
+  secret: ${JWT_SECRET}
   expiration: 1296000000
 
 # S3/R2
@@ -93,7 +126,7 @@ springdoc:
     display-request-duration: true
 
 swagger:
-  server-url: http://localhost:8080/api/v1/users
+  server-url: http://localhost:8080
 
 server.port: 8080
 
@@ -115,18 +148,117 @@ spring:
         format_sql: true
         use_sql_comments: true
         jdbc.lob.non_contextual_creation: true
-        dialect: org.hibernate.dialect.PostgreSQL10Dialect
+        dialect: org.hibernate.dialect.PostgreSQLDialect
     database: postgresql
 
 app:
   front.url: http://localhost:8081
 
 ---
-
 spring:
   config:
     activate:
       on-profile: prod
+
+  datasource:
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      idle-timeout: 30000
+      max-lifetime: 1800000
+      connection-timeout: 30000
+
+    driver-class-name: org.postgresql.Driver
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: false
+        jdbc.lob.non_contextual_creation: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: plate
+    show-sql: false
+    database: postgresql
+    open-in-view: false
+
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST}
+      port: ${SPRING_REDIS_PORT}
+      repositories:
+        enabled: false
+
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          timeout: 5000
+          starttls:
+            enable: true
+
+  elasticsearch:
+    uris: ${ELASTIC_URI}
+    connection-timeout: 5s
+    socket-timeout: 30s
+
+
+server:
+  port: ${SPRING_PORT}
+
+# JWT
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: 1296000000
+
+# S3/R2
+aws:
+  s3:
+    publicUrl: ${AWS_PUBLIC_URL}
+    endpointUrl: ${AWS_ENDPOINT_URL}
+    bucket: ${AWS_BUCKET}
+    region: ${AWS_REGION}
+  accessKey: ${AWS_ACCESS_KEY}
+  secretKey: ${AWS_SECRET_KEY}
+
+springdoc:
+  swagger-ui:
+    enabled: true
+    display-request-duration: true
+
+logging:
+  level:
+    root: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql: WARN
+    org.elasticsearch.client: DEBUG
+    org.springframework.data.elasticsearch.client.WIRE: TRACE
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  front.url: http://13.125.255.131:80
+
+swagger:
+  server-url: http://j13c108.p.ssafy.io:8080
+
 
 ---
 
@@ -170,12 +302,12 @@ spring:
   # redis
   data:
     redis:
-      port: 6379
-      host: localhost
+      host: ${SPRING_REDIS_HOST}
+      port: ${SPRING_REDIS_PORT}
 
   # JWT
 jwt:
-  secret: jA+YxXxRUvN+uE0V3zYmWg4kaSFO5XT+ANeOE93Eeb7Inw9BQ4QLQZgqZjC/qEygdz9WejAjNs80zyPvjh+7tA==
+  secret: ${JWT_SECRET}
   expiration: 1296000000
 
 # S3/R2

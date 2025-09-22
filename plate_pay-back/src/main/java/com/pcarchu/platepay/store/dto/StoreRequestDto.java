@@ -1,5 +1,6 @@
 package com.pcarchu.platepay.store.dto;
 
+import com.pcarchu.platepay.parkingLot.domain.entity.ParkingLot;
 import com.pcarchu.platepay.store.domain.enums.StoreType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -17,6 +18,9 @@ public class StoreRequestDto {
 		private String storePhoneNum;
 		private StoreType storeType;
 		private String storeUrl;
+		private String openTime;
+		private String closeTime;
+		private ParkingLot parkingLot;
 	}
 
 	@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -29,5 +33,8 @@ public class StoreRequestDto {
 		private String storePhoneNum;
 		private StoreType storeType;
 		private String storeUrl;
+		private String openTime;
+		private String closeTime;
+		private ParkingLot parkingLot;
 	}
 }
