@@ -9,7 +9,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 @Controller
-@RequestMapping("/bank")
+@RequestMapping("/banks")
 @RequiredArgsConstructor
 public class BankController {
 
