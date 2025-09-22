@@ -2,6 +2,7 @@ import { create } from 'zustand';
 // persist 미들웨어 관련 import를 제거합니다.
 // import { persist, createJSONStorage } from 'zustand/middleware';
 // import AsyncStorage from '@react-native-async-storage/async-storage';
+import FCMService from '../../services/FCMService';
 
 // MemberInfo 타입을 다른 파일에서 import해서 사용할 수 있도록 export 해줍니다.
 export interface MemberInfo {
@@ -34,13 +35,27 @@ export const useAuthStore = create<AuthState>()((set) => ({
   memberInfo: null,
   isLoggedIn: false,
   // set 함수가 기존 state와 새로운 data를 합치도록 수정합니다.
-  setAuthData: (data) =>
-    set((state) => ({
-      ...state,
+  setAuthData: (data) => {
+    const newState = {
       ...data,
       isLoggedIn:
-        !!(data.accessToken || (state.accessToken && data.accessToken !== null)),
-    })),
+        !!(data.accessToken || data.accessToken !== null),
+    };
+
+    set((state) => ({ ...state, ...newState }));
+
+    // 로그인 성공시 FCM 토큰 전송
+    if (data.accessToken && data.memberInfo) {
+      console.log('🔥 AUTH: Login successful, sending FCM token');
+      FCMService.getCurrentToken().then(token => {
+        if (token) {
+          FCMService.sendTokenToServer(token);
+        }
+      }).catch(error => {
+        console.log('🔥 AUTH: Failed to get FCM token after login:', error);
+      });
+    }
+  },
   // 로그아웃 시 데이터를 초기화하는 함수
   clearAuthData: () =>
     set({
