@@ -1,5 +1,5 @@
-// API 베이스 URL (나중에 실제 백엔드 URL로 변경)
-const API_BASE_URL = process.env.REACT_APP_API_URL || '/api';
+// API 베이스 URL (나중에 실제 백엔드 URL로 변경) 'http://13.125.255.131:80'
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://13.125.255.131:80';
 
 // 차량 정보 타입 정의
 export interface CarInfo {
@@ -38,6 +38,7 @@ export interface PaymentResponse {
 }
 
 
+
 // 차량 번호 뒷자리로 차량 정보 검색
 export const searchCarsByLastDigits = async (
     lastDigits: string,
@@ -45,7 +46,7 @@ export const searchCarsByLastDigits = async (
 ): Promise<CarSearchResponse> => {
   try {
     const response = await fetch(
-        `${API_BASE_URL}/api/v1/plate-pays/${parkingLotId}/${lastDigits}`,
+        `${API_BASE_URL}/api/v1/plate-pays/${parkingLotId}/${encodeURIComponent(lastDigits)}`,
         {
           method: 'GET',
           headers: {
@@ -58,8 +59,20 @@ export const searchCarsByLastDigits = async (
       throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    const data = await response.json();
-    return data;
+    const raw = await response.json();
+    console.log("[searchCarsByLastDigits] raw response:", raw);
+
+    // 변환 로직: state=200 & result="success" → success=true 로 매핑
+    return {
+      success: raw.state === 200 && raw.result === "success",
+      data: (raw.data || []).map((car: any) => ({
+        id: car.carUid,
+        plateNumber: car.plateNum,
+        model: car.carModel,
+        color: car.color,
+      })),
+      message: raw.message,
+    };
   } catch (error) {
     console.error('차량 검색 API 오류:', error);
 
@@ -84,23 +97,57 @@ export const orderMenu = async (
     storeId: number = 1
 ): Promise<PaymentResponse> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/plate-pays/${plateNum}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        password,
-        cost,
-        storeId,
-      }),
-    });
+    const response = await fetch(
+        `${API_BASE_URL}/api/v1/plate-pays/${encodeURIComponent(plateNum)}`, // ← 인코딩 중요!
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify({ password, cost, storeId }),
+        }
+    );
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      // 백엔드 에러 바디를 읽어 메시지 전달
+      let msg = `HTTP error! status: ${response.status}`;
+      try {
+        const errBody = await response.json();
+        if (errBody?.message) msg = errBody.message;
+      } catch {}
+      return { success: false, message: msg };
     }
 
-    return await response.json();
+    const raw = await response.json();
+    console.log('[orderMenu] raw:', raw);
+
+    // 백엔드 케이스 A) ResponseDto 포맷: { state, result, message, data, error }
+    if (raw && typeof raw === 'object' && 'state' in raw) {
+      const ok =
+          (raw.state === 200 || raw.state === '200') &&
+          (raw.result === 'success' || raw.result === true);
+
+      return {
+        success: ok,
+        transactionId: raw?.data?.transactionId ?? raw?.data?.id ?? undefined,
+        message: raw?.message ?? (ok ? '주문 성공' : '주문 실패'),
+        errorCode: raw?.error?.code ?? undefined,
+      };
+    }
+
+    // 백엔드 케이스 B) boolean만 내려오는 경우 (KioskController가 boolean 반환)
+    if (typeof raw === 'boolean') {
+      return { success: raw, message: raw ? '주문 성공' : '주문 실패' };
+    }
+
+    // 기타 예외 응답
+    return {
+      success: !!raw?.success,
+      transactionId: raw?.transactionId,
+      message: raw?.message ?? '응답 형식이 예상과 다릅니다.',
+      errorCode: raw?.errorCode,
+    };
   } catch (error) {
     console.error('결제 API 오류:', error);
     return {
