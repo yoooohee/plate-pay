@@ -68,6 +68,7 @@ public class AccountController {
     @PatchMapping("/{accountId}")
     public ResponseEntity<?> setAccountName(@AuthenticationPrincipal Member loginMember, @PathVariable Long accountId, AccountRequestDto.AccountNameRequestDto requestDto) {
         try {
+            log.info(requestDto.getNewName());
             accountService.setAccountName(loginMember, accountId, requestDto.getNewName());
             return responseDto.success("계좌 이름 변경 성공");
         } catch (Exception e) {
