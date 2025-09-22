@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <title>계좌 생성</title>
+  <link rel="stylesheet" th:href="@{/css/bank.css}"/>
+</head>
+<body>
+<h2>계좌 생성</h2>
+<form method="post" action="/api/v1/banks/create">
+  <button type="submit">새 계좌 만들기</button>
+</form>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <title>거래 내역</title>
+  <link rel="stylesheet" th:href="@{/css/bank.css}"/>
+</head>
+<body>
+<h2>거래 내역</h2>
+<table border="1">
+  <thead>
+  <tr>
+    <th>거래 금액</th>
+    <th>거래 후 잔액</th>
+    <th>거래 요약</th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr th:each="history : ${histories}">
+    <td th:text="${history.transactionBalance}"></td>
+    <td th:text="${history.transactionAfterBalance}"></td>
+    <td th:text="${history.transactionSummary}"></td>
+  </tr>
+  </tbody>
+</table>
+<a href="/api/v1/banks/accounts">← 계좌 목록으로</a>
+</body>
+</html>

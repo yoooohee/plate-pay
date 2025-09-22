@@ -20,3 +20,8 @@ jwt:
   expiration: 1296000000
 
 server.port: 8080
+
+ssafy:
+  api:
+    key: ${SSAFY_FINANCIAL_KEY}
+    url: https://finopenapi.ssafy.io
