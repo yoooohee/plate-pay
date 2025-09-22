@@ -5,10 +5,13 @@ import com.yolo.bringit.pcarchubank.repository.member.MemberRepository;
 import com.yolo.bringit.pcarchubank.security.provider.TokenProvider;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseCookie;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -18,6 +21,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Arrays;
 
 @Slf4j
 @Component
@@ -27,63 +31,35 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final TokenProvider tokenProvider;
 
     @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getServletPath();
-        return "OPTIONS".equalsIgnoreCase(request.getMethod())
-                || path.startsWith("/auth/")
-                || path.startsWith("/public/");
-    }
-
-    @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain) throws ServletException, IOException {
-
-        // 이미 인증된 경우 패스
-        if (SecurityContextHolder.getContext().getAuthentication() != null) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        String header = request.getHeader("Authorization");
-        if (header == null || !header.startsWith("Bearer ")) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        String token = header.substring(7).trim(); // "Bearer " 제거
-        if (!StringUtils.hasText(token)
-                || "null".equalsIgnoreCase(token)
-                || "undefined".equalsIgnoreCase(token)) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         try {
+            String token = parseCookieToken(request);
 
-            if (tokenProvider.validateToken(token)) {
-                String email = tokenProvider.validateAndGetEmail(token);
-                Member member = memberRepository.findByEmail(email).orElse(null);
-                if (member != null) {
-                    UsernamePasswordAuthenticationToken auth =
-                            new UsernamePasswordAuthenticationToken(
-                                    member,
-                                    null,
-                                    member.getAuthorities()
-                            );
-                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContext context = SecurityContextHolder.createEmptyContext();
-                    context.setAuthentication(auth);
-                    SecurityContextHolder.setContext(context);
+            if (StringUtils.hasText(token) && !token.equalsIgnoreCase("null")) {
+                if (tokenProvider.validateToken(token)) {
+                    String email = tokenProvider.validateAndGetEmail(token);
+                    Member member = memberRepository.findByEmail(email).orElse(null);
+                    if (member != null) {
+                        UsernamePasswordAuthenticationToken auth =
+                                new UsernamePasswordAuthenticationToken(
+                                        member,
+                                        null,
+                                        member.getAuthorities()
+                                );
+                        auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContext context = SecurityContextHolder.createEmptyContext();
+                        context.setAuthentication(auth);
+                        SecurityContextHolder.setContext(context);
+                    } else {
+                        // 사용자 없음: 401 처리(선택)
+                        unauthorized(response, "User not found");
+                        return;
+                    }
                 } else {
                     // 사용자 없음: 401 처리(선택)
                     unauthorized(response, "User not found");
                     return;
                 }
-            } else {
-                // 토큰 검증 실패: 401 처리(선택)
-                unauthorized(response, "Invalid token");
-                return;
             }
         } catch (io.jsonwebtoken.ExpiredJwtException e) {
             // 만료 토큰: 401
@@ -105,6 +81,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write("{\"success\":false,\"message\":\"" + msg + "\"}");
+    }
+
+    private String parseCookieToken(HttpServletRequest request) {
+        Cookie[] cookies = request.getCookies();
+
+        if (cookies != null) {
+            Cookie atkCookie = Arrays.stream(cookies).filter(cookie -> cookie.getName().equals("access_token")).findFirst().orElse(null);
+            if (atkCookie != null) {
+                String token = atkCookie.getValue();
+                return token;
+            }
+        }
+        return null;
     }
 
 }
