@@ -3,7 +3,6 @@ package com.yolo.bringit.pcarchubank.config.security;
 import com.yolo.bringit.pcarchubank.security.filter.JwtAuthenticationFilter;
 import com.yolo.bringit.pcarchubank.service.oauth.OAuth2SuccessHandler;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.autoconfigure.security.ConditionalOnDefaultWebSecurity;
 import org.springframework.boot.autoconfigure.security.SecurityProperties;
@@ -55,7 +54,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorizeRequests->
                         authorizeRequests
                                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**",  "/api/v1/tokens/reissue").permitAll()
+                                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**",  "/auths/login").permitAll()
                                 .requestMatchers("/api/v1/banks/**")
                                 .hasAnyRole("USER", "ADMIN")
                                 .anyRequest().authenticated()
