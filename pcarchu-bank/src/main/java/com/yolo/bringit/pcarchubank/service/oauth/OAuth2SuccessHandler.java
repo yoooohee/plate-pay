@@ -11,6 +11,7 @@ import io.micrometer.common.util.StringUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
@@ -54,6 +55,11 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
             return;
         }
 
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from("access_token", tokenInfo.getAccessToken())
+                .path("/")
+                .httpOnly(true)
+                .maxAge(7 * 24 * 60 * 60 * 1000);
+
         if (StringUtils.isEmpty(member.getName()) || StringUtils.isEmpty(member.getNickname())) {
             // 처음 회원가입 했을 경우
             tokenInfo.setStatusCode(201);
@@ -63,9 +69,9 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
             response.setStatus(HttpServletResponse.SC_OK);
         }
 
-        response.setCharacterEncoding("UTF-8");
-        response.setContentType("application/json;charset=UTF-8");
+        ResponseCookie cookie = builder.build();
+        response.addHeader("Set-Cookie", cookie.toString());
 
-        new ObjectMapper().writeValue(response.getWriter(), ApiResponse.ok(tokenInfo));
+        response.sendRedirect("http://localhost:8080/banks/accounts");
     }
 }
