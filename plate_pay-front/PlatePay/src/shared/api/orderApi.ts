@@ -1,12 +1,10 @@
-import { axiosInstance } from "./axiosInstance";
-import { PendingOrderHistory, ApiResponse } from "../../types/type";
+import { axiosInstance } from './axiosInstance';
+import { PendingOrderHistory } from '../../types/type';
 
-export const getPendingOrderHistory = async (plateNum: string): Promise<PendingOrderHistory | null> => {
-  try {
-    const response = await axiosInstance.get<ApiResponse<PendingOrderHistory>>(`/order-histories/pending?plateNum=${plateNum}`);
-    return response.data.data || null;
-  } catch (error) {
-    console.error("Failed to fetch pending order history:", error);
-    throw error;
-  }
+// 미결제 내역 조회 API
+export const getPendingOrderHistory = async (): Promise<PendingOrderHistory> => {
+  console.log('--- API Call: getPendingOrderHistory ---');
+  const response = await axiosInstance.get('/order-histories/pending');
+  console.log('--- API Response: getPendingOrderHistory ---', response.data);
+  return response.data.data;
 };

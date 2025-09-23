@@ -15,10 +15,13 @@ axiosInstance.interceptors.request.use(
   config => {
     const { accessToken } = useAuthStore.getState();
     // ✅ 토큰 존재 여부와 헤더 추가 과정을 로그로 확인합니다.
+    console.log(`Axios Interceptor: Request to ${config.url}`);
     console.log('Axios Interceptor: Attaching token:', accessToken);
+
     if (accessToken) {
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
+
     console.log('Axios Interceptor: Final Headers:', config.headers);
     return config;
   },
@@ -77,7 +80,8 @@ axiosInstance.interceptors.response.use(
       originalRequest._retry = true;
       isRefreshing = true;
 
-      const { refreshToken, setAuthData, clearAuthData } = useAuthStore.getState();
+      const { refreshToken, setAuthData, clearAuthData } =
+        useAuthStore.getState();
 
       if (!refreshToken) {
         isRefreshing = false;
@@ -87,13 +91,12 @@ axiosInstance.interceptors.response.use(
 
       try {
         console.log('Access Token 만료, Refresh Token으로 재발급 시도');
-        const { data } = await axios.post(
-          `${API_BASE_URL}/tokens/reissue`,
-          { refreshToken },
-        );
+        const { data } = await axios.post(`${API_BASE_URL}/tokens/reissue`, {
+          refreshToken,
+        });
 
         const newAccessToken = data.data.accessToken;
-        
+
         // Zustand 스토어와 Axios 인스턴스 헤더에 새 토큰 저장
         // (authStore가 수정되어 이제 이 코드는 정상 동작합니다)
         setAuthData({ accessToken: newAccessToken });
@@ -103,7 +106,7 @@ axiosInstance.interceptors.response.use(
           ...axiosInstance.defaults.headers.common,
           Authorization: `Bearer ${newAccessToken}`,
         };
-        
+
         originalRequest.headers = {
           ...originalRequest.headers,
           Authorization: `Bearer ${newAccessToken}`,
@@ -111,10 +114,9 @@ axiosInstance.interceptors.response.use(
 
         // 대기 중이던 모든 요청에 새 토큰을 전달하여 재실행
         processQueue(null, newAccessToken);
-        
+
         // 원래 실패했던 요청을 다시 실행
         return axiosInstance(originalRequest);
-
       } catch (refreshError) {
         console.error('Refresh Token 재발급 실패', refreshError);
         // 재발급 실패 시 모든 인증 정보 삭제 및 큐에 있던 요청들 실패 처리

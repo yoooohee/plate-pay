@@ -5,21 +5,19 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  TouchableOpacity,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { getPendingOrderHistory } from '../../../shared/api/orderApi';
-import { getMyCars } from '../../../shared/api/carApi';
-import { getAccounts } from '../../../shared/api/accountApi';
-import { PendingOrderHistory, Car, Account } from '../../../types/type';
+import { PendingOrderHistory } from '../../../types/type';
 
 export default function HomeScreen() {
+  const navigation = useNavigation();
   const [pendingOrder, setPendingOrder] = useState<PendingOrderHistory | null>(
     null,
   );
-  const [cars, setCars] = useState<Car[]>([]);
-  const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,29 +25,17 @@ export default function HomeScreen() {
     setLoading(true);
     setError(null);
     try {
-      const carsData = await getMyCars();
-      setCars(carsData);
-
-      const accountsData = await getAccounts();
-      setAccounts(accountsData);
-
-      const firstCar = carsData[0];
-      if (firstCar) {
-        try {
-          const pendingOrderData = await getPendingOrderHistory(
-            firstCar.plateNum,
-          );
-          setPendingOrder(pendingOrderData);
-        } catch (e) {
-          console.error('Failed to fetch pending order history:', e);
-          setPendingOrder(null); // 주문 내역 로딩 실패 시 null 처리
-        }
-      } else {
+      // 파라미터 없이 pending API만 호출합니다.
+      const pendingOrderData = await getPendingOrderHistory();
+      setPendingOrder(pendingOrderData);
+    } catch (e: any) {
+      // 404 등 미결제 내역이 없는 경우를 정상 처리합니다.
+      if (e.response && e.response.status !== 200) {
         setPendingOrder(null);
+      } else {
+        console.error('Failed to fetch pending order history:', e);
+        setError('데이터를 불러오는 데 실패했습니다.');
       }
-    } catch (e) {
-      console.error('Failed to fetch car or account data:', e);
-      setError('데이터를 불러오는 데 실패했습니다.');
     } finally {
       setLoading(false);
     }
@@ -76,21 +62,16 @@ export default function HomeScreen() {
       return <Text style={styles.errorText}>{error}</Text>;
     }
 
-    const mainCar = cars[0];
-    const mainAccount = accounts.find(acc => acc.main) || accounts[0];
+    // 모든 정보는 pendingOrder 상태 하나에서 가져옵니다.
+    const hasPendingOrder =
+      pendingOrder && pendingOrder.orders && pendingOrder.orders.length > 0;
 
     return (
       <>
         {/* Orders Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>주문 중</Text>
-          {!mainCar ? (
-            <View style={styles.card}>
-              <Text>차량을 먼저 등록해주세요.</Text>
-            </View>
-          ) : pendingOrder &&
-            pendingOrder.orders &&
-            pendingOrder.orders.length > 0 ? (
+          {hasPendingOrder ? (
             pendingOrder.orders.map(order => (
               <View key={order.orderHistoryId} style={styles.card}>
                 <View>
@@ -117,14 +98,14 @@ export default function HomeScreen() {
         {/* Account Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>결제 계좌</Text>
-          {mainAccount ? (
+          {pendingOrder ? (
             <View style={[styles.card, styles.rowBetween]}>
               <View style={styles.row}>
                 <View style={styles.bankIcon} />
                 <View>
-                  <Text style={styles.bankName}>{mainAccount.bankName}</Text>
+                  <Text style={styles.bankName}>{pendingOrder.bankName}</Text>
                   <Text style={styles.accountNumber}>
-                    {mainAccount.accountNo}
+                    {pendingOrder.accountNo}
                   </Text>
                 </View>
               </View>
@@ -132,7 +113,7 @@ export default function HomeScreen() {
             </View>
           ) : (
             <View style={styles.card}>
-              <Text>등록된 결제 계좌가 없습니다.</Text>
+              <Text>진행중인 결제가 없어 표시할 계좌가 없습니다.</Text>
             </View>
           )}
         </View>
@@ -140,14 +121,14 @@ export default function HomeScreen() {
         {/* Vehicle Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>결제 차량</Text>
-          {mainCar ? (
+          {pendingOrder ? (
             <View style={[styles.card, styles.rowBetween]}>
-              <Text style={styles.carNumber}>{mainCar.plateNum}</Text>
-              <Text style={styles.carName}>{mainCar.carModel}</Text>
+              <Text style={styles.carNumber}>{pendingOrder.plateNum}</Text>
+              {/* API 응답에 차량 모델이 없으므로 해당 UI는 제거합니다. */}
             </View>
           ) : (
             <View style={styles.card}>
-              <Text>등록된 차량이 없습니다.</Text>
+              <Text>진행중인 결제가 없어 표시할 차량이 없습니다.</Text>
             </View>
           )}
         </View>
@@ -161,7 +142,9 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <View style={{ width: 30 }} />
         <Text style={styles.headerTitle}>홈</Text>
-        <Icon name="person-circle-outline" size={30} color="#333" />
+        <TouchableOpacity onPress={() => navigation.navigate('ProfileStack' as never)}>
+          <Icon name="person-circle-outline" size={30} color="#333" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -215,7 +198,7 @@ const styles = StyleSheet.create({
   bankName: { fontSize: 16, fontWeight: '500' },
   accountNumber: { fontSize: 12, color: '#8E8E93', marginTop: 2 },
   carNumber: { fontSize: 16, fontWeight: '500' },
-  carName: { fontSize: 16, color: '#555' },
+  carName: { fontSize: 16, color: '#555' }, // 이 스타일은 더 이상 사용되지 않습니다.
   errorText: {
     textAlign: 'center',
     marginTop: 20,

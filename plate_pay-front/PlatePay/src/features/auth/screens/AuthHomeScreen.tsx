@@ -8,7 +8,7 @@ import {
   StatusBar,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { ScreenProps } from '../../../app/navigation/RootNavigator';
+import { AuthScreenProps } from '../navigation/AuthNavigator';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const KakaoIcon = () => (
@@ -25,12 +25,14 @@ const ssafyLogo = require('../../../assets/images/ssafy_logo.png');
 // SSAFY 로고 이미지를 사용하도록 수정
 const SsafyIcon = () => <Image source={ssafyLogo} style={styles.ssafyIcon} />;
 
-export default function LoginScreen({ navigation }: ScreenProps<'Login'>) {
+export default function AuthHomeScreen({ navigation }: AuthScreenProps<'AuthHome'>) {
   const handleKakaoLogin = () => {
+    console.log('--- Kakao Login Button Pressed ---');
     navigation.navigate('KakaoLogin'); // KakaoLoginScreen으로 이동
   };
 
   const handleSsafyLogin = () => {
+    console.log('--- Ssafy Login Button Pressed ---');
     navigation.navigate('SsafyLogin'); // SsafyLoginScreen으로 이동
   };
 
