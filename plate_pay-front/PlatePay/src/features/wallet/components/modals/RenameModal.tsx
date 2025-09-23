@@ -1,3 +1,4 @@
+// src/features/wallet/components/modals/RenameModal.tsx
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -29,7 +30,7 @@ export const RenameModal: React.FC<Props> = ({ visible, initialName, onClose, on
         Animated.timing(opacity, { toValue: 0, duration: 140, useNativeDriver: true }),
       ]).start();
     }
-  }, [visible]);
+  }, [visible, opacity, scale]);
 
   return (
     <Modal transparent visible={visible} animationType="none" onRequestClose={onClose}>
@@ -66,14 +67,14 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)', 
     alignItems: 'center', 
     justifyContent: 'center', 
-    padding: 24, // 바깥 여백
+    padding: 24,
   },
   card: {
     width: '100%',
     maxWidth: 320,
     borderRadius: 16,
     paddingHorizontal: 20,
-    paddingVertical: 24,  // 내부 패딩 ↑
+    paddingVertical: 24,
     backgroundColor: '#FFFFFF',
     shadowColor: '#000',
     shadowOpacity: 0.15,
@@ -84,7 +85,7 @@ const s = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '700', color: '#111827' },
   desc: { marginTop: 12, fontSize: 14, lineHeight: 20, color: '#6B7280' },
   input: {
-    marginTop: 20, // 입력창 간격 확보
+    marginTop: 20,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -93,9 +94,9 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E5E7EB',
   },
-  row: { flexDirection: 'row', gap: 10, marginTop: 24 }, // 버튼 그룹도 여백 확보
+  row: { flexDirection: 'row', gap: 10, marginTop: 24 },
   btn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, borderRadius: 10 },
-  btnPrimary: { backgroundColor: '#0064FF' },
+  btnPrimary: { backgroundColor: PRIMARY },
   btnPrimaryText: { color: '#FFFFFF', fontWeight: '700' },
   btnGhost: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB' },
   btnGhostText: { color: '#374151', fontWeight: '700' },

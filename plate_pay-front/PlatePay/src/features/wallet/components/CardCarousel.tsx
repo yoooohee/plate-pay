@@ -1,4 +1,4 @@
-// components/CardCarousel.tsx
+// src/features/wallet/components/CardCarousel.tsx
 import React from 'react';
 import {
   ScrollView,
@@ -19,6 +19,7 @@ const WalletCard: any =
   (WalletCardMod as any)?.WalletCard ?? (WalletCardMod as any)?.default;
 
 type AccountItem = {
+  accountId?: number;           // 🔽 키 안정성 위해 optional 추가 (넘겨주면 사용)
   title: string;
   owner: string;
   last4: string;
@@ -34,6 +35,10 @@ type Props = {
     index: number;
     type: 'account' | 'add';
   }) => void;
+
+  // 🔽 카드 내부 모달 확정 이벤트를 상위로 올려보내기
+  onRenameAt?: (index: number, nextAlias: string) => void;
+  onDeleteAt?: (index: number) => void;
 };
 
 export const CardCarousel: React.FC<Props> = ({
@@ -41,6 +46,8 @@ export const CardCarousel: React.FC<Props> = ({
   onPressAdd,
   items: externalItems,
   onActiveSlideChange,
+  onRenameAt,
+  onDeleteAt,
 }) => {
   const { s, bp } = useResponsive();
 
@@ -73,7 +80,7 @@ export const CardCarousel: React.FC<Props> = ({
       title: 'Clothes',
       owner: '윤경호',
       last4: '3421',
-      gradient: ['#2E7D6B', '#1F5F52'],
+      gradient: ['#081411', '#102E27', '#1F5F52', '#2E8E79', '#77D3BD'],
     },
     {
       title: 'Daily',
@@ -126,17 +133,21 @@ export const CardCarousel: React.FC<Props> = ({
           paddingRight: sidePadding,
         }}
         onMomentumScrollEnd={onMomentumEnd}
+        keyboardShouldPersistTaps="handled"
       >
         {/* 실제 계좌 카드 */}
         {accounts.map((it, idx) => (
           <View
-            key={`acc-${idx}`}
+            key={`acc-${it.accountId ?? idx}`}  // 🔽 가능한 경우 id로 key 고정
             style={{ marginRight: idx === totalSlides - 1 ? 0 : cardGap }}
           >
             {isWalletCardUsable ? (
               <WalletCard
                 {...it}
                 size={{ width: cardWidth, height: cardHeight }}
+                // 🔽 카드 내부 모달 확정 시 상위로 전달
+                onRename={(name: string) => onRenameAt?.(idx, name)}
+                onDelete={() => onDeleteAt?.(idx)}
               />
             ) : (
               // ⛑️ WalletCard가 undefined일 때 죽지 않도록 임시 placeholder

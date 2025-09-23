@@ -16,46 +16,54 @@ import Icon from 'react-native-vector-icons/FontAwesome5';
 type Props = {
   visible: boolean;
   onClose: () => void;
-  onSelectCategory?: (key: string) => void;
-  initialCategory?: string;
-  categories?: string[];
-  onSearch?: (searchText: string) => void;
+  onSearch?: (searchText: string, type?: string) => void; // ✅ type 함께 전달
+};
+
+// 화면에 보여줄 카테고리 라벨
+const CATEGORIES = ['마트', '편의점', '식당', '카페', '병원', '약국'] as const;
+// API에 보낼 타입 매핑
+const TYPE_MAP: Record<(typeof CATEGORIES)[number], string> = {
+  마트: 'MART',
+  편의점: 'CONVENIENCE_STORE',
+  식당: 'RESTAURANT',
+  카페: 'CAFE',
+  병원: 'HOSPITAL',
+  약국: 'PHARMACY',
 };
 
 export default function SearchOverlay({
   visible,
   onClose,
-  onSelectCategory,
-  initialCategory,
-  categories = ['식당', '마트', '카페', '패스트푸드'],
   onSearch,
 }: Props) {
-  const [selected, setSelected] = useState<string | undefined>(
-    initialCategory ?? categories[0]
-  );
+  const [selected, setSelected] = useState<(typeof CATEGORIES)[number]>('마트');
   const [searchText, setSearchText] = useState<string>('');
 
-  const select = (c: string) => {
-    setSelected(c);
-    onSelectCategory?.(c);
-  };
+  const select = (c: (typeof CATEGORIES)[number]) => setSelected(c);
 
   const handleSearch = (text?: string) => {
     const t = (text ?? searchText).trim();
     if (t.length === 0) return;
-    onSearch?.(t);
+    const type = TYPE_MAP[selected]; // ✅ 선택 카테고리를 type으로 변환
+    onSearch?.(t, type);
   };
 
-  // 입력값이 있을 때 아래 제안 리스트를 만듭니다(샘플: 같은 텍스트 15개).
   const suggestions = useMemo(() => {
     if (!searchText.trim()) return [] as string[];
     return Array.from({ length: 15 }, () => searchText.trim());
   }, [searchText]);
 
   return (
-    <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent={false}
+      hardwareAccelerated
+      statusBarTranslucent={Platform.OS === 'android'}
+      presentationStyle={Platform.OS === 'ios' ? 'fullScreen' : undefined}
+      onRequestClose={onClose}
+    >
       <View style={styles.page}>
-        {/* 헤더 */}
         <View style={styles.header}>
           <Pressable style={styles.headerBtn} onPress={onClose} hitSlop={8}>
             <Icon name="arrow-left" size={20} color="#111" />
@@ -77,13 +85,12 @@ export default function SearchOverlay({
           </Pressable>
         </View>
 
-        {/* 카테고리 칩 */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chipsWrap}
         >
-          {categories.map((c) => {
+          {CATEGORIES.map((c) => {
             const active = c === selected;
             return (
               <Pressable
@@ -101,7 +108,6 @@ export default function SearchOverlay({
           })}
         </ScrollView>
 
-        {/* 검색 제안 리스트 */}
         <FlatList
           data={suggestions}
           keyExtractor={(_, idx) => `${idx}`}
@@ -169,7 +175,6 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13, color: '#111' },
   chipTextActive: { color: '#fff', fontWeight: '600' },
 
-  // 제안 리스트
   listContent: { paddingBottom: 16 },
   suggestRow: {
     height: 48,
