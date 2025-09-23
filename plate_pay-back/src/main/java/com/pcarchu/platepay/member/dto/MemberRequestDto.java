@@ -33,7 +33,16 @@ public class MemberRequestDto {
         private String name;
         private String nickname;
         private String phoneNum;
-        private String isActive;
         private String payPwd;
+    }
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ValidatePayPassword {
+        private String plateNum;
+        private Long storeId;
+        private String password;
     }
 }

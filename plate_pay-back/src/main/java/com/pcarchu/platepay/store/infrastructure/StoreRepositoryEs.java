@@ -39,13 +39,13 @@ public class StoreRepositoryEs {
 
 		// 타입 필터
 		if (type != null) {
-			filters.add(QueryBuilders.term(t -> t.field("storeType").value(type.name())));
+			filters.add(QueryBuilders.term(t -> t.field("store_type").value(type.name())));
 		}
 
 		// 키워드 (매장명)
 		Query mustKeyword;
 		if (keyword != null && !keyword.isBlank()) {
-			mustKeyword = QueryBuilders.match(m -> m.field("storeName").query(keyword));
+			mustKeyword = QueryBuilders.match(m -> m.field("store_name").query(keyword));
 		} else {
 			mustKeyword = null;
 		}
@@ -94,14 +94,17 @@ public class StoreRepositoryEs {
 			.storeType(doc.getStoreType() != null
 				? StoreType.valueOf(doc.getStoreType())
 				: null)
-			.storeTypeDesc(doc.getStoreTypeDesc())
 			.address(doc.getAddress())
 			.roadAddress(doc.getRoadAddress())
 			.storePhoneNum(doc.getStorePhoneNum())
 			.storeUrl(doc.getStoreUrl())
-			.latitude(doc.getLocation().getLat())
-			.longitude(doc.getLocation().getLon())
+			.latitude(doc.getLocation() != null ? doc.getLocation().getLat() : null)
+			.longitude(doc.getLocation() != null ? doc.getLocation().getLon() : null)
 			.distanceKm(distance) // ES 정렬 결과에서 가져온 거리 값
+			.openTime(doc.getOpenTime())
+			.closeTime(doc.getCloseTime())
+			.parkingId(doc.getParkingLot() != null ? doc.getParkingLot().getParkingLotUid() : null)
+			.parkingName(doc.getParkingLot() != null ? doc.getParkingLot().getParkingLotName() : null)
 			.build();
 	}
 }

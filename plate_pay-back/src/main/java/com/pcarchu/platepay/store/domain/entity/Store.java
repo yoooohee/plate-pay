@@ -1,6 +1,7 @@
 package com.pcarchu.platepay.store.domain.entity;
 
 import com.pcarchu.platepay.common.domain.BaseTimeEntity;
+import com.pcarchu.platepay.parkingLot.domain.entity.ParkingLot;
 import com.pcarchu.platepay.store.domain.enums.StoreType;
 
 import jakarta.persistence.*;
@@ -25,11 +26,11 @@ public class Store extends BaseTimeEntity {
 
 	@Comment("경도")
 	@Column(name = "longitude", nullable = false)
-	private double longitude;
+	private String longitude;
 
 	@Comment("위도")
 	@Column(name = "latitude", nullable = false)
-	private double latitude;
+	private String latitude;
 
 	@Comment("일반주소")
 	@Column(name = "address", nullable = false)
@@ -52,10 +53,23 @@ public class Store extends BaseTimeEntity {
 	@Column(name = "store_url")
 	private String storeUrl;
 
+	@Comment("개점 시간")
+	@Column(name = "open_time")
+	private String openTime;
+
+	@Comment("폐점 시간")
+	@Column(name = "close_time")
+	private String closeTime;
+
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "parkingLotId", nullable = false)
+	private ParkingLot parkingLot;
+
 	@Builder
-	public Store(Long storeUid, String storeName,double longitude, double latitude, String address, String roadAddress,
+	public Store(Long storeUid, String storeName,String longitude, String latitude, String address, String roadAddress,
 		String storePhoneNum,
-		StoreType storeType, String storeUrl) {
+		StoreType storeType, String storeUrl, String openTime, String closeTime, ParkingLot parkingLot) {
 		this.storeUid = storeUid;
 		this.storeName = storeName;
 		this.longitude = longitude;
@@ -65,6 +79,9 @@ public class Store extends BaseTimeEntity {
 		this.storePhoneNum = storePhoneNum;
 		this.storeType = storeType;
 		this.storeUrl = storeUrl;
+		this.openTime = openTime;
+		this.closeTime = closeTime;
+		this.parkingLot = parkingLot;
 	}
 
 }

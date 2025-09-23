@@ -6,7 +6,9 @@ import com.pcarchu.platepay.account.dto.AccountResponseDto;
 import com.pcarchu.platepay.account.service.AccountService;
 import com.pcarchu.platepay.common.dto.ResponseDto;
 import com.pcarchu.platepay.member.domain.entity.Member;
+import com.pcarchu.platepay.util.SsafyUtil;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -19,7 +21,7 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping(value = "/v1/accounts")
+@RequestMapping(value = "api/v1/accounts")
 public class AccountController {
     private final AccountService accountService;
     private final ResponseDto responseDto;
@@ -69,6 +71,37 @@ public class AccountController {
         } catch (Exception e) {
             log.debug("setAccountName error occurred!");
             return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "계좌 등록 요청", description = "계좌 등록을 요청 합니다.")
+    @PostMapping("/register")
+    public ResponseEntity<?> registerAccount(@AuthenticationPrincipal Member loginMember, @RequestBody AccountRequestDto.AccountRegisterRequest requestDto) {
+        accountService.registerAccountRequest(loginMember, requestDto.getAccountNo());
+        return responseDto.success("1원 송금 요청 성공. 인증번호를 입력하세요.");
+    }
+
+    @Operation(summary = "계좌 1원 검증 요청", description = "계좌 등록을 위한 1원 검증을 요청 합니다.")
+    @PostMapping("/verify")
+    public ResponseEntity<?> verifyAccount(@AuthenticationPrincipal Member loginMember, @RequestBody AccountRequestDto.AccountVerifyRequest requestDto) {
+        accountService.verifyAccountRequest(loginMember, requestDto.getAccountNo(), requestDto.getAuthCode(), requestDto.getAccountName());
+        return responseDto.success("1원 송금 검증 성공");
+    }
+
+    @Operation(summary = "계좌별 통계 내역", description = "계좌별 storeType 기준 총 결제 금액 및 거래 횟수를 조회합니다.")
+    @GetMapping("/{accountId}/stats")
+    public ResponseEntity<?> getAccountStats(
+        @AuthenticationPrincipal Member loginMember,
+        @PathVariable Long accountId) {
+        try {
+            // 서비스 호출
+            List<AccountResponseDto.StoreTypeUsage> stats = accountService.getAccountUsageStats(loginMember,accountId);
+            return responseDto.success(stats, "계좌별 통계 조회 성공", HttpStatus.OK);
+        } catch (EntityNotFoundException e) {
+            return responseDto.fail(e.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (Exception e) {
+            log.error("getAccountStats error occurred!", e);
+            return responseDto.fail("Interner server error", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }
