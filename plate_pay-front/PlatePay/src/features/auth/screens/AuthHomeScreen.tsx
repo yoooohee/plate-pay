@@ -7,7 +7,8 @@ import {
   Image,
   StatusBar,
 } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import LinearGradient from 'react-native-linear-gradient';
+import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 import { AuthScreenProps } from '../navigation/AuthNavigator';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -25,6 +26,8 @@ const ssafyLogo = require('../../../assets/images/ssafy_logo.png');
 // SSAFY 로고 이미지를 사용하도록 수정
 const SsafyIcon = () => <Image source={ssafyLogo} style={styles.ssafyIcon} />;
 
+const platePayLogo = require('../../../assets/images/platepay-image-removebg-AuthHomeScreen.png');
+
 export default function AuthHomeScreen({ navigation }: AuthScreenProps<'AuthHome'>) {
   const handleKakaoLogin = () => {
     console.log('--- Kakao Login Button Pressed ---');
@@ -37,51 +40,79 @@ export default function AuthHomeScreen({ navigation }: AuthScreenProps<'AuthHome
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
-      <View style={styles.logoContainer}>
-        {/* <Image source={logo} style={styles.logo} /> */}
-        <Text style={styles.logoText}>PlatePay</Text>
-      </View>
-      <View style={styles.buttonContainer}>
-        <Pressable
-          style={[styles.button, styles.kakaoButton]}
-          onPress={handleKakaoLogin}
-        >
-          <KakaoIcon />
-          <Text style={[styles.buttonText, styles.kakaoButtonText]}>
-            카카오 로그인
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.button, styles.ssafyButton]}
-          onPress={handleSsafyLogin}
-        >
-          <SsafyIcon />
-          <Text style={[styles.buttonText, styles.ssafyButtonText]}>
-            SSAFY 로그인
-          </Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
+    <LinearGradient colors={['#7AC8FF', '#B2EBF2']} style={{ flex: 1 }}>
+      <Svg height="100%" width="100%" style={{ position: 'absolute' }}>
+        <Defs>
+          <RadialGradient
+            id="grad1"
+            cx="-5%"
+            cy="15%"
+            r="80%"
+            fx="-5%"
+            fy="15%"
+          >
+            <Stop offset="0%" stopColor="#007BFF" stopOpacity="0.4" />
+            <Stop offset="100%" stopColor="#007BFF" stopOpacity="0" />
+          </RadialGradient>
+          <RadialGradient
+            id="grad2"
+            cx="110%"
+            cy="80%"
+            r="80%"
+            fx="110%"
+            fy="80%"
+          >
+            <Stop offset="0%" stopColor="#1994FA" stopOpacity="0.4" />
+            <Stop offset="100%" stopColor="#1994FA" stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Ellipse cx="50%" cy="50%" rx="150%" ry="100%" fill="url(#grad1)" />
+        <Ellipse cx="50%" cy="50%" rx="100%" ry="150%" fill="url(#grad2)" />
+      </Svg>
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="dark-content" />
+        <View style={styles.logoContainer}>
+          <Image source={platePayLogo} style={styles.logo} />
+        </View>
+        <View style={styles.buttonContainer}>
+          <Pressable
+            style={[styles.button, styles.kakaoButton]}
+            onPress={handleKakaoLogin}
+          >
+            <KakaoIcon />
+            <Text style={[styles.buttonText, styles.kakaoButtonText]}>
+              카카오 로그인
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[styles.button, styles.ssafyButton]}
+            onPress={handleSsafyLogin}
+          >
+            <SsafyIcon />
+            <Text style={[styles.buttonText, styles.ssafyButtonText]}>
+              SSAFY 로그인
+            </Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#7AC8FF', // Gradient의 밝은 부분으로 우선 적용
-    justifyContent: 'center',
+    backgroundColor: 'transparent', // Gradient의 밝은 부분으로 우선 적용
     alignItems: 'center',
   },
   logoContainer: {
-    flex: 1,
-    justifyContent: 'center',
+    flex: 3,
+    justifyContent: 'flex-end',
     alignItems: 'center',
   },
   logo: {
-    width: 150,
-    height: 150,
+    width: 292,
+    height: 292,
     resizeMode: 'contain',
   },
   logoText: {
@@ -91,9 +122,10 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   buttonContainer: {
+    flex: 1,
     width: '100%',
     paddingHorizontal: 32,
-    paddingBottom: 48,
+    paddingTop: 24,
   },
   button: {
     flexDirection: 'row',
