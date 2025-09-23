@@ -16,6 +16,7 @@ public class CarResponseDto {
 		private String nickName;
 		private String plateNum;
 		private String carModel;
+		private String imgUrl;
 	}
 
 	@Builder
