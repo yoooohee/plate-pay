@@ -9,5 +9,5 @@ public interface RefreshTokenService {
     void removeRefreshToken(String refreshToken);
     Optional<RefreshToken> getRefreshToken(String refreshToken);
     String reissue(String refreshToken);
-    void storeFcmToken(String refreshToken, String fcmToken);
+    void storeFcmToken(String accessToken, String fcmToken);
 }

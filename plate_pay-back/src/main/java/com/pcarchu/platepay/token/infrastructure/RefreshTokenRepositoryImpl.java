@@ -30,6 +30,6 @@ public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
 
     @Override
     public Optional<RefreshToken> findByAccessToken(String accessToken) {
-        return Optional.empty();
+        return refreshTokenRepositoryJpa.findByAccessToken(accessToken);
     }
 }
