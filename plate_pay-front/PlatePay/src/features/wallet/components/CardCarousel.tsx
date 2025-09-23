@@ -80,7 +80,7 @@ export const CardCarousel: React.FC<Props> = ({
       title: 'Clothes',
       owner: '윤경호',
       last4: '3421',
-      gradient: ['#2E7D6B', '#1F5F52'],
+      gradient: ['#081411', '#102E27', '#1F5F52', '#2E8E79', '#77D3BD'],
     },
     {
       title: 'Daily',
