@@ -137,23 +137,27 @@ public class CarServiceImpl implements CarService {
 		}
 
 		Map<String, String> map = codefUtil.registerCarIssuance(registerCar, null, member, optionalCodefToken.get(), 1);
-		CarResponseDto.FirstPhaseInfo firstPhaseInfo = CarResponseDto.FirstPhaseInfo.builder()
-				.code(map.get("code"))
-				.jobIndex(Integer.valueOf(map.get("jobIndex")))
-				.threadIndex(Integer.valueOf(map.get("threadIndex")))
-				.twoWayTimestamp(Long.valueOf(map.get("twoWayTimestamp")))
-				.jti(map.get("jti"))
-				.build();
+		CarResponseDto.FirstPhaseInfo firstPhaseInfo = null;
 
-		// 인메모리 cache에 저장 (CF-03002)
-		if (firstPhaseInfo.getCode().equals("CF-03002")) {
-			pendingCarRegistrationCache.put(
-					member.getMemberUid(),
-					CacheConfig.PendingCarRegistration.builder()
-							.registerCar(registerCar)
-							.firstPhaseInfo(firstPhaseInfo)
-							.build()
-			);
+		if (map != null) {
+			firstPhaseInfo = CarResponseDto.FirstPhaseInfo.builder()
+					.code(map.get("code"))
+					.jobIndex(Integer.valueOf(map.get("jobIndex")))
+					.threadIndex(Integer.valueOf(map.get("threadIndex")))
+					.twoWayTimestamp(Long.valueOf(map.get("twoWayTimestamp")))
+					.jti(map.get("jti"))
+					.build();
+
+			// 인메모리 cache에 저장 (CF-03002)
+			if (firstPhaseInfo.getCode().equals("CF-03002")) {
+				pendingCarRegistrationCache.put(
+						member.getMemberUid(),
+						CacheConfig.PendingCarRegistration.builder()
+								.registerCar(registerCar)
+								.firstPhaseInfo(firstPhaseInfo)
+								.build()
+				);
+			}
 		}
 
 		return firstPhaseInfo;
