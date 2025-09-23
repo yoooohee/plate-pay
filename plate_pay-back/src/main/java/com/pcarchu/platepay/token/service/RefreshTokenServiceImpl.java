@@ -68,7 +68,12 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     }
 
     @Override
-    public void storeFcmToken(String refreshToken, String fcmToken) {
-        return;
+    @Transactional
+    public void storeFcmToken(String accessToken, String fcmToken) {
+        RefreshToken rtk = refreshTokenRepository.findByAccessToken(accessToken).orElseThrow(
+                () ->  new RuntimeException("access token not found")
+        );
+
+        rtk.setFcmToken(fcmToken);
     }
 }

@@ -56,9 +56,4 @@ public class FcmServiceImpl implements FcmService {
             log.error("FCM 메시지 전송 실패", e);
         }
     }
-
-    @Override
-    public void storeFcmToken(String accessToken, String fcmToken) {
-        return;
-    }
 }
