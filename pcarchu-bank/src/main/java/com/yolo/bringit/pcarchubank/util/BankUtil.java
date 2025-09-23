@@ -101,13 +101,13 @@ public class BankUtil {
 
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("Header", buildHeader(
-                    "inquireDemandDepositAccount",
-                    "inquireDemandDepositAccount",
+                    "inquireDemandDepositAccountList",
+                    "inquireDemandDepositAccountList",
                     userKey));
 
             HttpEntity<?> httpEntity = new HttpEntity<>(requestBody, headers);
 
-            UriComponents uri = UriComponentsBuilder.fromHttpUrl(ssafyUrl + "/ssafy/api/v1/edu/demandDeposit/inquireDemandDepositAccount")
+            UriComponents uri = UriComponentsBuilder.fromHttpUrl(ssafyUrl + "/ssafy/api/v1/edu/demandDeposit/inquireDemandDepositAccountList")
                     .build()
                     .encode();
 
@@ -210,11 +210,15 @@ public class BankUtil {
                 for (JsonElement elem : listArray) {
                     JsonObject item = elem.getAsJsonObject();
 
+                    String transactionDate = item.get("transactionDate").getAsString();
+                    String transactionTime = item.get("transactionTime").getAsString();
                     String transactionBalance = item.get("transactionBalance").getAsString();
                     String transactionAfterBalance = item.get("transactionAfterBalance").getAsString();
                     String transactionSummary = item.get("transactionSummary").getAsString();
 
                     result.add(BankResponseDto.getHistoriesResponse.builder()
+                            .transactionDate(transactionDate)
+                            .transactionTime(transactionTime)
                             .transactionBalance(transactionBalance)
                             .transactionAfterBalance(transactionAfterBalance)
                             .transactionSummary(transactionSummary)

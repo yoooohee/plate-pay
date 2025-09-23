@@ -18,6 +18,7 @@ public class BankController {
     @GetMapping("/accounts")
     public String viewAccounts(@AuthenticationPrincipal Member loginMember, Model model) {
         model.addAttribute("accounts", bankService.getAccounts(loginMember.getUserKey()));
+        model.addAttribute("memberName", loginMember.getName());
         return "bank/accounts"; // templates/bank/accounts.html
     }
 
@@ -26,11 +27,18 @@ public class BankController {
                                 @PathVariable String accountNo,
                                 Model model) {
         model.addAttribute("histories", bankService.getHistories(loginMember.getUserKey(), accountNo));
+        model.addAttribute("memberName", loginMember.getName());
         return "bank/histories"; // templates/bank/histories.html
     }
 
     @GetMapping("/create")
     public String viewCreate() {
         return "bank/create"; // templates/bank/create.html
+    }
+
+    @PostMapping("/create")
+    public String createAccount(@AuthenticationPrincipal Member loginMember) {
+        bankService.createAccount(loginMember.getUserKey());
+        return "redirect:/banks/accounts";
     }
 }

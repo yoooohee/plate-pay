@@ -30,6 +30,8 @@ public class BankResponseDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class getHistoriesResponse {
+        private String transactionDate;
+        private String transactionTime;
         private String transactionBalance;
         private String transactionAfterBalance;
         private String transactionSummary;
