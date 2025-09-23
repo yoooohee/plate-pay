@@ -33,6 +33,10 @@ public class CarController {
 		try {
 			CarResponseDto.FirstPhaseInfo firstPhaseInfo = carService.registerCarFirstPhase(registerCar, member);
 
+			if (firstPhaseInfo == null) {
+				return responseDto.fail("외부 API 호출 오류", HttpStatus.BAD_GATEWAY);
+			}
+
 			return responseDto.success(firstPhaseInfo);
 		} catch (BusinessException e) {
 			// 커스텀 예외 처리
