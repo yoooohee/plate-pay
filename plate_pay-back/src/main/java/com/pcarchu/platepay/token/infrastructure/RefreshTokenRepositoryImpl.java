@@ -27,4 +27,9 @@ public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
     public void delete(RefreshToken entity) {
         refreshTokenRepositoryJpa.delete(entity);
     }
+
+    @Override
+    public Optional<RefreshToken> findByAccessToken(String accessToken) {
+        return Optional.empty();
+    }
 }
