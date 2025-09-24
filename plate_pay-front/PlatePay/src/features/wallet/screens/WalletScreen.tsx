@@ -10,7 +10,7 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 // API
 import {
   getAccountsOnce,
-  refreshAccounts,         // ✅ 포커스 때 강제 새로고침용
+  refreshAccounts,
   setPrimaryAccount,
   renameAccount,
   deleteAccount,
@@ -25,6 +25,7 @@ type UiAccount = {
   last4: string;
   gradient: string[];
   stats: { label: string; value: number; color: string }[];
+  isPrimary?: boolean;
 };
 
 const PRIMARY = '#0064FF';
@@ -63,7 +64,7 @@ export default function WalletScreen() {
   useEffect(() => { hide(); return () => show(); }, []);
 
   const nav = useNavigation<any>();
-  const isFocused = useIsFocused();           // ✅ 화면 포커스 감지
+  const isFocused = useIsFocused();
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [primaryIndex, setPrimaryIndex] = useState(0);
@@ -76,7 +77,11 @@ export default function WalletScreen() {
 
   const [settingPrimary, setSettingPrimary] = useState(false);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [accountsLoading, setAccountsLoading] = useState(true);
   const statsCacheRef = useRef<Map<string, UiAccount['stats']>>(new Map());
+
+  // 현재 accounts 길이를 안전하게 참조하기 위한 ref
+  const accountsLenRef = useRef(0);
 
   const initialAccounts: UiAccount[] = useMemo(
     () => [{
@@ -96,53 +101,67 @@ export default function WalletScreen() {
 
   const [accounts, setAccounts] = useState<UiAccount[]>(initialAccounts);
 
+  // ref 최신화
+  useEffect(() => { accountsLenRef.current = accounts.length; }, [accounts.length]);
+
   const current = accounts[currentIndex] ?? accounts[0];
   const isPrimary = accounts.length > 0 && currentIndex === primaryIndex;
   const ymLabel = `${selectedYear}.${String(selectedMonth).padStart(2, '0')}`;
 
-  // ✅ 화면이 포커스될 때마다 목록 새로고침 + 캐시 리셋
+  // 계정 목록 로더 (최초: 캐시 사용, 포커스: 강제 최신화)
+  const loadAccounts = useCallback(async (force = false) => {
+    setAccountsLoading(true);
+    try {
+      statsCacheRef.current.clear();
+      const list = force ? await refreshAccounts() : await getAccountsOnce();
+
+      const gradients = [
+        ['#010813', '#050F1D', '#10213D', '#132A4E', '#1F4785'],
+        ['#2E7D6B', '#1F5F52'],
+        ['#4F46E5', '#3C34B1'],
+        ['#0F172A', '#0A0F1C'],
+      ];
+
+      const mapped: UiAccount[] = (list ?? []).map((acc: any, idx: number) => ({
+        accountId: acc.accountId,
+        title: acc.accountName,
+        owner: acc.bankName ?? '윤경호',
+        last4: String(acc.accountNo ?? '').slice(-4),
+        gradient: gradients[idx % gradients.length],
+        stats: [
+          { label: 'Expenses', value: 46, color: '#4F46E5' },
+          { label: 'Income',   value: 32, color: '#0F172A' },
+          { label: 'Savings',  value: 22, color: '#2E7D6B' },
+        ],
+        isPrimary: !!acc.isPrimary,
+      }));
+
+      setAccounts(prev => (mapped.length ? mapped : prev));
+
+      // 주계좌 인덱스
+      const priIdx = mapped.findIndex(a => a.isPrimary);
+      setPrimaryIndex(priIdx >= 0 ? priIdx : 0);
+
+      // 현재 인덱스 보정 (prev 참조 없이 안전하게)
+      const nextLen = mapped.length || accountsLenRef.current || 0;
+      setCurrentIndex(ci => Math.min(ci, Math.max(0, nextLen - 1)));
+    } catch (e) {
+      console.error('📥 계좌 로드 실패:', e);
+    } finally {
+      setAccountsLoading(false);
+    }
+  }, []);
+
+  // 최초 진입 시 계좌 불러오기(getAccountsOnce)
+  useEffect(() => {
+    loadAccounts(false);
+  }, [loadAccounts]);
+
+  // 화면 포커스될 때 강제 최신화(refreshAccounts)
   useEffect(() => {
     if (!isFocused) return;
-    let cancelled = false;
-
-    const load = async () => {
-      try {
-        statsCacheRef.current.clear(); // 통계 캐시 비우기(항상 최신)
-        const list = await refreshAccounts(); // 강제 최신 목록
-        if (cancelled) return;
-
-        const gradients = [
-          ['#010813', '#050F1D', '#10213D', '#132A4E', '#1F4785'],
-          ['#2E7D6B', '#1F5F52'],
-          ['#4F46E5', '#3C34B1'],
-          ['#0F172A', '#0A0F1C'],
-        ];
-
-        const mapped: UiAccount[] = (list ?? []).map((acc: any, idx: number) => ({
-          accountId: acc.accountId,
-          title: acc.accountName,
-          owner: acc.bankName ?? '윤경호',
-          last4: String(acc.accountNo ?? '').slice(-4),
-          gradient: gradients[idx % gradients.length],
-          stats: [
-            { label: 'Expenses', value: 46, color: '#4F46E5' },
-            { label: 'Income',   value: 32, color: '#0F172A' },
-            { label: 'Savings',  value: 22, color: '#2E7D6B' },
-          ],
-        }));
-
-        setAccounts(prev => mapped.length ? mapped : prev);
-        // 인덱스 범위 보정
-        setCurrentIndex(ci => Math.min(ci, Math.max(0, mapped.length - 1)));
-        setPrimaryIndex(pi => Math.min(pi, Math.max(0, mapped.length - 1)));
-      } catch (e) {
-        console.error('📥 포커스 시 계좌 로드 실패:', e);
-      }
-    };
-
-    load();
-    return () => { cancelled = true; };
-  }, [isFocused]);
+    loadAccounts(true);
+  }, [isFocused, loadAccounts]);
 
   const onPickPrimary = useCallback(async () => {
     const selected = accounts[currentIndex];
@@ -277,14 +296,18 @@ export default function WalletScreen() {
         <Pressable style={styles.iconBtn}><Text style={styles.icon}>👤</Text></Pressable>
       </View>
 
-      <CardCarousel
-        onIndexChange={setCurrentIndex}
-        onPressAdd={handlePressAdd}
-        items={accounts}
-        onActiveSlideChange={({ type }) => setIsAddSlideActive(type === 'add')}
-        onRenameAt={handleRenameAt}
-        onDeleteAt={handleDeleteAt}
-      />
+      {accountsLoading ? (
+        <Text style={{ textAlign: 'center', color: '#6B7280', marginTop: 12 }}>계좌 불러오는 중…</Text>
+      ) : (
+        <CardCarousel
+          onIndexChange={setCurrentIndex}
+          onPressAdd={handlePressAdd}
+          items={accounts}
+          onActiveSlideChange={({ type }) => setIsAddSlideActive(type === 'add')}
+          onRenameAt={handleRenameAt}
+          onDeleteAt={handleDeleteAt}
+        />
+      )}
 
       {!isAddSlideActive && accounts.length > 0 && (
         isPrimary ? (
