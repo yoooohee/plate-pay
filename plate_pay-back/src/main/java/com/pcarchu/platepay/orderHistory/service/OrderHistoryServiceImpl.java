@@ -59,8 +59,11 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
                 .orElseThrow(() -> new IllegalArgumentException("해당 차량은 현재 주차 중이 아닙니다."));
 
         // 매장 확인
-        Store store = storeRepository.findById(requestDto.getStoreId())
-                .orElseThrow(() -> new IllegalArgumentException("해당 매장이 존재하지 않습니다."));
+        Store store = null;
+        if (requestDto.getStoreId() != null) {
+            store = storeRepository.findById(requestDto.getStoreId())
+                    .orElseThrow(() -> new IllegalArgumentException("해당 매장이 존재하지 않습니다."));
+        }
 
         // 차량 소유주의 주 계좌 조회
         Account mainAccount = accountRepository.findByMember_MemberUidAndIsMainTrue(owner.getMemberUid())
@@ -93,8 +96,6 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
                 .build();
 
         orderHistoryRepository.save(orderHistory);
-
-
 
         log.info("주문 내역 저장 완료: storeId={}, car={}, cost={}",
                 requestDto.getStoreId(), requestDto.getPlateNum(), requestDto.getCost());
