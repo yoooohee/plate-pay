@@ -1,5 +1,12 @@
+// screens/PartnershipScreen.tsx
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Text, StyleSheet as RNStyleSheet } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  ActivityIndicator,
+  Text,
+  StyleSheet as RNStyleSheet,
+} from 'react-native';
 import MapViewKakao, { MapViewKakaoHandle } from '../components/MapViewKakao';
 
 import SearchBarButton from '../components/SearchBarButton';
@@ -16,17 +23,34 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // ──────────────────────────────────────────────────────────────────────────────
 type ShopRow = {
-  id: string; name: string; addr: string; lat: number; lng: number;
-  dis?: number; hours?: string; tag?: string; thumb?: string; phone?: string;
-  parking?: string; openTime?: string; closeTime?: string;
+  id: string;
+  name: string;
+  addr: string;
+  lat: number;
+  lng: number;
+  dis?: number;
+  hours?: string;
+  tag?: string;
+  thumb?: string;
+  phone?: string;
+  parking?: string;
+  openTime?: string;
+  closeTime?: string;
 };
 type ParkingRow = {
-  id: string; name: string; addr: string; lat: number; lng: number;
-  dis?: number; price?: number; additionalPrice?: number; capacity?: number;
+  id: string;
+  name: string;
+  addr: string;
+  lat: number;
+  lng: number;
+  dis?: number;
+  price?: number;
+  additionalPrice?: number;
+  capacity?: number;
 };
 type Tab = 'shop' | 'parking';
 
-const DEFAULT_COORD = { lat: 37.5665, lon: 126.9780 };
+const DEFAULT_COORD = { lat: 37.5665, lon: 126.978 };
 const SIZE = 20;
 const START_PAGE = 0;
 
@@ -68,18 +92,38 @@ export default function PartnershipScreen() {
 
   // (lat,lon,keyword,tab,type) → 결과 캐시
   const cacheRef = useRef<Map<string, any[]>>(new Map());
-  const makeCacheKey = (tab: Tab, lat: number, lon: number, kw: string, type?: string) =>
-    `${tab}|${lat.toFixed(5)},${lon.toFixed(5)}|${(kw || '').trim()}|${tab === 'shop' ? (type || 'ALL') : ''}`;
+  const makeCacheKey = (
+    tab: Tab,
+    lat: number,
+    lon: number,
+    kw: string,
+    type?: string,
+  ) =>
+    `${tab}|${lat.toFixed(5)},${lon.toFixed(5)}|${(kw || '').trim()}|${
+      tab === 'shop' ? type || 'ALL' : ''
+    }`;
 
   // 거리 계산
   const distances = useMemo(() => {
     if (!myLoc) return {};
     const obj: Record<string, number> = {};
     shopItems.forEach(i => {
-      obj[i.id] = typeof i.dis === 'number' ? i.dis! : haversine({ lat: myLoc.lat, lng: myLoc.lng }, { lat: i.lat, lng: i.lng });
+      obj[i.id] =
+        typeof i.dis === 'number'
+          ? i.dis!
+          : haversine(
+              { lat: myLoc.lat, lng: myLoc.lng },
+              { lat: i.lat, lng: i.lng },
+            );
     });
     parkingItems.forEach(i => {
-      obj[i.id] = typeof i.dis === 'number' ? i.dis! : haversine({ lat: myLoc.lat, lng: myLoc.lng }, { lat: i.lat, lng: i.lng });
+      obj[i.id] =
+        typeof i.dis === 'number'
+          ? i.dis!
+          : haversine(
+              { lat: myLoc.lat, lng: myLoc.lng },
+              { lat: i.lat, lng: i.lng },
+            );
     });
     return obj;
   }, [myLoc, shopItems, parkingItems]);
@@ -96,7 +140,13 @@ export default function PartnershipScreen() {
       setError(null);
       setParkingLoading(true);
       try {
-        const res = await searchParkings(curLat, curLon, null, SIZE, START_PAGE);
+        const res = await searchParkings(
+          curLat,
+          curLon,
+          null,
+          SIZE,
+          START_PAGE,
+        );
         if (cancelled) return;
         const rows = mapParkingResults(res);
         setParkingItems(rows);
@@ -110,7 +160,9 @@ export default function PartnershipScreen() {
       }
     })();
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [curLat, curLon, searched]);
 
   // ─────────────── 추가 페이지 로드(초기 BottomSheet 전용) ───────────────
@@ -182,14 +234,20 @@ export default function PartnershipScreen() {
         cacheRef.current.set(key, rows);
       }
     } catch (e: any) {
-      setError(e?.message ?? (tab === 'shop' ? '매장 검색 실패' : '주차장 검색 실패'));
+      setError(
+        e?.message ?? (tab === 'shop' ? '매장 검색 실패' : '주차장 검색 실패'),
+      );
     } finally {
       setTabLoading(false);
     }
   };
 
   // 리스트 → 지도 마커
-  const toMarkers = <T extends { id: string; name: string; lat: any; lng: any }>(arr: T[]) =>
+  const toMarkers = <
+    T extends { id: string; name: string; lat: any; lng: any },
+  >(
+    arr: T[],
+  ) =>
     (arr ?? [])
       .map(it => ({
         id: String(it.id),
@@ -200,12 +258,18 @@ export default function PartnershipScreen() {
       .filter(m => Number.isFinite(m.lat) && Number.isFinite(m.lng));
 
   const mapMarkers = useMemo(() => {
-    const markers =
-      !searched ? toMarkers(parkingItems)
-      : activeTab === 'shop' ? toMarkers(shopItems)
+    const markers = !searched
+      ? toMarkers(parkingItems)
+      : activeTab === 'shop'
+      ? toMarkers(shopItems)
       : toMarkers(parkingItems);
 
-    if (__DEV__) console.log('[PartnershipScreen] mapMarkers:', markers.length, markers[0]);
+    if (__DEV__)
+      console.log(
+        '[PartnershipScreen] mapMarkers:',
+        markers.length,
+        markers[0],
+      );
     return markers;
   }, [searched, activeTab, shopItems, parkingItems]);
 
@@ -222,8 +286,21 @@ export default function PartnershipScreen() {
         jsKey={JS_KEY}
         markers={mapMarkers}
         style={RNStyleSheet.absoluteFillObject}
-        onLocateOk={({ latitude, longitude }) => setMyLoc({ lat: latitude, lng: longitude })}
-        onMarkerClick={(id) => {}}
+        onReady={() => {
+          if (__DEV__) {
+            // 스모크 테스트: 필요 없으면 지워도 됨
+            // mapRef.current?.setMarkersDirect?.([
+            //   { id: 't1', name: '테스트1', lat: 37.5665, lng: 126.978 },
+            //   { id: 't2', name: '테스트2', lat: 37.5651, lng: 126.98955 },
+            // ]);
+          }
+        }}
+        onLocateOk={({ latitude, longitude }) =>
+          setMyLoc({ lat: latitude, lng: longitude })
+        }
+        onMarkerClick={(id) => {
+          // 필요 시 클릭 처리
+        }}
       />
 
       {/* 초기 리스트 vs 검색 탭 */}
@@ -274,16 +351,25 @@ export default function PartnershipScreen() {
       {(parkingLoading || tabLoading) && (
         <View style={s.stateRow}>
           <ActivityIndicator />
-          <Text style={s.stateText}>{parkingLoading ? '주차장 불러오는 중…' : '검색 중…'}</Text>
+          <Text style={s.stateText}>
+            {parkingLoading ? '주차장 불러오는 중…' : '검색 중…'}
+          </Text>
         </View>
       )}
-      {error && <Text style={[s.stateText, { color: '#DC2626', marginLeft: 16 }]}>{error}</Text>}
+      {error && (
+        <Text style={[s.stateText, { color: '#DC2626', marginLeft: 16 }]}>
+          {error}
+        </Text>
+      )}
 
       {/* 검색 오버레이 */}
       <SearchOverlay
         key={overlayKey}
         visible={searchOpen}
-        onClose={() => { setSearchOpen(false); setOverlayKey(k => k + 1); }}
+        onClose={() => {
+          setSearchOpen(false);
+          setOverlayKey(k => k + 1);
+        }}
         onSearch={performSearch}
       />
     </View>
@@ -292,10 +378,13 @@ export default function PartnershipScreen() {
 
 // ────────────────────────────── 유틸/매퍼 ──────────────────────────────
 function mapShopResults(res: any): ShopRow[] {
-  const list = Array.isArray(res?.data) ? res.data
-            : Array.isArray(res?.content) ? res.content
-            : Array.isArray(res) ? res
-            : [];
+  const list = Array.isArray(res?.data)
+    ? res.data
+    : Array.isArray(res?.content)
+    ? res.content
+    : Array.isArray(res)
+    ? res
+    : [];
   return list.map((it: any, i: number) => ({
     id: String(it.id ?? it.storeId ?? i),
     name: it.name ?? it.storeName ?? '매장',
@@ -314,10 +403,13 @@ function mapShopResults(res: any): ShopRow[] {
 }
 
 function mapParkingResults(res: any): ParkingRow[] {
-  const list = Array.isArray(res?.data) ? res.data
-            : Array.isArray(res?.content) ? res.content
-            : Array.isArray(res) ? res
-            : [];
+  const list = Array.isArray(res?.data)
+    ? res.data
+    : Array.isArray(res?.content)
+    ? res.content
+    : Array.isArray(res)
+    ? res
+    : [];
   return list.map((it: any, i: number) => ({
     id: stableKeyFrom(it, i),
     name: it.name ?? it.parkingLotName ?? '주차장',
@@ -333,7 +425,13 @@ function mapParkingResults(res: any): ParkingRow[] {
 
 function stableKeyFrom(it: any, i: number) {
   const raw =
-    it.id ?? it.parkingLotId ?? it.parkingLotUid ?? it.storeId ?? it.code ?? it.uuid ?? null;
+    it.id ??
+    it.parkingLotId ??
+    it.parkingLotUid ??
+    it.storeId ??
+    it.code ??
+    it.uuid ??
+    null;
   if (raw != null) return String(raw);
 
   const lat = Number(it.latitude ?? it.lat);
@@ -349,7 +447,8 @@ function stableKeyFrom(it: any, i: number) {
   return `${ll}|${name}|${addr}`;
 }
 
-const num = (v: any) => (v === null || v === undefined || v === '' ? undefined : Number(v));
+const num = (v: any) =>
+  v === null || v === undefined || v === '' ? undefined : Number(v);
 
 function inferHasMore(res: any, pageItems: any[], size: number): boolean {
   const page = res?.page ?? res?.number;
@@ -364,7 +463,8 @@ function dedupById<T extends { id: string }>(arr: T[]): T[] {
   const out: T[] = [];
   for (const it of arr) {
     if (seen.has(it.id)) continue;
-    seen.add(it.id); out.push(it);
+    seen.add(it.id);
+    out.push(it);
   }
   return out;
 }
