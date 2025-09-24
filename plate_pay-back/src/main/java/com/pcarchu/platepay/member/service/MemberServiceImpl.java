@@ -6,11 +6,13 @@ import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.domain.repository.MemberRepository;
 import com.pcarchu.platepay.member.dto.MemberRequestDto;
 import com.pcarchu.platepay.store.domain.repository.StoreRepository;
+import com.pcarchu.platepay.util.FaceUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.thymeleaf.util.StringUtils;
 
 import java.util.Optional;
@@ -22,6 +24,7 @@ public class MemberServiceImpl implements MemberService {
     private final MemberRepository memberRepository;
     private final CarRepository carRepository;
     private final StoreRepository storeRepository;
+    private final FaceUtil faceUtil;
 
     private final PasswordEncoder passwordEncoder;
 
@@ -95,5 +98,19 @@ public class MemberServiceImpl implements MemberService {
         }
 
         return false;
+    }
+
+    @Override
+    public Boolean uploadFace(Member member, MultipartFile faceimg) {
+        String base64  = faceUtil.convertBase64(faceimg);
+        if (base64 == null || base64.isBlank()) {
+            throw new IllegalStateException("이미지 변환 실패");
+        }
+
+        member.uploadFaceImg(base64);
+
+        memberRepository.save(member);
+
+        return true;
     }
 }

@@ -11,9 +11,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @RestController
@@ -131,6 +133,19 @@ public class MemberController {
         } catch (Exception e) {
             log.error("결제 비밀번호 입력 검증 중 예외 발생", e);
             return responseDto.fail("결제 비밀번호 입력 검증 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "얼굴 인식 등록", description = "결제할 때 사용할 얼굴 인식을 등록합니다.")
+    @PostMapping(value = "/face-upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> uploadFace(@AuthenticationPrincipal Member member, @RequestParam("file") MultipartFile faceimg) {
+        try {
+            Boolean res = memberService.uploadFace(member, faceimg);
+
+            return responseDto.success("얼굴 등록 성공");
+        } catch (Exception e) {
+            log.error("얼굴 등록 중 예외 발생", e);
+            return responseDto.fail("얼굴 등록 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }

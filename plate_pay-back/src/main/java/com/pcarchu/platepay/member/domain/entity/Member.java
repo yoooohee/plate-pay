@@ -8,6 +8,7 @@ import lombok.*;
 import org.hibernate.annotations.Comment;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -67,6 +68,10 @@ public class Member extends BaseTimeEntity {
     @OneToMany(mappedBy = "member", fetch=FetchType.EAGER)
     private List<Account> accounts = new ArrayList<>();
 
+    @Comment("사용자 얼굴 인식 용 base64")
+    @Column(name = "face_img", columnDefinition = "TEXT")
+    private String faceImg;
+
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return this.roles.stream()
                 .map(SimpleGrantedAuthority::new)
@@ -91,8 +96,9 @@ public class Member extends BaseTimeEntity {
         this.isActive = newValue;
     }
 
+    public void uploadFaceImg(String faceImg) { this.faceImg = faceImg; }
     @Builder
-    public Member(String name, String nickname, String email, String phoneNum, String loginType, Boolean isActive, String payPwd, String userKey, List<String> roles) {
+    public Member(String name, String nickname, String email, String phoneNum, String loginType, Boolean isActive, String payPwd, String userKey, List<String> roles, String faceImg) {
         this.name = name;
         this.nickname = nickname;
         this.email = email;
@@ -102,5 +108,6 @@ public class Member extends BaseTimeEntity {
         this.payPwd = payPwd;
         this.userKey = userKey;
         this.roles = roles;
+        this.faceImg = faceImg;
     }
 }
