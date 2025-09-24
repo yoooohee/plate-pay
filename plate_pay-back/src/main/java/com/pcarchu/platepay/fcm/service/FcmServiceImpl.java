@@ -4,15 +4,21 @@ import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.Notification;
 import com.pcarchu.platepay.fcm.dto.FcmRequestDto;
+import com.pcarchu.platepay.token.domain.entity.RefreshToken;
+import com.pcarchu.platepay.token.domain.repository.RefreshTokenRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class FcmServiceImpl implements FcmService {
 
+    private final RefreshTokenRepository refreshTokenRepository;
     private final FirebaseMessaging firebaseMessaging;
 
     @Override

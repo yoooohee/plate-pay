@@ -16,4 +16,12 @@ public class FcmRequestDto {
         private String title;
         private String body;
     }
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class StoreToken {
+        private String token;
+    }
 }

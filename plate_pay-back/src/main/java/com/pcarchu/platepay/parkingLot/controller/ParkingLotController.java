@@ -47,6 +47,7 @@ public class ParkingLotController {
 							.nickName(car.getNickName())
 							.plateNum(car.getPlateNum())
 							.carModel(car.getCarModel())
+							.imgUrl(car.getPlatePayFile().getPath())
 							.build())
 					.collect(Collectors.toList());
 

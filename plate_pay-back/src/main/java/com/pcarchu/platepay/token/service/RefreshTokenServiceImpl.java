@@ -59,10 +59,21 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                     new UsernameNotFoundException("해당 이메일의 사용자를 찾을 수 없습니다: " + email));
 
             String accessToken = tokenProvider.generateAccessToken(member);
+            rtkInfo.setFcmToken(accessToken);
 
             return accessToken;
         }
 
         return null;
+    }
+
+    @Override
+    @Transactional
+    public void storeFcmToken(String accessToken, String fcmToken) {
+        RefreshToken rtk = refreshTokenRepository.findByAccessToken(accessToken).orElseThrow(
+                () ->  new RuntimeException("access token not found")
+        );
+
+        rtk.setFcmToken(fcmToken);
     }
 }
