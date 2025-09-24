@@ -1,4 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+// components/BottomSheet.tsx
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  forwardRef,
+  useImperativeHandle,
+} from 'react';
 import {
   Animated,
   Dimensions,
@@ -10,6 +18,7 @@ import {
   PanResponder,
   ActivityIndicator,
   LayoutChangeEvent,
+  Easing,
 } from 'react-native';
 import type { Partner } from '../data/partners';
 import { fmtDist } from '../utils/geo';
@@ -18,33 +27,45 @@ const { height: H } = Dimensions.get('window');
 const THRESH = 6;
 const DIST_W = 80;
 
-type SheetItem = Partner & { dis?: number; additionalPrice?: number };
+export type BottomSheetHandle = {
+  /** 아래로 접기(덮개만 보이게) */
+  collapse: () => void;
+  /** 맨 위쪽까지 펼치기 */
+  expand: () => void;
+  /** 중간 스냅 포인트로 이동 */
+  toMid: () => void;
+};
+
+type SheetItem = Partner & { dis?: number; additionalPrice?: number; price?: number };
 
 type Props = {
   items: SheetItem[];
   distances?: Record<string, number>;
   onItemPress: (p: SheetItem) => void;
 
-  /** ✅ 무한스크롤 */
+  /** 무한스크롤 */
   onLoadMore?: () => void;
   loadingMore?: boolean;
   hasMore?: boolean;
 
-  /** ✅ 하단 탭바/제스처바 높이 (탭바가 가리지 않게 위로 띄워줌) */
+  /** 하단 탭바/제스처바 높이 (탭바가 가리지 않게 위로 띄워줌) */
   bottomInset?: number;
   autoFill?: boolean;
 };
 
-export default function BottomSheet({
-  items,
-  distances,
-  onItemPress,
-  onLoadMore,
-  loadingMore = false,
-  hasMore = false,
-  bottomInset = 0,
-  autoFill = true,
-}: Props) {
+const BottomSheet = forwardRef<BottomSheetHandle, Props>(function BottomSheet(
+  {
+    items,
+    distances,
+    onItemPress,
+    onLoadMore,
+    loadingMore = false,
+    hasMore = false,
+    bottomInset = 0,
+    autoFill = true,
+  },
+  ref
+) {
   /** 스냅 위치를 bottomInset 반영해서 동적으로 계산 */
   const snaps = useMemo(() => {
     const OPEN = 80;
@@ -58,6 +79,39 @@ export default function BottomSheet({
   const startY = useRef(snaps.mid);
   const [listScrollEnabled, setListScrollEnabled] = useState(true);
 
+  const clamp = (v: number) => Math.min(snaps.closed, Math.max(snaps.open, v));
+  const snapToNearest = (y: number) =>
+    [snaps.open, snaps.mid, snaps.closed].reduce((p, c) =>
+      Math.abs(c - y) < Math.abs(p - y) ? c : p
+    );
+
+  const springTo = (to: number) =>
+    Animated.spring(sheetY, {
+      toValue: to,
+      useNativeDriver: true,
+      bounciness: 0,
+    }).start();
+
+  // ✨ 더 부드러운 “스르륵” 타이밍 애니메이션
+  const timingTo = (to: number, duration = 260) =>
+    Animated.timing(sheetY, {
+      toValue: to,
+      duration,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+
+  // ✅ 외부에서 제어할 수 있게 핸들 노출
+  useImperativeHandle(
+    ref,
+    () => ({
+      collapse: () => timingTo(snaps.closed),
+      expand: () => timingTo(snaps.open),
+      toMid: () => timingTo(snaps.mid),
+    }),
+    [snaps.open, snaps.mid, snaps.closed]
+  );
+
   // snaps가 바뀌면 현재 위치를 새 범위로 클램프
   useEffect(() => {
     sheetY.stopAnimation((val: number) => {
@@ -68,16 +122,9 @@ export default function BottomSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snaps.open, snaps.mid, snaps.closed]);
 
-  const clamp = (v: number) => Math.min(snaps.closed, Math.max(snaps.open, v));
-  const snapTo = (y: number) =>
-    [snaps.open, snaps.mid, snaps.closed].reduce((p, c) =>
-      Math.abs(c - y) < Math.abs(p - y) ? c : p
-    );
-
-  /** ✅ 그랩버에만 PanResponder 걸기 */
+  /** 그랩버에만 PanResponder 걸기 */
   const pan = useRef(
     PanResponder.create({
-      // 그랩버 터치 시작 즉시 캡처
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > THRESH,
       onStartShouldSetPanResponderCapture: () => true,
@@ -89,12 +136,9 @@ export default function BottomSheet({
       },
       onPanResponderMove: (_e, g) => sheetY.setValue(clamp(startY.current + g.dy)),
       onPanResponderRelease: (_e, g) => {
-        const target = snapTo(clamp(startY.current + g.dy));
-        Animated.spring(sheetY, {
-          toValue: target,
-          useNativeDriver: true,
-          bounciness: 0,
-        }).start(() => setListScrollEnabled(true));
+        const target = snapToNearest(clamp(startY.current + g.dy));
+        springTo(target);
+        setListScrollEnabled(true);
       },
       onPanResponderTerminate: () => setListScrollEnabled(true),
     })
@@ -138,11 +182,18 @@ export default function BottomSheet({
     );
   };
 
+  // ✅ 아이템 탭 시: 부모 콜백 실행 후 “스르륵” 아래로 접기
+  const handleItemPress = (item: SheetItem) => {
+    try {
+      onItemPress(item);
+    } finally {
+      // 프레임 한 번 넘긴 뒤 더 자연스럽게 접기
+      requestAnimationFrame(() => timingTo(snaps.closed));
+    }
+  };
+
   return (
-    <Animated.View
-      style={[styles.sheet, { transform: [{ translateY: sheetY }] }]}
-      // ⛔️ 여기서는 panHandlers 제거(FlatList와 충돌 방지)
-    >
+    <Animated.View style={[styles.sheet, { transform: [{ translateY: sheetY }] }]}>
       {/* ✅ 그랩버에만 panHandlers 부착 + 터치영역 키우기 */}
       <View style={styles.grabber} {...pan.panHandlers}>
         <View style={styles.grabberBar} />
@@ -166,7 +217,7 @@ export default function BottomSheet({
           const additionalPriceText = item.additionalPrice ? `${item.additionalPrice.toLocaleString()}원` : '-';
           return (
             <View style={styles.itemPadding}>
-              <Pressable onPress={() => onItemPress(item)} style={styles.row}>
+              <Pressable onPress={() => handleItemPress(item)} style={styles.row}>
                 <View style={styles.topGroup}>
                   <View style={styles.headerRow}>
                     <Text style={styles.title}>{item.name}</Text>
@@ -199,7 +250,9 @@ export default function BottomSheet({
       />
     </Animated.View>
   );
-}
+});
+
+export default BottomSheet;
 
 const styles = StyleSheet.create({
   sheet: {
@@ -213,10 +266,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: -2 },
-    elevation: 12,   // Android 레이어 우선순위
-    zIndex: 12,      // iOS 레이어 우선순위
+    elevation: 12,
+    zIndex: 12,
   },
-  // ✅ 터치 영역 넓게
+  // 터치 영역 넓게
   grabber: { alignItems: 'center', paddingBottom: 6, paddingTop: 12 },
   grabberBar: { width: 64, height: 6, borderRadius: 99, backgroundColor: '#DDE1E6' },
 

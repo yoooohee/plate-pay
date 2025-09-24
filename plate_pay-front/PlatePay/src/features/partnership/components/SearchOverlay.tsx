@@ -108,7 +108,7 @@ export default function SearchOverlay({
           })}
         </ScrollView>
 
-        <FlatList
+        {/* <FlatList
           data={suggestions}
           keyExtractor={(_, idx) => `${idx}`}
           keyboardShouldPersistTaps="handled"
@@ -129,7 +129,7 @@ export default function SearchOverlay({
               <Text style={styles.emptyText}>검색어를 입력하면 제안이 표시됩니다</Text>
             </View>
           }
-        />
+        /> */}
       </View>
     </Modal>
   );
