@@ -96,13 +96,28 @@ const ProfileScreen = () => {
       screen: 'EditPassword',
       params: {userInfo: memberInfo},
     },
+    {
+      label: '2차 인증',
+      value: '얼굴 인식',
+      screen: 'FaceRecognition',
+      params: {},
+    },
   ];
 
   // 로딩 상태가 필요 없어졌으므로 관련 코드를 제거합니다.
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        <Text style={styles.header}>내 정보</Text>
+        <View style={styles.headerContainer}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Text style={styles.backButtonText}>&lt;</Text>
+          </TouchableOpacity>
+          <Text style={styles.header}>내 정보</Text>
+          <View style={styles.placeholder} />
+        </View>
 
         <View style={styles.infoContainer}>
           {menuItems.map((item, index) => (
@@ -143,12 +158,30 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 40,
   },
+  headerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 20,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  backButtonText: {
+    fontSize: 24,
+    color: '#000000',
+    fontWeight: '600',
+  },
   header: {
     fontSize: 18,
     fontWeight: '600',
     color: '#000000',
-    textAlign: 'center',
-    paddingVertical: 20,
+  },
+  placeholder: {
+    width: 40,
   },
   infoContainer: {
     marginTop: 20,
