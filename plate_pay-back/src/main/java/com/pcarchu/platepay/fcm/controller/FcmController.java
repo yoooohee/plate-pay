@@ -1,6 +1,5 @@
 package com.pcarchu.platepay.fcm.controller;
 
-import co.elastic.clients.elasticsearch._types.Refresh;
 import com.pcarchu.platepay.common.dto.ResponseDto;
 import com.pcarchu.platepay.fcm.dto.FcmRequestDto;
 import com.pcarchu.platepay.fcm.service.FcmService;
@@ -44,7 +43,7 @@ public class FcmController {
         }
 
         try {
-            fcmService.storeFcmToken(token, storeToken.getToken());
+            refreshTokenService.storeFcmToken(token, storeToken.getToken());
 
             return responseDto.success();
         } catch (Exception e) {
