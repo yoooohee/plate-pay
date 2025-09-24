@@ -8,7 +8,6 @@ import com.pcarchu.platepay.fcm.dto.FcmRequestDto;
 import com.pcarchu.platepay.fcm.service.FcmService;
 import com.pcarchu.platepay.inOutHistory.domain.entity.InOutHistory;
 import com.pcarchu.platepay.inOutHistory.domain.repository.InOutHistoryRepository;
-import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.orderHistory.dto.OrderHistoryRequestDto;
 import com.pcarchu.platepay.orderHistory.service.OrderHistoryService;
 import com.pcarchu.platepay.parkingLot.domain.entity.ParkingLot;
@@ -50,6 +49,10 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
     public CompletableFuture<Void> finalizeEnter(String accessToken, Long parkingLotId, Map<String, Object> res) {
         log.info("finalizeEnter() thread={}", Thread.currentThread().getName());
 
+        RefreshToken rtk = refreshTokenRepository.findByAccessToken(accessToken).orElseThrow(
+                () -> new RuntimeException("access token을 찾을 수 없습니다.")
+        );
+
         // 로직 처리
         ParkingLot parkingLot = parkingLotService.getParkingLotById(parkingLotId).orElseThrow(
                 () -> new RuntimeException("해당 주차장이 존재하지 없습니다.")
@@ -82,19 +85,13 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         }
 
         // 이벤트 발송
-        if (accessToken != null) {
-            RefreshToken rtk = refreshTokenRepository.findByAccessToken(accessToken).orElseThrow(
-                    () -> new RuntimeException("access token을 찾을 수 없습니다.")
-            );
+        FcmRequestDto.SendNoti sendNoti = FcmRequestDto.SendNoti.builder()
+                .token(rtk.getAccessToken())
+                .title("입차 완료")
+                .body("입차하셨습니다!!!")
+                .build();
 
-            FcmRequestDto.SendNoti sendNoti = FcmRequestDto.SendNoti.builder()
-                    .token(rtk.getAccessToken())
-                    .title("입차 완료")
-                    .body("입차하셨습니다!!!")
-                    .build();
-
-            fcmService.sendMessage(sendNoti);
-        }
+        fcmService.sendMessage(sendNoti);
 
         return CompletableFuture.completedFuture(null);
     }
