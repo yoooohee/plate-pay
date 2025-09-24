@@ -13,8 +13,8 @@ import SearchBarButton from '../components/SearchBarButton';
 import SearchOverlay from '../components/SearchOverlay';
 
 import MyLocationFAB from '../components/MyLocationFAB';
-import BottomSheet from '../components/BottomSheet';
-import TabbedBottomSheet from '../components/TabbedBottomSheet';
+import BottomSheet, { BottomSheetHandle } from '../components/BottomSheet';
+import TabbedBottomSheet, { TabbedBottomSheetHandle } from '../components/TabbedBottomSheet';
 
 import { haversine } from '../utils/geo';
 import { useAndroidLocationPermission } from '../hooks/useAndroidLocationPermission';
@@ -62,6 +62,10 @@ export default function PartnershipScreen() {
   useAndroidLocationPermission();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapViewKakaoHandle>(null);
+
+  // BottomSheet 제어용 ref (필요 시 수동 제어)
+  const parkingSheetRef = useRef<BottomSheetHandle>(null);
+  const tabbedSheetRef = useRef<TabbedBottomSheetHandle>(null);
 
   // 위치
   const [myLoc, setMyLoc] = useState<{ lat: number; lng: number } | null>(null);
@@ -286,31 +290,23 @@ export default function PartnershipScreen() {
         jsKey={JS_KEY}
         markers={mapMarkers}
         style={RNStyleSheet.absoluteFillObject}
-        onReady={() => {
-          if (__DEV__) {
-            // 스모크 테스트: 필요 없으면 지워도 됨
-            // mapRef.current?.setMarkersDirect?.([
-            //   { id: 't1', name: '테스트1', lat: 37.5665, lng: 126.978 },
-            //   { id: 't2', name: '테스트2', lat: 37.5651, lng: 126.98955 },
-            // ]);
-          }
-        }}
+        onReady={() => {}}
         onLocateOk={({ latitude, longitude }) =>
           setMyLoc({ lat: latitude, lng: longitude })
         }
-        onMarkerClick={(id) => {
-          // 필요 시 클릭 처리
-        }}
+        onMarkerClick={() => {}}
       />
 
       {/* 초기 리스트 vs 검색 탭 */}
       {!searched ? (
         <BottomSheet
+          ref={parkingSheetRef}
           items={parkingItems as any}
           distances={distances}
           onItemPress={(p: any) => {
             mapRef.current?.setCenter(p.lat, p.lng, 3);
             mapRef.current?.highlightMarker?.(p.id);
+            // 내부 auto-collapse
           }}
           onLoadMore={loadMoreParkings}
           loadingMore={parkingLoadingMore}
@@ -319,6 +315,7 @@ export default function PartnershipScreen() {
         />
       ) : (
         <TabbedBottomSheet
+          ref={tabbedSheetRef}
           activeTab={activeTab}
           onChangeTab={handleChangeTab}
           shopItems={shopItems as any}
@@ -329,10 +326,12 @@ export default function PartnershipScreen() {
           onPressShop={(p: any) => {
             mapRef.current?.setCenter(p.lat, p.lng, 3);
             mapRef.current?.highlightMarker?.(p.id);
+            // 내부 auto-collapse
           }}
           onPressParking={(p: any) => {
             mapRef.current?.setCenter(p.lat, p.lng, 3);
             mapRef.current?.highlightMarker?.(p.id);
+            // 내부 auto-collapse
           }}
         />
       )}
