@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Car } from '../../../types/type';
 import { getMyCars, deleteCar } from '../../../shared/api/carApi';
-
+import AppHeader from '../../../shared/ui/AppHeader';
 // registrationContent는 컴포넌트 바깥에 정의하는 것이 좋습니다.
 const RegistrationContent = ({ navigation }) => (
   <>
@@ -36,7 +36,6 @@ const RegistrationContent = ({ navigation }) => (
     </View>
   </>
 );
-
 
 const VehicleScreen = ({ navigation }) => {
   const [vehicles, setVehicles] = useState<Car[]>([]);
@@ -90,15 +89,11 @@ const VehicleScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <View style={{ width: 30 }} />
-        <Text style={styles.headerTitle}>차량</Text>
-        <TouchableOpacity
-          onPress={() => navigation.navigate('ProfileStack' as never)}
-        >
-          <Ionicons name="person-circle-outline" size={30} color="#333" />
-        </TouchableOpacity>
-      </View>
+      <AppHeader
+        title="차량"
+        rightType="profile"
+        rightNavigateTo="ProfileStack"
+      />
 
       {/* --- renderContent 함수의 로직이 바로 여기로 들어옵니다 --- */}
       {isLoading ? (
