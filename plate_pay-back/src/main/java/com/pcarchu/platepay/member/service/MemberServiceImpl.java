@@ -113,4 +113,29 @@ public class MemberServiceImpl implements MemberService {
 
         return true;
     }
+
+    @Override
+    @Transactional
+    public Boolean validateFace(MemberRequestDto.ValidateFace validateFace, MultipartFile compface) {
+
+        storeRepository.findById(validateFace.getStoreId()).orElseThrow(
+                () -> new RuntimeException("해당 제휴 매장이 존재하지 않습니다.")
+        );
+
+        Car car = carRepository.findByPlateNum(validateFace.getPlateNum()).orElseThrow(
+                () -> new RuntimeException("차량이 존재하지 않습니다.")
+        );
+
+        Member member = car.getMember();
+        if (member == null || member.getFaceImg() == null) {
+            throw new RuntimeException("해당 차량 소유자의 얼굴 데이터가 존재하지 않습니다.");
+        }
+
+        // faceImg 꺼내서 비교
+        String base64 = member.getFaceImg();
+        Boolean match = faceUtil.compareFace(compface, base64);
+
+        return match;
+    }
+
 }

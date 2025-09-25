@@ -14,4 +14,5 @@ public interface MemberService {
     Optional<Member> toggleIsActive(Member member);
     Boolean validatePassword(MemberRequestDto.ValidatePayPassword validatePayPassword);
     Boolean uploadFace(Member member, MultipartFile faceimg);
+    Boolean validateFace(MemberRequestDto.ValidateFace validateFace, MultipartFile compface);
 }

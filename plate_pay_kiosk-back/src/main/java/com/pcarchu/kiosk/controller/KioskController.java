@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -49,6 +50,17 @@ public class KioskController {
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             log.debug("orderMenu error occurred!");
+            return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PostMapping(value = "/{plateNum}/compare", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> compareFace(@PathVariable String plateNum, @RequestPart("file") MultipartFile compface, @RequestPart("orderMenuRequest") KioskRequestDto.orderMenuRequestWithFace orderMenuRequest) {
+        try {
+            boolean response = kioskService.compareFace(plateNum, compface, orderMenuRequest);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            log.debug("compareFace error occurred!");
             return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }

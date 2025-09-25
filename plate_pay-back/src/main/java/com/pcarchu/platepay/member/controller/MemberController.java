@@ -1,5 +1,6 @@
 package com.pcarchu.platepay.member.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pcarchu.platepay.common.dto.ResponseDto;
 import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.dto.MemberRequestDto;
@@ -16,6 +17,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @RestController
@@ -146,6 +149,26 @@ public class MemberController {
         } catch (Exception e) {
             log.error("얼굴 등록 중 예외 발생", e);
             return responseDto.fail("얼굴 등록 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "결제 시 얼굴 인증", description = "키오스크에서 얼굴 인증을 했을 때 일치하는지 검증합니다.")
+    @PostMapping(value = "/face-validation", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> validateFace(@RequestPart("info") String infoJson, @RequestPart("compface") MultipartFile compface) {
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            // 깨지지 않도록 ISO-8859-1 → UTF-8 변환
+            String utf8Json = new String(infoJson.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
+            MemberRequestDto.ValidateFace validateFace = objectMapper.readValue(utf8Json, MemberRequestDto.ValidateFace.class);
+
+            Boolean res = memberService.validateFace(validateFace, compface);
+
+            return responseDto.success(MemberResponseDto.PWDValidationInfo.builder()
+                    .result(res)
+                    .build());
+        } catch (Exception e) {
+            log.error("얼굴 인증 중 예외 발생", e);
+            return responseDto.fail("얼굴 인증 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }
