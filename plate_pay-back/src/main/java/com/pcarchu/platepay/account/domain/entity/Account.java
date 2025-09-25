@@ -39,13 +39,23 @@ public class Account extends BaseTimeEntity {
     @Column(name = "is_main")
     private Boolean isMain;
 
+    @Comment("계좌 삭제 여부")
+    @Column(name = "status")
+    private Boolean status;
+
     @Builder
-    public Account(Bank bank, Member member, String accountName, String accountNo, Boolean isMain) {
+    public Account(Bank bank, Member member, String accountName, String accountNo, Boolean isMain, Boolean status) {
         this.bank = bank;
         this.member = member;
         this.accountName = accountName;
         this.accountNo = accountNo;
         this.isMain = isMain;
+        this.status = status;
+
+    }
+
+    public void deactivate() {
+        this.status = false;
     }
 
     public void toggleIsMain(Boolean toggle) {

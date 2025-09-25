@@ -17,6 +17,8 @@ public class RefreshToken {
     private String accessToken;
     @Indexed
     private String refreshToken;
+
+    private String loginType;
     private String fcmToken;
 
     public void setAccessToken(String accessToken) {
@@ -28,10 +30,11 @@ public class RefreshToken {
     }
 
     @Builder
-    public RefreshToken(String email, String accessToken, String refreshToken, String fcmToken) {
+    public RefreshToken(String email, String accessToken, String refreshToken, String loginType, String fcmToken) {
         this.email = email;
         this.accessToken = accessToken;
         this.refreshToken = refreshToken;
+        this.loginType = loginType;
         this.fcmToken = fcmToken;
     }
 }

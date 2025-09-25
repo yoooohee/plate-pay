@@ -50,7 +50,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                 .build());
 
         // refresh token 저장
-        refreshTokenService.writeTokenInfo(member.getEmail(), tokenInfo.getAccessToken(), tokenInfo.getRefreshToken());
+        refreshTokenService.writeTokenInfo(member.getEmail(), member.getLoginType(), tokenInfo.getAccessToken(), tokenInfo.getRefreshToken());
 
         if (tokenInfo == null) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);

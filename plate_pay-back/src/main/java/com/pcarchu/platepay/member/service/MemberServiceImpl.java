@@ -101,6 +101,16 @@ public class MemberServiceImpl implements MemberService {
     }
 
     @Override
+    @Transactional
+    public Boolean validatePwd(Member member, MemberRequestDto.ValidatePwd validatePwd) {
+        if (passwordEncoder.matches(validatePwd.getPassword(), member.getPayPwd())) {
+            return true;
+        }
+
+        return false;
+    }
+
+    @Override
     public Boolean uploadFace(Member member, MultipartFile faceimg) {
         String base64  = faceUtil.convertBase64(faceimg);
         if (base64 == null || base64.isBlank()) {

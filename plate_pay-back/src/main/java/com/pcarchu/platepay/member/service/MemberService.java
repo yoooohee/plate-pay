@@ -13,6 +13,7 @@ public interface MemberService {
     void withdraw(Long memberId);
     Optional<Member> toggleIsActive(Member member);
     Boolean validatePassword(MemberRequestDto.ValidatePayPassword validatePayPassword);
+    Boolean validatePwd(Member member, MemberRequestDto.ValidatePwd validatePwd);
     Boolean uploadFace(Member member, MultipartFile faceimg);
     Boolean validateFace(MemberRequestDto.ValidateFace validateFace, MultipartFile compface);
 }

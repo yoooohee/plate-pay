@@ -5,6 +5,8 @@ import com.pcarchu.platepay.account.domain.entity.Account;
 import com.pcarchu.platepay.account.domain.repository.AccountRepository;
 import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.car.domain.repository.CarRepository;
+import com.pcarchu.platepay.fcm.dto.FcmRequestDto;
+import com.pcarchu.platepay.fcm.service.FcmService;
 import com.pcarchu.platepay.inOutHistory.domain.entity.InOutHistory;
 import com.pcarchu.platepay.inOutHistory.domain.repository.InOutHistoryRepository;
 import com.pcarchu.platepay.member.domain.entity.Member;
@@ -14,6 +16,8 @@ import com.pcarchu.platepay.orderHistory.dto.OrderHistoryRequestDto;
 import com.pcarchu.platepay.orderHistory.dto.OrderHistoryResponseDto;
 import com.pcarchu.platepay.store.domain.entity.Store;
 import com.pcarchu.platepay.store.domain.repository.StoreRepository;
+import com.pcarchu.platepay.token.domain.entity.RefreshToken;
+import com.pcarchu.platepay.token.domain.repository.RefreshTokenRepository;
 import com.pcarchu.platepay.util.SsafyUtil;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -35,12 +39,16 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class OrderHistoryServiceImpl implements OrderHistoryService{
 
+    private final FcmService fcmService;
+
     private final OrderHistoryRepository orderHistoryRepository;
     private final InOutHistoryRepository inOutHistoryRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final StoreRepository storeRepository;
     private final CarRepository carRepository;
-    private final SsafyUtil ssafyUtil;
     private final AccountRepository accountRepository;
+
+    private final SsafyUtil ssafyUtil;
 
     @Override
     @Transactional
@@ -53,17 +61,24 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
         // 차량 소유주(Member)
         Member owner = car.getMember();
 
+        RefreshToken rtk = refreshTokenRepository.findByEmail(car.getMember().getEmail()).orElseThrow(
+                () -> new RuntimeException("access token을 찾을 수 없습니다.")
+        );
+
         // 주차 내역 확인 (아직 출차하지 않은 경우)
         InOutHistory inOutHistory = inOutHistoryRepository
                 .findByCarAndOutTimeIsNull(car)
                 .orElseThrow(() -> new IllegalArgumentException("해당 차량은 현재 주차 중이 아닙니다."));
 
         // 매장 확인
-        Store store = storeRepository.findById(requestDto.getStoreId())
-                .orElseThrow(() -> new IllegalArgumentException("해당 매장이 존재하지 않습니다."));
+        Store store = null;
+        if (requestDto.getStoreId() != null) {
+            store = storeRepository.findById(requestDto.getStoreId())
+                    .orElseThrow(() -> new IllegalArgumentException("해당 매장이 존재하지 않습니다."));
+        }
 
         // 차량 소유주의 주 계좌 조회
-        Account mainAccount = accountRepository.findByMember_MemberUidAndIsMainTrue(owner.getMemberUid())
+        Account mainAccount = accountRepository.findByMember_MemberUidAndIsMainTrueAndStatusIsTrue(owner.getMemberUid())
                 .orElseThrow(() -> new IllegalArgumentException("주 계좌가 설정되어 있지 않습니다."));
 
         // 계좌 잔액 조회 (토큰, userKey 불필요)
@@ -92,9 +107,22 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
                 .isPaid(false)
                 .build();
 
+        if (store == null) { // 주차비 결제
+            orderHistory.changeIsPaid(true);
+        }
+
         orderHistoryRepository.save(orderHistory);
 
+        // 이벤트 발송
+        if (store != null) {
+            FcmRequestDto.SendNoti sendNoti = FcmRequestDto.SendNoti.builder()
+                    .token(rtk.getFcmToken())
+                    .title("주문 완료")
+                    .body("주문 완료하였습니다!!!")
+                    .build();
 
+            fcmService.sendMessage(sendNoti);
+        }
 
         log.info("주문 내역 저장 완료: storeId={}, car={}, cost={}",
                 requestDto.getStoreId(), requestDto.getPlateNum(), requestDto.getCost());

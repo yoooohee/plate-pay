@@ -36,7 +36,7 @@ public class Car extends BaseTimeEntity {
 	@Column(name = "car_model", length = 50, nullable = true)
 	private String carModel;
 
-	@OneToOne(fetch = FetchType.LAZY)
+	@ManyToOne(fetch = FetchType.EAGER)
 	@JoinColumn(name="carImgId")
 	private PlatePayFile platePayFile;
 

@@ -7,6 +7,7 @@ import java.util.Optional;
 public interface MemberRepository {
     Optional<Member> save(Member member);
     Optional<Member> findByEmail(String email);
+    Optional<Member> findByEmailAndLoginType(String email, String loginType);
     Optional<Member> findByMemberUid(Long memberId);
     void delete(Member member);
     // Optional<Member> updateByMemberUid(Long memberId, MemberRequestDto.UpdateMember newMember);
