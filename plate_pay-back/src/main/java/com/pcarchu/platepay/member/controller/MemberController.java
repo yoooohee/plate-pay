@@ -158,8 +158,8 @@ public class MemberController {
         try {
             ObjectMapper objectMapper = new ObjectMapper();
             // 깨지지 않도록 ISO-8859-1 → UTF-8 변환
-            String utf8Json = new String(infoJson.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
-            MemberRequestDto.ValidateFace validateFace = objectMapper.readValue(utf8Json, MemberRequestDto.ValidateFace.class);
+            // String utf8Json = new String(infoJson.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
+            MemberRequestDto.ValidateFace validateFace = objectMapper.readValue(infoJson, MemberRequestDto.ValidateFace.class);
 
             Boolean res = memberService.validateFace(validateFace, compface);
 
