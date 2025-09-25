@@ -23,6 +23,7 @@ export interface Car {
   nickName: string;
   plateNum: string;
   carModel: string;
+  imgUrl: string; // imgUrl 필드 추가
 }
 
 export interface Account {

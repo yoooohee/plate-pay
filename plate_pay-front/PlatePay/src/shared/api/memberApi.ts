@@ -38,13 +38,9 @@ export const updateMemberInfo = async (
   };
 
   // 서버에 보낼 payload를 생성합니다.
-  const payload: UpdateMemberData = {
-    name: combinedData.name,
-    nickname: combinedData.nickname,
-    phoneNum: combinedData.phoneNum,
-    // 비밀번호는 'updateData'에 있을 때만 보내고, 그렇지 않으면 기존 값을 보내지 않습니다.
-    payPwd: 'payPwd' in updateData ? updateData.payPwd : null,
-  };
+  // updateData에 있는 변경된 필드만 payload에 포함시킵니다.
+  const payload: Partial<UpdateMemberData> = { ...updateData };
+
   console.log(`[API CALL] updateMemberInfo with memberUid: ${memberUid}`, payload);
 
   // 서버에 업데이트를 요청합니다.

@@ -38,6 +38,7 @@ export const getAccountsOnce = async (opts?: { force?: boolean }): Promise<Accou
     try {
       const list = await getAccounts();
       _accountsCache = list; // 성공 시에만 캐시
+      console.log('계좌 목록 API 응답:', list);
       return list;
     } finally {
       _inflight = null; // 완료 후 정리

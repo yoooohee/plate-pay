@@ -1,4 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+// components/TabbedBottomSheet.tsx
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  forwardRef,
+  useImperativeHandle,
+  useMemo,
+} from 'react';
 import {
   Animated,
   Dimensions,
@@ -14,6 +22,7 @@ import {
   Linking,
   Platform,
   ActivityIndicator,
+  Easing,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome5';
 import { fmtDist } from '../utils/geo';
@@ -23,6 +32,12 @@ const { height: H } = Dimensions.get('window');
 const THRESH = 6;
 const PADDING = 16;
 const DIST_W = 80;
+
+export type TabbedBottomSheetHandle = {
+  collapse: () => void;
+  expand: () => void;
+  toMid: () => void;
+};
 
 type Tab = 'shop' | 'parking';
 
@@ -54,47 +69,70 @@ type Props = {
   bottomInset?: number;
 };
 
-export default function TabbedBottomSheet({
-  activeTab,
-  onChangeTab,
-  shopItems = [],
-  parkingItems = [],
-  distances,
-  onPressShop,
-  onPressParking,
-  loading = false,
-  bottomInset = 0,
-}: Props) {
-  const snaps = useRef(() => {
+const TabbedBottomSheet = forwardRef<TabbedBottomSheetHandle, Props>(
+function TabbedBottomSheet(
+  {
+    activeTab,
+    onChangeTab,
+    shopItems = [],
+    parkingItems = [],
+    distances,
+    onPressShop,
+    onPressParking,
+    loading = false,
+    bottomInset = 0,
+  },
+  ref
+) {
+  // ✅ bottomInset이 바뀌면 스냅 재계산
+  const snaps = useMemo(() => {
     const OPEN = 84;
     const closedVisible = 140;
     const CLOSED = H - (closedVisible + bottomInset);
-    const MID = Math.min(H * 0.45, CLOSED - 40);
+    const MID = Math.min(H * 0.55, CLOSED - 40);
     return { open: OPEN, mid: MID, closed: CLOSED };
-  }).current;
+  }, [bottomInset]);
 
-  const sheetY = useRef(new Animated.Value(snaps().mid)).current;
-  const startY = useRef(snaps().mid);
+  const sheetY = useRef(new Animated.Value(snaps.mid)).current;
+  const startY = useRef(snaps.mid);
   const [listScrollEnabled, setListScrollEnabled] = useState(true);
 
+  // 스르륵 타이밍 애니메이션
+  const timingTo = (to: number, duration = 260) =>
+    Animated.timing(sheetY, {
+      toValue: to,
+      duration,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+
+  const springTo = (to: number) =>
+    Animated.spring(sheetY, {
+      toValue: to,
+      useNativeDriver: true,
+      bounciness: 0,
+    }).start();
+
+  // 외부 제어 핸들
+  useImperativeHandle(ref, () => ({
+    collapse: () => timingTo(snaps.closed),
+    expand: () => timingTo(snaps.open),
+    toMid: () => timingTo(snaps.mid),
+  }), [snaps.open, snaps.mid, snaps.closed]);
+
+  // bottomInset 등 변화 시 현재 위치 클램프
   useEffect(() => {
-    const s = snaps();
     sheetY.stopAnimation((val: number) => {
-      const clamped = Math.min(s.closed, Math.max(s.open, val));
+      const clamped = Math.min(snaps.closed, Math.max(snaps.open, val));
       sheetY.setValue(clamped);
       startY.current = clamped;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bottomInset]);
+  }, [snaps.open, snaps.mid, snaps.closed, sheetY]);
 
   const tabAnim = useRef(new Animated.Value(activeTab === 'shop' ? 0 : 1)).current;
   const contentAnim = useRef(new Animated.Value(1)).current;
   const [tabsWidth, setTabsWidth] = useState(0);
   const onTabsLayout = (e: LayoutChangeEvent) => setTabsWidth(e.nativeEvent.layout.width);
-
-  const [dial, setDial] = useState<{ visible: boolean; display?: string; number?: string }>({
-    visible: false,
-  });
 
   useEffect(() => {
     Animated.spring(tabAnim, {
@@ -110,12 +148,11 @@ export default function TabbedBottomSheet({
       duration: 220,
       useNativeDriver: true,
     }).start();
-  }, [activeTab]);
+  }, [activeTab, tabAnim, contentAnim]);
 
-  const s = snaps();
-  const clamp = (v: number) => Math.min(s.closed, Math.max(s.open, v));
-  const snapTo = (y: number) =>
-    [s.open, s.mid, s.closed].reduce((p, c) => (Math.abs(c - y) < Math.abs(p - y) ? c : p));
+  const clamp = (v: number) => Math.min(snaps.closed, Math.max(snaps.open, v));
+  const snapToNearest = (y: number) =>
+    [snaps.open, snaps.mid, snaps.closed].reduce((p, c) => (Math.abs(c - y) < Math.abs(p - y) ? c : p));
 
   const pan = useRef(
     PanResponder.create({
@@ -129,12 +166,9 @@ export default function TabbedBottomSheet({
       },
       onPanResponderMove: (_e, g) => sheetY.setValue(clamp(startY.current + g.dy)),
       onPanResponderRelease: (_e, g) => {
-        const target = snapTo(clamp(startY.current + g.dy));
-        Animated.spring(sheetY, {
-          toValue: target,
-          useNativeDriver: true,
-          bounciness: 0,
-        }).start(() => setListScrollEnabled(true));
+        const target = snapToNearest(clamp(startY.current + g.dy));
+        springTo(target);
+        setListScrollEnabled(true);
       },
       onPanResponderTerminate: () => setListScrollEnabled(true),
     })
@@ -148,6 +182,7 @@ export default function TabbedBottomSheet({
     outputRange: [0, innerW / 2 || 0],
   });
 
+  const [dial, setDial] = useState<{ visible: boolean; display?: string; number?: string }>({ visible: false });
   const openDialModal = (raw?: string) => {
     const display = raw && raw.trim().length > 0 ? raw : '010-1234-5678';
     const number = display.replace(/[^0-9+]/g, '');
@@ -157,6 +192,18 @@ export default function TabbedBottomSheet({
     if (!dial.number) return;
     const url = Platform.select({ ios: `telprompt:${dial.number}`, android: `tel:${dial.number}` })!;
     try { await Linking.openURL(url); } finally { setDial({ visible: false }); }
+  };
+
+  // ✅ 아이템 탭 시: 부모 콜백 실행 후 자동으로 “스르륵” 접기
+  const handlePressShop = (item: ShopItem) => {
+    try { onPressShop?.(item); } finally {
+      requestAnimationFrame(() => timingTo(snaps.closed));
+    }
+  };
+  const handlePressParking = (item: ParkingItem) => {
+    try { onPressParking?.(item); } finally {
+      requestAnimationFrame(() => timingTo(snaps.closed));
+    }
   };
 
   return (
@@ -206,15 +253,15 @@ export default function TabbedBottomSheet({
                 activeTab === 'shop' ? (
                   <ShopRow
                     item={item as ShopItem}
-                    onPress={() => onPressShop?.(item as ShopItem)}
-                    dist={fmtDist(item.dis ?? distances?.[item.id])}
+                    onPress={() => handlePressShop(item as ShopItem)}
+                    dist={fmtDist((item as ShopItem).dis ?? distances?.[item.id])}
                     onPressCall={openDialModal}
                   />
                 ) : (
                   <ParkingRow
                     item={item as ParkingItem}
-                    onPress={() => onPressParking?.(item as ParkingItem)}
-                    dist={fmtDist(item.dis ?? distances?.[item.id])}
+                    onPress={() => handlePressParking(item as ParkingItem)}
+                    dist={fmtDist((item as ParkingItem).dis ?? distances?.[item.id])}
                   />
                 )
               }
@@ -235,7 +282,9 @@ export default function TabbedBottomSheet({
       </Modal>
     </>
   );
-}
+});
+
+export default TabbedBottomSheet;
 
 /** -------------------- Rows -------------------- **/
 function ShopRow({
@@ -265,7 +314,6 @@ function ShopRow({
             <Text style={styles.phoneBtnText}>전화</Text>
           </Pressable>
 
-          {/* 길면 … 로 줄이기 */}
           <View style={styles.parkingWrap}>
             <Text numberOfLines={1} ellipsizeMode="tail" style={styles.parkingText}>
               <Text style={styles.parkingLabel}>주차 </Text>
@@ -338,26 +386,12 @@ const styles = StyleSheet.create({
   hours: { marginTop: 10, fontSize: 12, color: '#111' },
 
   // 전화 버튼 + 주차 텍스트 영역
-  shopBottomRow: {
-    marginTop: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+  shopBottomRow: { marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   phoneBtn: { height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: '#3B82F6', flexDirection: 'row', alignItems: 'center', gap: 8 },
   phoneBtnText: { fontSize: 14, color: '#3B82F6', fontWeight: '700' },
 
-  // 주차 텍스트가 잘 줄어들게 하는 래퍼
-  parkingWrap: {
-    flex: 1,
-    minWidth: 0,
-    marginLeft: 12,
-  },
-  parkingText: {
-    fontSize: 12,
-    color: '#111',
-    textAlign: 'right',
-  },
+  parkingWrap: { flex: 1, minWidth: 0, marginLeft: 12 },
+  parkingText: { fontSize: 12, color: '#111', textAlign: 'right' },
   parkingLabel: { color: '#000', fontWeight: '700', fontSize: 12 },
 
   /* Parking row (상/하) */
@@ -378,10 +412,6 @@ const styles = StyleSheet.create({
   centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 24 },
   loadingText: { marginTop: 8, color: '#6B7280' },
   emptyText: { color: '#6B7280' },
-
-  /* 기타 (호환) */
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginTop: 2 },
-  priceLabel: { minWidth: 64, textAlign: 'right', fontSize: 11, color: '#111' },
 
   /* 전화 모달 */
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
