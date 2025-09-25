@@ -1,19 +1,12 @@
 // src/features/wallet/screens/WalletScreen.tsx
-import React, {
-  useMemo,
-  useState,
-  useCallback,
-  useEffect,
-  useRef,
-} from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CardCarousel } from '../components/CardCarousel';
-import { AccountDonutChart } from '../components/AccountDonutChart';
-import { useTabStore } from '../../../shared/state/tabStore';
-import { YearMonthModal } from '../components/modals/YearMonthModal';
-import { useIsFocused, useNavigation } from '@react-navigation/native';
+import React, {useMemo, useState, useCallback, useEffect, useRef} from 'react';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {CardCarousel} from '../components/CardCarousel';
+import {AccountDonutChart} from '../components/AccountDonutChart';
+import {useTabStore} from '../../../shared/state/tabStore';
+import {YearMonthModal} from '../components/modals/YearMonthModal';
+import {useIsFocused, useNavigation} from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
-// API
 import {
   getAccountsOnce,
   refreshAccounts,
@@ -30,7 +23,7 @@ type UiAccount = {
   owner: string;
   last4: string;
   gradient: string[];
-  stats: { label: string; value: number; color: string }[];
+  stats: {label: string; value: number; color: string}[];
   isPrimary?: boolean;
 };
 
@@ -56,8 +49,7 @@ const PALETTE = [
 ];
 
 function toChartStats(raw: AccountStat[]): UiAccount['stats'] {
-  if (!raw?.length)
-    return [{ label: '데이터 없음', value: 100, color: '#9CA3AF' }];
+  if (!raw?.length) return [{label: '데이터 없음', value: 100, color: '#9CA3AF'}];
   const total = raw.reduce((s, r) => s + (r.totalCost || 0), 0) || 1;
   let sum = 0;
   const out = raw.map((r, i) => {
@@ -65,7 +57,7 @@ function toChartStats(raw: AccountStat[]): UiAccount['stats'] {
     sum += pct;
     const key = (r.storeType || '').toUpperCase();
     const color = CATEGORY_COLORS[key] || PALETTE[i % PALETTE.length];
-    return { label: key || '기타', value: pct, color };
+    return {label: key || '기타', value: pct, color};
   });
   const diff = 100 - sum;
   out[out.length - 1].value += diff;
@@ -76,7 +68,6 @@ function toChartStats(raw: AccountStat[]): UiAccount['stats'] {
 }
 
 export default function WalletScreen() {
-  // 탭바 hide/show
   const hide = useTabStore(s => s.hide);
   const show = useTabStore(s => s.show);
   useEffect(() => {
@@ -101,30 +92,10 @@ export default function WalletScreen() {
   const [accountsLoading, setAccountsLoading] = useState(true);
   const statsCacheRef = useRef<Map<string, UiAccount['stats']>>(new Map());
 
-  // 현재 accounts 길이를 안전하게 참조하기 위한 ref
-  const accountsLenRef = useRef(0);
-
-  const initialAccounts: UiAccount[] = useMemo(
-    () => [
-      {
-        accountId: 1,
-        title: 'Vacation',
-        owner: '윤경호',
-        last4: '1234',
-        gradient: ['#010813', '#050F1D', '#10213D', '#132A4E', '#1F4785'],
-        stats: [
-          { label: 'Expenses', value: 46, color: '#4F46E5' },
-          { label: 'Income', value: 32, color: '#0F172A' },
-          { label: 'Savings', value: 22, color: '#2E7D6B' },
-        ],
-      },
-    ],
-    [],
-  );
-
+  // ✅ 초기값을 ‘빈 배열’로 시작 (더미 제거)
+  const initialAccounts: UiAccount[] = useMemo(() => [], []);
   const [accounts, setAccounts] = useState<UiAccount[]>(initialAccounts);
-
-  // ref 최신화
+  const accountsLenRef = useRef(0);
   useEffect(() => {
     accountsLenRef.current = accounts.length;
   }, [accounts.length]);
@@ -133,7 +104,6 @@ export default function WalletScreen() {
   const isPrimary = accounts.length > 0 && currentIndex === primaryIndex;
   const ymLabel = `${selectedYear}.${String(selectedMonth).padStart(2, '0')}`;
 
-  // 계정 목록 로더 (최초: 캐시 사용, 포커스: 강제 최신화)
   const loadAccounts = useCallback(async (force = false) => {
     setAccountsLoading(true);
     try {
@@ -150,25 +120,24 @@ export default function WalletScreen() {
       const mapped: UiAccount[] = (list ?? []).map((acc: any, idx: number) => ({
         accountId: acc.accountId,
         title: acc.accountName,
-        owner: acc.bankName ?? '윤경호',
+        owner: acc.bankName ?? '',
         last4: String(acc.accountNo ?? '').slice(-4),
         gradient: gradients[idx % gradients.length],
         stats: [
-          { label: 'Expenses', value: 46, color: '#4F46E5' },
-          { label: 'Income', value: 32, color: '#0F172A' },
-          { label: 'Savings', value: 22, color: '#2E7D6B' },
+          {label: 'Expenses', value: 46, color: '#4F46E5'},
+          {label: 'Income', value: 32, color: '#0F172A'},
+          {label: 'Savings', value: 22, color: '#2E7D6B'},
         ],
         isPrimary: !!acc.isPrimary,
       }));
 
-      setAccounts(prev => (mapped.length ? mapped : prev));
+      // ✅ 서버가 빈 배열이면 그대로 빈 배열 설정 (더미 남기지 않음)
+      setAccounts(() => mapped);
 
-      // 주계좌 인덱스
       const priIdx = mapped.findIndex(a => a.isPrimary);
       setPrimaryIndex(priIdx >= 0 ? priIdx : 0);
 
-      // 현재 인덱스 보정 (prev 참조 없이 안전하게)
-      const nextLen = mapped.length || accountsLenRef.current || 0;
+      const nextLen = mapped.length || 0;
       setCurrentIndex(ci => Math.min(ci, Math.max(0, nextLen - 1)));
     } catch (e) {
       console.error('📥 계좌 로드 실패:', e);
@@ -177,12 +146,10 @@ export default function WalletScreen() {
     }
   }, []);
 
-  // 최초 진입 시 계좌 불러오기(getAccountsOnce)
   useEffect(() => {
     loadAccounts(false);
   }, [loadAccounts]);
 
-  // 화면 포커스될 때 강제 최신화(refreshAccounts)
   useEffect(() => {
     if (!isFocused) return;
     loadAccounts(true);
@@ -201,30 +168,26 @@ export default function WalletScreen() {
       setSettingPrimary(false);
     }
   }, [accounts, currentIndex, settingPrimary]);
+
   const handleHeaderRight = () => {
-    
     nav.navigate('ProfileStack' as never);
   };
+
   const handlePressAdd = useCallback(() => {
     nav.navigate('AddAccount', {
-      ownerName: current?.owner ?? '윤경호',
-      onSubmit: (acc: {
-        title: string;
-        owner: string;
-        last4: string;
-        gradient: string[];
-      }) => {
+      ownerName: current?.owner ?? '',
+      onSubmit: (acc: {title: string; owner: string; last4: string; gradient: string[]}) => {
         setAccounts(prev => {
           const nextId = Math.max(0, ...prev.map(p => p.accountId)) + 1;
           return prev.concat({
             ...acc,
             accountId: nextId,
             stats: [
-              { label: 'Expenses', value: 40, color: '#4F46E5' },
-              { label: 'Income', value: 40, color: '#0F172A' },
-              { label: 'Savings', value: 20, color: '#2E7D6B' },
+              {label: 'Expenses', value: 40, color: '#4F46E5'},
+              {label: 'Income', value: 40, color: '#0F172A'},
+              {label: 'Savings', value: 20, color: '#2E7D6B'},
             ],
-          });
+          } as UiAccount);
         });
       },
     });
@@ -237,16 +200,12 @@ export default function WalletScreen() {
       const trimmed = (nextAlias ?? '').trim();
       if (!trimmed || trimmed === target.title) return;
       const prevTitle = target.title;
-      setAccounts(prev =>
-        prev.map((a, i) => (i === index ? { ...a, title: trimmed } : a)),
-      );
+      setAccounts(prev => prev.map((a, i) => (i === index ? {...a, title: trimmed} : a)));
       try {
         await renameAccount(target.accountId, trimmed);
       } catch (e) {
         console.error('별명 변경 실패:', e);
-        setAccounts(prev =>
-          prev.map((a, i) => (i === index ? { ...a, title: prevTitle } : a)),
-        );
+        setAccounts(prev => prev.map((a, i) => (i === index ? {...a, title: prevTitle} : a)));
       }
     },
     [accounts],
@@ -267,8 +226,7 @@ export default function WalletScreen() {
       let nextCur = prevCur;
       if (nextAccounts.length === 0) nextCur = 0;
       else if (prevCur > index) nextCur = prevCur - 1;
-      else if (prevCur === index)
-        nextCur = Math.min(index, nextAccounts.length - 1);
+      else if (prevCur === index) nextCur = Math.min(index, nextAccounts.length - 1);
       setCurrentIndex(nextCur);
 
       let nextPri = prevPri;
@@ -289,7 +247,6 @@ export default function WalletScreen() {
     [accounts, currentIndex, primaryIndex],
   );
 
-  // 📊 카드 전환/연월 변경 시 통계 호출
   useEffect(() => {
     if (isAddSlideActive) return;
     const acct = accounts[currentIndex];
@@ -302,7 +259,7 @@ export default function WalletScreen() {
         const idx = prev.findIndex(a => a.accountId === acct.accountId);
         if (idx < 0 || prev[idx].stats === cached) return prev;
         const next = [...prev];
-        next[idx] = { ...next[idx], stats: cached };
+        next[idx] = {...next[idx], stats: cached};
         return next;
       });
       return;
@@ -323,7 +280,7 @@ export default function WalletScreen() {
           const idx = prev.findIndex(a => a.accountId === acct.accountId);
           if (idx < 0 || prev[idx].stats === stats) return prev;
           const next = [...prev];
-          next[idx] = { ...next[idx], stats };
+          next[idx] = {...next[idx], stats};
           return next;
         });
       } catch (e) {
@@ -349,72 +306,62 @@ export default function WalletScreen() {
       </View>
 
       {accountsLoading ? (
-        <Text style={{ textAlign: 'center', color: '#6B7280', marginTop: 12 }}>
+        <Text style={{textAlign: 'center', color: '#6B7280', marginTop: 12}}>
           계좌 불러오는 중…
         </Text>
       ) : (
         <CardCarousel
           onIndexChange={setCurrentIndex}
           onPressAdd={handlePressAdd}
-          items={accounts}
-          onActiveSlideChange={({ type }) =>
-            setIsAddSlideActive(type === 'add')
-          }
+          items={accounts}                 // ✅ 빈 배열이면 추가 카드만 보임
+          onActiveSlideChange={({type}) => setIsAddSlideActive(type === 'add')}
           onRenameAt={handleRenameAt}
           onDeleteAt={handleDeleteAt}
         />
       )}
 
-      {!isAddSlideActive &&
-        accounts.length > 0 &&
-        (isPrimary ? (
-          <View style={[styles.cta, { backgroundColor: '#9CA3AF' }]}>
-            <Text style={styles.ctaText}>사용중</Text>
-          </View>
-        ) : (
-          <Pressable
-            style={[styles.cta, settingPrimary && { opacity: 0.7 }]}
-            onPress={onPickPrimary}
-            disabled={settingPrimary}
-            android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
-          >
-            <Text style={styles.ctaText}>
-              {settingPrimary ? '설정 중…' : '주계좌 선택'}
-            </Text>
-          </Pressable>
-        ))}
+      {/* ✅ 계좌 없을 때 버튼/통계 숨김 */}
+      {!isAddSlideActive && accounts.length > 0 && (isPrimary ? (
+        <View style={[styles.cta, {backgroundColor: '#9CA3AF'}]}>
+          <Text style={styles.ctaText}>사용중</Text>
+        </View>
+      ) : (
+        <Pressable
+          style={[styles.cta, settingPrimary && {opacity: 0.7}]}
+          onPress={onPickPrimary}
+          disabled={settingPrimary}
+          android_ripple={{color: 'rgba(255,255,255,0.2)'}}>
+          <Text style={styles.ctaText}>
+            {settingPrimary ? '설정 중…' : '주계좌 선택'}
+          </Text>
+        </Pressable>
+      ))}
 
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>통계</Text>
-          {!isAddSlideActive && (
+          {!isAddSlideActive && accounts.length > 0 && (
             <Pressable onPress={() => setYmVisible(true)} hitSlop={8}>
               <Text style={styles.sectionSub}>{ymLabel}</Text>
             </Pressable>
           )}
         </View>
 
-        {!isAddSlideActive && current && (
+        {!isAddSlideActive && accounts.length > 0 && current && (
           <>
             {statsLoading ? (
-              <Text
-                style={{ textAlign: 'center', color: '#6B7280', marginTop: 8 }}
-              >
+              <Text style={{textAlign: 'center', color: '#6B7280', marginTop: 8}}>
                 통계 불러오는 중…
               </Text>
             ) : (
               <>
-                <AccountDonutChart
-                  data={current.stats}
-                  size={160}
-                  donutRadius={36}
-                />
-                <View style={{ height: 12 }} />
+                <AccountDonutChart data={current.stats} size={160} donutRadius={36} />
+                <View style={{height: 12}} />
                 {current.stats.map(s => (
                   <View key={s.label} style={styles.legendRow}>
-                    <View style={[styles.dot, { backgroundColor: s.color }]} />
+                    <View style={[styles.dot, {backgroundColor: s.color}]} />
                     <Text style={styles.legendLabel}>{s.label}</Text>
-                    <View style={{ flex: 1 }} />
+                    <View style={{flex: 1}} />
                     <Text style={styles.legendVal}>{s.value}%</Text>
                   </View>
                 ))}
@@ -440,7 +387,7 @@ export default function WalletScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: {flex: 1, backgroundColor: '#FFFFFF'},
   header: {
     paddingTop: 12,
     paddingHorizontal: 16,
@@ -457,8 +404,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  icon: { fontSize: 16 },
-  headerTitle: { fontSize: 18, fontWeight: '700' },
+  icon: {fontSize: 16},
+  headerTitle: {fontSize: 18, fontWeight: '700'},
 
   cta: {
     marginHorizontal: 24,
@@ -472,20 +419,20 @@ const styles = StyleSheet.create({
     backgroundColor: PRIMARY,
     width: 160,
   },
-  ctaText: { color: 'white', fontSize: 16, fontWeight: '700' },
+  ctaText: {color: 'white', fontSize: 16, fontWeight: '700'},
 
-  section: { paddingHorizontal: 40, paddingTop: 40 },
+  section: {paddingHorizontal: 40, paddingTop: 40},
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 8,
   },
-  sectionTitle: { fontSize: 18, fontWeight: '700' },
-  sectionSub: { color: '#6B7280' },
+  sectionTitle: {fontSize: 18, fontWeight: '700'},
+  sectionSub: {color: '#6B7280'},
 
-  legendRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
-  dot: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
-  legendLabel: { fontSize: 14, color: '#111827', fontWeight: '700' },
-  legendVal: { fontWeight: '600' },
+  legendRow: {flexDirection: 'row', alignItems: 'center', paddingVertical: 8},
+  dot: {width: 10, height: 10, borderRadius: 5, marginRight: 8},
+  legendLabel: {fontSize: 14, color: '#111827', fontWeight: '700'},
+  legendVal: {fontWeight: '600'},
 });
