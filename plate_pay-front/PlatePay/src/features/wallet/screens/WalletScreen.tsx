@@ -344,7 +344,7 @@ export default function WalletScreen() {
         <View style={styles.iconBtn} />
         <Text style={styles.headerTitle}>Wallet</Text>
         <Pressable style={styles.iconBtn} onPress={handleHeaderRight}>
-          <Icon name="person-circle-outline" size={28} color="#333" />
+          <Icon name="person" size={24} color="#333" />
         </Pressable>
       </View>
 

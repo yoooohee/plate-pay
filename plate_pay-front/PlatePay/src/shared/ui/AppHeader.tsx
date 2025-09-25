@@ -92,7 +92,7 @@ export default function AppHeader({
             android_ripple={{ color: 'rgba(0,0,0,0.08)' }}
             hitSlop={8}
           >
-            <Icon name="person-circle-outline" size={28} color="#333" />
+            <Icon name="person" size={24} color="#333" />
           </Pressable>
         ) : (
           <View style={styles.iconBtn} />
