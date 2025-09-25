@@ -229,6 +229,7 @@ export default function PartnershipScreen() {
       if (tab === 'shop') {
         const res = await searchShops(curLat, curLon, type, kw, SIZE, 0);
         const rows = mapShopResults(res);
+        console.log('shop rows', rows);
         setShopItems(rows);
         cacheRef.current.set(key, rows);
       } else {
@@ -397,7 +398,7 @@ function mapShopResults(res: any): ShopRow[] {
     closeTime: it.closeTime ?? it.closingTime ?? undefined,
     hours: it.hours ?? it.openingHours ?? undefined,
     tag: it.storeType ?? it.category ?? undefined,
-    thumb: it.thumb ?? it.imageUrl ?? it.thumbnailUrl ?? undefined,
+    thumb: it.storeUrl ?? it.imageUrl ?? it.thumbnailUrl ?? undefined,
     phone: it.storePhoneNum ?? it.tel ?? undefined,
   }));
 }
