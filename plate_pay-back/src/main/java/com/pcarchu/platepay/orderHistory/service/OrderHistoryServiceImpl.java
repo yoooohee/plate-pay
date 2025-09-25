@@ -107,16 +107,22 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
                 .isPaid(false)
                 .build();
 
+        if (store == null) { // 주차비 결제
+            orderHistory.changeIsPaid(true);
+        }
+
         orderHistoryRepository.save(orderHistory);
 
         // 이벤트 발송
-        FcmRequestDto.SendNoti sendNoti = FcmRequestDto.SendNoti.builder()
-                .token(rtk.getFcmToken())
-                .title("주문 완료")
-                .body("주문 완료하였습니다!!!")
-                .build();
+        if (store != null) {
+            FcmRequestDto.SendNoti sendNoti = FcmRequestDto.SendNoti.builder()
+                    .token(rtk.getFcmToken())
+                    .title("주문 완료")
+                    .body("주문 완료하였습니다!!!")
+                    .build();
 
-        fcmService.sendMessage(sendNoti);
+            fcmService.sendMessage(sendNoti);
+        }
 
         log.info("주문 내역 저장 완료: storeId={}, car={}, cost={}",
                 requestDto.getStoreId(), requestDto.getPlateNum(), requestDto.getCost());
