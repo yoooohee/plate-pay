@@ -18,22 +18,27 @@ public class CarRepositoryImpl implements CarRepository {
 
 	@Override
 	public List<Car> findByMemberId(Long memberId) {
-		return carRepositoryJpa.findByMember_MemberUid(memberId);
+		return carRepositoryJpa.findByMember_MemberUidAndStatusIsTrue(memberId);
 	}
 
 	@Override
 	public Optional<Car> findByUid(Long uid) {
-		return carRepositoryJpa.findById(uid);
+		return carRepositoryJpa.findByIdAndStatusIsTrue(uid);
 	}
 
 	@Override
 	public Optional<Car> findByPlateNum(String plateNum) {
-		return carRepositoryJpa.findByPlateNum(plateNum);
+		return carRepositoryJpa.findByPlateNumAndStatusIsTrue(plateNum);
+	}
+
+	@Override
+	public Optional<Car> findDeletedCarByPlateNum(String plateNum) {
+		return carRepositoryJpa.findByPlateNumAndStatusIsFalse(plateNum);
 	}
 
 	@Override
 	public boolean existsByMember_MemberUidAndNickName(Long memberUid, String nickName) {
-		return carRepositoryJpa.existsByMember_MemberUidAndNickName(memberUid, nickName);
+		return carRepositoryJpa.existsByMember_MemberUidAndNickNameAndStatusIsTrue(memberUid, nickName);
 	}
 
 	@Override
@@ -43,6 +48,6 @@ public class CarRepositoryImpl implements CarRepository {
 
 	@Override
 	public void delete(Car car) {
-		carRepositoryJpa.delete(car);
+		carRepositoryJpa.deleteCarByCarUidAndStatusIsTrue(car.getCarUid());
 	}
 }

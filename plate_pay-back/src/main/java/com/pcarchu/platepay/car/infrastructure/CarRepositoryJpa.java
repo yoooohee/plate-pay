@@ -10,12 +10,17 @@ import com.pcarchu.platepay.car.domain.entity.Car;
 
 
 public interface CarRepositoryJpa extends JpaRepository<Car, Long> {
-	List<Car> findByMember_MemberUid(Long memberId);
+	List<Car> findByMember_MemberUidAndStatusIsTrue(Long memberId);
+
+	Optional<Car> findByIdAndStatusIsTrue(Long memberId);
 
 	@EntityGraph(attributePaths = "member")
-	Optional<Car> findByPlateNum(String plateNum);
+	Optional<Car> findByPlateNumAndStatusIsTrue(String plateNum);
 
-	boolean existsByMember_MemberUidAndNickName(Long memberUid, String nickName);
+	@EntityGraph(attributePaths = "member")
+	Optional<Car> findByPlateNumAndStatusIsFalse(String plateNum);
 
-	void deleteCarByCarUid(Long carUid);
+	boolean existsByMember_MemberUidAndNickNameAndStatusIsTrue(Long memberUid, String nickName);
+
+	void deleteCarByCarUidAndStatusIsTrue(Long carUid);
 }

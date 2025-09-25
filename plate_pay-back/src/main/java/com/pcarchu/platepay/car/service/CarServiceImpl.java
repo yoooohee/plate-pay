@@ -119,7 +119,7 @@ public class CarServiceImpl implements CarService {
 		}
 
 		// 3. 삭제
-		carRepository.delete(car);
+		car.setStatus(false);
 	}
 
 	/**
@@ -200,7 +200,6 @@ public class CarServiceImpl implements CarService {
 
 				String query = year + " " + carName;
 
-				// todo 차량 기본 이미지 집어넣기
 				String result = "";
 				try {
 					result = searchNaverCarImage(query);
@@ -229,14 +228,21 @@ public class CarServiceImpl implements CarService {
 				}
 
 				// 차량 정보 저장
-				carRepository.save(Car.builder()
-						.nickName(pending.getRegisterCar().getNickname())
-						.plateNum(pending.getRegisterCar().getPlateNum())
-						.carModel(map.get("commCarName"))
-						.carYearModel(map.get("resCarYearModel"))
-						.platePayFile(optionalPlatePayFile.get())
-						.member(member)
-						.build());
+				Optional<Car> optionalDeletedCar = carRepository.findDeletedCarByPlateNum(pending.getRegisterCar().getPlateNum());
+
+				if (optionalDeletedCar.isEmpty()) {
+					carRepository.save(Car.builder()
+							.nickName(pending.getRegisterCar().getNickname())
+							.plateNum(pending.getRegisterCar().getPlateNum())
+							.carModel(map.get("commCarName"))
+							.carYearModel(map.get("resCarYearModel"))
+							.platePayFile(optionalPlatePayFile.get())
+							.member(member)
+							.status(true)
+							.build());
+				} else {
+					optionalDeletedCar.get().setStatus(true);
+				}
 			}
 
 		}
