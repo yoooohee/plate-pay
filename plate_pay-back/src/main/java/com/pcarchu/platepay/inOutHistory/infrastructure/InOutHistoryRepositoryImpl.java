@@ -1,5 +1,6 @@
 package com.pcarchu.platepay.inOutHistory.infrastructure;
 
+import com.pcarchu.platepay.account.domain.entity.Account;
 import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.inOutHistory.domain.entity.InOutHistory;
 import com.pcarchu.platepay.inOutHistory.domain.repository.InOutHistoryRepository;
@@ -33,5 +34,9 @@ public class InOutHistoryRepositoryImpl implements InOutHistoryRepository {
 
     public List<Car> findActiveCarsByParkingLotAndPlateNum(Long parkingLotUid, String plateNum){
         return inOutHistoryRepositoryQueryDsl.findActiveCarsByParkingLotAndPlateNum(parkingLotUid, plateNum);
+    }
+
+    public boolean existsByAccountAndOutTimeIsNull(Account account) {
+        return inOutHistoryRepositoryJpa.existsByAccountAndOutTimeIsNull(account);
     }
 }

@@ -18,21 +18,21 @@ public class AccountRepositoryImpl implements AccountRepository {
     private final AccountRepositoryQuerydsl accountRepositoryQuerydsl;
 
     @Override
-    public List<Account> findAllByMember_MemberUid(Long memberId) {
-        return accountRepositoryJpa.findAllByMember_MemberUid(memberId);
+    public List<Account> findAllByMember_MemberUidAndStatusIsTrue(Long memberId) {
+        return accountRepositoryJpa.findAllByMember_MemberUidAndStatusIsTrue(memberId);
     }
 
     @Override
-    public Optional<Account> findByAccountUidAndMember_MemberUid(Long accountId, Long memberId) {
-        return accountRepositoryJpa.findByAccountUidAndMember_MemberUid(accountId, memberId);
+    public Optional<Account> findByAccountUidAndMember_MemberUidAndStatusIsTrue(Long accountId, Long memberId) {
+        return accountRepositoryJpa.findByAccountUidAndMember_MemberUidAndStatusIsTrue(accountId, memberId);
     }
 
-    public Optional<Account> findByMember_MemberUidAndAccountNo(Long memberId, String accountNo) {
-        return accountRepositoryJpa.findByMember_MemberUidAndAccountNo(memberId, accountNo);
+    public Optional<Account> findByMember_MemberUidAndAccountNoAndStatusIsTrue(Long memberId, String accountNo) {
+        return accountRepositoryJpa.findByMember_MemberUidAndAccountNoAndStatusIsTrue(memberId, accountNo);
     }
 
-    public int countByMember_MemberUid(Long memberId) {
-        return accountRepositoryJpa.countByMember_MemberUid(memberId);
+    public int countByMember_MemberUidAndStatusIsTrue(Long memberId) {
+        return accountRepositoryJpa.countByMember_MemberUidAndStatusIsTrue(memberId);
     }
 
     public void save(Account account) {
@@ -44,8 +44,8 @@ public class AccountRepositoryImpl implements AccountRepository {
     }
 
 
-    public Optional<Account> findByMember_MemberUidAndIsMainTrue(Long memberId) {
-        return accountRepositoryJpa.findByMember_MemberUidAndIsMainTrue(memberId);
+    public Optional<Account> findByMember_MemberUidAndIsMainTrueAndStatusIsTrue(Long memberId) {
+        return accountRepositoryJpa.findByMember_MemberUidAndIsMainTrueAndStatusIsTrue(memberId);
     }
 
     @Override

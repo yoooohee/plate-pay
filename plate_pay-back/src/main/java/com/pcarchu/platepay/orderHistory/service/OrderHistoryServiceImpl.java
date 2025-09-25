@@ -78,7 +78,7 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
         }
 
         // 차량 소유주의 주 계좌 조회
-        Account mainAccount = accountRepository.findByMember_MemberUidAndIsMainTrue(owner.getMemberUid())
+        Account mainAccount = accountRepository.findByMember_MemberUidAndIsMainTrueAndStatusIsTrue(owner.getMemberUid())
                 .orElseThrow(() -> new IllegalArgumentException("주 계좌가 설정되어 있지 않습니다."));
 
         // 계좌 잔액 조회 (토큰, userKey 불필요)
