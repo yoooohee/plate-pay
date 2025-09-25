@@ -21,6 +21,18 @@ public class MemberResponseDto {
     @Builder
     @Getter
     @AllArgsConstructor
+    public static class MemberInfoWithUserKey {
+        private Long memberUid;
+        private String name;
+        private String nickname;
+        private String email;
+        private String phoneNum;
+        private String userKey;
+    }
+
+    @Builder
+    @Getter
+    @AllArgsConstructor
     public static class IsActiveInfo {
         private Boolean isActive;
     }

@@ -30,6 +30,29 @@ public class MemberController {
 
     private final ResponseDto responseDto;
 
+    @Operation(summary = "이메일 기반 회원 단일 조회", description = "이메일 기반 회원 단일 조회를 진행합니다.")
+    @GetMapping("/bank/{email}")
+    public ResponseEntity<?> getMember(@PathVariable("email") String email) {
+        try {
+            Member member = memberService.getByEmail(email).orElseThrow(
+                    () -> new RuntimeException("해당 유저가 없습니다.")
+            );
+
+            return responseDto.success(MemberResponseDto.MemberInfoWithUserKey.builder()
+                    .memberUid(member.getMemberUid())
+                    .name(member.getName())
+                    .nickname(member.getNickname())
+                    .email(member.getEmail())
+                    .phoneNum(member.getPhoneNum())
+                    .userKey(member.getUserKey())
+                    .build());
+
+        } catch (Exception e) {
+            log.error("회원 단일 조회 중 예외 발생", e);
+            return responseDto.fail("회원 단일 조회 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
     @Operation(summary = "회원 단일 조회", description = "회원 단일 조회를 진행합니다.")
     @GetMapping("/{member-id}")
     public ResponseEntity<?> getMember(@PathVariable("member-id") Long memberId) {

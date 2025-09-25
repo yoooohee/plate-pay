@@ -59,7 +59,7 @@ public class SecurityConfig {
                                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                                 .requestMatchers("/actuator/health/**", "/actuator/info/**").permitAll()
                                 .requestMatchers(HttpMethod.POST, "/api/v1/plates/scan").permitAll()
-                                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/test/**", "/api/v1/tokens/reissue", "/api/v1/parking/**", "/api/v1/plates/**", "/api/v1/members/password-validation", "/api/v1/members/face-validation","/api/v1/order-histories/**").permitAll()
+                                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/test/**", "/api/v1/tokens/reissue", "/api/v1/parking/**", "/api/v1/plates/**", "/api/v1/members/password-validation", "/api/v1/members/face-validation","/api/v1/order-histories/**" , "/api/v1/members/bank/**").permitAll()
                                 .requestMatchers(HttpMethod.POST, "/api/v1/order-histories").permitAll()
                                 .requestMatchers("/api/v1/members/**")
                                 .hasAnyRole("USER", "ADMIN")
