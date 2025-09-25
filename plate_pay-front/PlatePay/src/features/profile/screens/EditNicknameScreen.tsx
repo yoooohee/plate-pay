@@ -129,6 +129,7 @@ const styles = StyleSheet.create({
     borderColor: '#0064FF',
     fontSize: 16,
     paddingHorizontal: 5,
+    color: '#000',
   },
   button: {
     position: 'absolute',

@@ -90,6 +90,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     textAlign: 'center',
     letterSpacing: 10,
+    color: '#000', 
   },
   button: {
     position: 'absolute',
