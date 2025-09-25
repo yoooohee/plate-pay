@@ -37,6 +37,7 @@ public class TokenProvider {
                 .signWith(SignatureAlgorithm.HS512, key)
                 .setSubject(member.getEmail())
                 .claim("memberUid", member.getMemberUid())
+                .claim("loginType", member.getLoginType())
                 .claim(AUTHORITIES_KEY, authorities)
                 .setIssuer("plate pay")
                 .setIssuedAt(new Date())
@@ -68,6 +69,7 @@ public class TokenProvider {
                 .signWith(SignatureAlgorithm.HS512, key)
                 .setSubject(member.getEmail())
                 .claim("memberUid", member.getMemberUid())
+                .claim("loginType", member.getLoginType())
                 .claim(AUTHORITIES_KEY, authorities)
                 .setIssuer("plate pay")
                 .setIssuedAt(new Date())
@@ -99,6 +101,7 @@ public class TokenProvider {
                 .signWith(SignatureAlgorithm.HS512, key)
                 .setSubject(member.getEmail())
                 .claim("memberUid", member.getMemberUid())
+                .claim("loginType", member.getLoginType())
                 .claim(AUTHORITIES_KEY, authorities)
                 .setIssuer("plate pay")
                 .setIssuedAt(new Date())
@@ -107,13 +110,13 @@ public class TokenProvider {
         return accessToken;
     }
 
-    public String validateAndGetEmail(String token) {
+    public Claims validateAndGetEmail(String token) {
         Claims claims = Jwts.parser()
                 .setSigningKey(key)
                 .parseClaimsJws(token)
                 .getBody();
 
-        return claims.getSubject();
+        return claims;
     }
 
     public boolean validateToken(String token) {
