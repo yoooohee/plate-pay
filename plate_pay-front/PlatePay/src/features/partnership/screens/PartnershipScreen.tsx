@@ -295,6 +295,7 @@ export default function PartnershipScreen() {
           setMyLoc({ lat: latitude, lng: longitude })
         }
         onMarkerClick={() => {}}
+        clustering={{ minLevel: 4, averageCenter: true }}
       />
 
       {/* 초기 리스트 vs 검색 탭 */}

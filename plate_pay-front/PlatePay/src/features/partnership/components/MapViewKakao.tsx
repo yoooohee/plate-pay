@@ -1,9 +1,17 @@
-// components/MapViewKakao.tsx
 import React, { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { StyleSheet, ViewStyle } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 export type MapMarker = { id: string; lat: number; lng: number; name?: string };
+
+type ClustererOptions =
+  | boolean
+  | {
+      minLevel?: number;         // 줌 레벨이 이 값보다 클 때 클러스터링 (기본 8)
+      averageCenter?: boolean;   // 평균 중심 사용 (기본 true)
+      gridSize?: number;         // 클러스터 격자 크기(px) (기본 60)
+      disableClickZoom?: boolean;// 클러스터 클릭시 줌 방지 (기본 false)
+    };
 
 type Props = {
   jsKey: string;
@@ -17,6 +25,9 @@ type Props = {
   hasNativeLocationPermission?: boolean;
   /** Kakao 콘솔 '웹' 플랫폼에 등록한 도메인(예: 'http://localhost', 'http://10.0.2.2:8081') */
   baseUrl?: string;
+
+  /** ✅ 마커 클러스터링 옵션 (true면 기본값 사용) */
+  clustering?: ClustererOptions;
 };
 
 export type MapViewKakaoHandle = {
@@ -33,7 +44,13 @@ function normalizeMarkers(input?: MapMarker[] | { markers: MapMarker[] }): MapMa
   return [];
 }
 
-const makeHtml = (JS_KEY: string) => `
+const makeHtml = (JS_KEY: string, CLUSTER_CFG: {
+  enabled: boolean;
+  minLevel: number;
+  averageCenter: boolean;
+  gridSize: number;
+  disableClickZoom: boolean;
+}) => `
 <!doctype html><html lang="ko"><head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
@@ -43,29 +60,32 @@ const makeHtml = (JS_KEY: string) => `
 </head><body><div id="map"></div>
 <script>
   // ====== 상태 ======
-  var map, myMarker;
+  var map, myMarker, clusterer = null;
   var markerList = [];     // kakao.maps.Marker[]
   var markerIndex = {};    // id -> kakao.maps.Marker
   var posIndex = {};       // id -> kakao.maps.LatLng
   var _sdkReady = false;
 
-  // 디바운스/청크 생성 관련
-  var _queuedMarkers = null;   // 마지막 setMarkers 입력 (정규화된 배열)
+  // 디바운스/청크 관련
+  var _queuedMarkers = null;
   var _raf = 0;
-  var _creating = false;       // 생성 중 여부
-  var _pendingAfterCreate = false; // 생성 중 새 요청 플래그
-  var _clearing = false;       // 삭제(클리어) 중 여부
+  var _creating = false;
+  var _pendingAfterCreate = false;
+  var _clearing = false;
 
-  // 화면 맞춤 계획(rAF에서 1회 실행)
-  var _fitPlan = null;         // { type:'single'|'bounds', p|pts }
+  // 화면 맞춤 계획
+  var _fitPlan = null;
   var _fitRaf = 0;
 
   // 동일 데이터 디듀프용
   var _lastJson = '';
 
-  // 튜닝 파라미터 (디바이스 따라 조절)
-  var CHUNK_CREATE = 12; // 생성 배치
-  var CHUNK_CLEAR  = 12; // 삭제 배치
+  // 튜닝
+  var CHUNK_CREATE = 12;
+  var CHUNK_CLEAR  = 12;
+
+  // ✅ 클러스터 설정 주입
+  var CLUSTER_CFG = ${JSON.stringify(CLUSTER_CFG)};
 
   function postMsg(p){
     try {
@@ -79,13 +99,24 @@ const makeHtml = (JS_KEY: string) => `
     try { postMsg({ type:'jsError', msg: String(msg), src: String(src||''), line: line||0, col: col||0 }); } catch(e){}
   };
 
-  // ----- 마커 삭제(청크) -----
+  // ----- 마커 삭제 -----
   function clearMarkersChunked(done){
-    if (_clearing) { // 이미 삭제중이면 다음 프레임에 재시도
+    if (_clearing) {
       return requestAnimationFrame(function(){ clearMarkersChunked(done); });
     }
     _clearing = true;
     try {
+      // ✅ 클러스터러 사용 시 한방 정리
+      if (clusterer) {
+        try { clusterer.clear(); } catch(e){}
+        markerList.length = 0;
+        markerIndex = {};
+        posIndex = {};
+        _clearing = false;
+        if (typeof done === 'function') done();
+        return;
+      }
+
       var i = 0;
       var total = markerList.length;
 
@@ -98,9 +129,8 @@ const makeHtml = (JS_KEY: string) => `
             try { m.setMap(null); } catch(e){}
           }
           if (i < total) {
-            return setTimeout(step, 0); // 콜스택 비우기
+            return setTimeout(step, 0);
           }
-          // 모두 해제 완료
           markerList.length = 0;
           markerIndex = {};
           posIndex = {};
@@ -114,7 +144,7 @@ const makeHtml = (JS_KEY: string) => `
       step();
     } catch(e){
       _clearing = false;
-      throw e; // 바깥 try에서 잡도록
+      throw e;
     }
   }
 
@@ -161,11 +191,20 @@ const makeHtml = (JS_KEY: string) => `
     _pendingAfterCreate = false;
 
     try {
-      // 먼저 삭제를 청크로 수행한 뒤 생성 시작
       clearMarkersChunked(function(){
         var arr = Array.isArray(list) ? list : [];
         var valid = [];
         var i = 0;
+
+        // ✅ 클러스터 추가를 배치로
+        var batch = [];
+
+        function flushBatch(){
+          if (clusterer && batch.length) {
+            try { clusterer.addMarkers(batch); } catch(e){}
+            batch = [];
+          }
+        }
 
         function step(){
           try {
@@ -182,26 +221,31 @@ const makeHtml = (JS_KEY: string) => `
               valid.push({ id:id, lat:lat, lng:lng });
 
               var m = new kakao.maps.Marker({ position: pos, clickable: true });
-              m.setMap(map);
+              if (!clusterer) {
+                m.setMap(map);
+              } else {
+                batch.push(m);
+              }
               (function(_id, _marker){
                 kakao.maps.event.addListener(_marker, 'click', function(){
                   postMsg({ type:'markerClick', id:_id });
                 });
               })(id, m);
+
               markerList.push(m);
               markerIndex[id] = m;
             }
 
+            flushBatch();
+
             if (i < arr.length) {
-              return setTimeout(step, 0); // 콜스택 비우며 다음 배치
+              return setTimeout(step, 0);
             }
 
-            // 생성 완료
             planFit(valid);
             postMsg({ type:'markersSet', count: valid.length });
             _creating = false;
 
-            // 생성 중 새 setMarkers가 들어왔다면 다시 적용
             if (_pendingAfterCreate && _queuedMarkers) {
               scheduleApply();
             }
@@ -225,7 +269,7 @@ const makeHtml = (JS_KEY: string) => `
     if (_raf) cancelAnimationFrame(_raf);
     _raf = requestAnimationFrame(function(){
       _raf = 0;
-      var data = _queuedMarkers; // 스냅샷
+      var data = _queuedMarkers;
       _queuedMarkers = null;
       createMarkersChunked(data);
     });
@@ -234,18 +278,14 @@ const makeHtml = (JS_KEY: string) => `
   // ----- RN -> WV API -----
   window.setMarkers = function(list){
     try {
-      // 문자열로 올 수도 있음
       if (typeof list === 'string') {
         try { list = JSON.parse(list); } catch(e){ list = []; }
       }
       var arr = Array.isArray(list) ? list
               : (list && Array.isArray(list.markers) ? list.markers : []);
-      // 디듀프: 동일한 콘텐츠면 스킵
       var json = '';
       try { json = JSON.stringify(arr); } catch(e){ json = ''; }
-      if (json && json === _lastJson) {
-        return; // 동일 데이터
-      }
+      if (json && json === _lastJson) return;
       _lastJson = json;
 
       _queuedMarkers = arr;
@@ -268,7 +308,6 @@ const makeHtml = (JS_KEY: string) => `
   };
 
   window.clearMarkers = function(){
-    // 외부에서 강제 클리어 요청 시
     _lastJson = '';
     _queuedMarkers = null;
     if (_creating) { _pendingAfterCreate = false; }
@@ -295,7 +334,7 @@ const makeHtml = (JS_KEY: string) => `
 
   // ====== Kakao SDK 동적 로딩 ======
   (function injectKakao(){
-    var url = "https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=${JS_KEY}";
+    var url = "https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=${JS_KEY}" + (CLUSTER_CFG.enabled ? "&libraries=clusterer" : "");
     var s = document.createElement('script');
     s.src = url;
     s.onload = function(){
@@ -318,9 +357,21 @@ const makeHtml = (JS_KEY: string) => `
         center: new kakao.maps.LatLng(37.4979, 127.0276),
         level: 6
       });
+
+      // ✅ 클러스터러 초기화
+      if (CLUSTER_CFG.enabled && kakao.maps.MarkerClusterer) {
+        clusterer = new kakao.maps.MarkerClusterer({
+          map: map,
+          minLevel: CLUSTER_CFG.minLevel,
+          averageCenter: !!CLUSTER_CFG.averageCenter,
+          gridSize: CLUSTER_CFG.gridSize || 60,
+          disableClickZoom: !!CLUSTER_CFG.disableClickZoom
+        });
+      }
+
       _sdkReady = true;
       postMsg({ type:'ready' });
-      scheduleApply(); // 대기중 마커 적용
+      scheduleApply();
     } catch(e){
       postMsg({ type:'jsError', msg: String(e), where:'init' });
     }
@@ -339,11 +390,19 @@ const MapViewKakao = React.forwardRef<MapViewKakaoHandle, Props>(({
   autoLocateOnReady = 'if-granted',
   hasNativeLocationPermission,
   baseUrl,
+  clustering = false,   // ✅ 기본 off
 }, ref) => {
   const webRef = useRef<WebView>(null);
-  const html = useMemo(() => makeHtml(jsKey), [jsKey]);
 
-  // RN 측에서도 동일 데이터면 inject 생략 (이중 디듀프)
+  const clusterCfg = useMemo(() => {
+    const def = { enabled: false, minLevel: 8, averageCenter: true, gridSize: 60, disableClickZoom: false };
+    if (typeof clustering === 'boolean') return { ...def, enabled: clustering };
+    return { ...def, enabled: true, ...clustering };
+  }, [clustering]);
+
+  const html = useMemo(() => makeHtml(jsKey, clusterCfg), [jsKey, clusterCfg]);
+
+  // RN 측에서도 동일 데이터면 inject 생략
   const lastMarkersJsonRef = useRef<string>('');
   const didAutoLocateRef = useRef(false);
 
@@ -389,7 +448,7 @@ const MapViewKakao = React.forwardRef<MapViewKakaoHandle, Props>(({
 
           if (data?.type === 'ready') {
             onReady?.();
-            // ready 시점에 마지막 markers를 한번 더 보장 주입 (동일 데이터면 WV 내부에서 스킵)
+            // ready 시점에 마지막 markers 보장 주입
             const json = lastMarkersJsonRef.current || JSON.stringify(normalizeMarkers(markers));
             webRef.current?.injectJavaScript(`window.setMarkers && window.setMarkers(${json}); true;`);
 
@@ -408,7 +467,6 @@ const MapViewKakao = React.forwardRef<MapViewKakaoHandle, Props>(({
           if (data?.type === 'markerClick') onMarkerClick?.(data.id);
           if (data?.type === 'locOk') onLocateOk?.(data.coords);
           if (data?.type === 'locError') onLocateError?.(String(data.reason));
-          // sdk/jsError 등은 콘솔만 확인해도 충분
         } catch {}
       }}
       style={style}
