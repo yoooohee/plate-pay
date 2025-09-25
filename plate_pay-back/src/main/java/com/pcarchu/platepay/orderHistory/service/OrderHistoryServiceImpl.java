@@ -94,6 +94,8 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
 
         orderHistoryRepository.save(orderHistory);
 
+
+
         log.info("주문 내역 저장 완료: storeId={}, car={}, cost={}",
                 requestDto.getStoreId(), requestDto.getPlateNum(), requestDto.getCost());
     }

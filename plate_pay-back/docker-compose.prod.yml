@@ -1,3 +1,5 @@
+version: "3.8"
+
 services:
   plate-app:
     build: .
@@ -8,14 +10,21 @@ services:
       - .env.prod
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true
     volumes:
-      - ./app.jar:/app/app.jar
-    networks:
-      - backend
+      - ./app.jar:/app/app.jar        # 빌드된 JAR만 마운트
     depends_on:
       plate-elasticsearch:
         condition: service_healthy
+    networks:
+      - backend
     restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   plate-elasticsearch:
     image: jinno321/elasticsearch-nori:1.0
@@ -37,6 +46,7 @@ services:
       timeout: 10s
       retries: 10
       start_period: 30s
+    restart: always
 
   plate-kibana:
     image: docker.elastic.co/kibana/kibana:8.14.1
@@ -50,6 +60,7 @@ services:
         condition: service_healthy
     networks:
       - backend
+    restart: always
 
 volumes:
   es-data:

@@ -30,8 +30,11 @@ pipeline {
                         sh '''
                             echo "[INFO] Deploying artifact and config to EC2..."
 
-                            # jar 파일 전송
-                            scp -o StrictHostKeyChecking=no plate_pay-back/build/libs/*.jar \
+                            # EC2에 디렉토리 보장
+                            ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "mkdir -p /home/ubuntu/S13P21C108/plate_pay-back"
+
+                            # jar 파일 전송 (항상 app.jar로)
+                            scp -o StrictHostKeyChecking=no plate_pay-back/build/libs/*SNAPSHOT.jar \
                                 ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/app.jar
 
                             # Dockerfile, docker-compose.prod.yml 전송

@@ -30,11 +30,24 @@ public class SwaggerConfig {
         SecurityRequirement securityRequirement = new SecurityRequirement().addList("BearerAuth");
 
         return new OpenAPI()
-                .info(new Info().title("PlatePay Service API")
-                        .description("PlatePay Service API Documentation")
-                        .version("v1.0"))
-                .addSecurityItem(securityRequirement)  // Security Requirement 추가
-                .schemaRequirement("BearerAuth", securityScheme)
-                .servers(List.of(new Server().url(swaggerUrl)));
+            .info(new Info().title("PlatePay Service API")
+                .description("PlatePay Service API Documentation")
+                .version("v1.0"))
+            .addSecurityItem(securityRequirement)
+            .schemaRequirement("BearerAuth", securityScheme)
+            .servers(List.of(
+                new Server()
+                    .url("http://j13c108.p.ssafy.io:8080")
+                    .description("Production server")
+            ));
+
+
+        // return new OpenAPI()
+        //         .info(new Info().title("PlatePay Service API")
+        //                 .description("PlatePay Service API Documentation")
+        //                 .version("v1.0"))
+        //         .addSecurityItem(securityRequirement)  // Security Requirement 추가
+        //         .schemaRequirement("BearerAuth", securityScheme)
+        //         .servers(List.of(new Server().url(swaggerUrl)));
     }
 }

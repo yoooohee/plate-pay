@@ -21,16 +21,18 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping(value = "api/v1/accounts")
+@RequestMapping(value = "/api/v1/accounts")
 public class AccountController {
     private final AccountService accountService;
     private final ResponseDto responseDto;
 
     @Operation(summary = "사용자 계좌 조회", description = "사용자가 등록한 계좌를 조회합니다.")
-    @GetMapping("/")
+    @GetMapping
     public ResponseEntity<?> getAccounts(@AuthenticationPrincipal Member loginMember) {
         try {
+            log.info("getAccounts occurred!");
             List<AccountResponseDto.AccountInfo> list = accountService.getAccounts(loginMember);
+            log.info("getAccounts completed!");
             return responseDto.success(list, "계좌 목록 조회 성공", HttpStatus.OK);
         } catch (Exception e) {
             log.debug("getAccounts error occurred!");
@@ -64,8 +66,9 @@ public class AccountController {
 
     @Operation(summary = "계좌 이름 변경", description = "계좌 이름을 합니다.")
     @PatchMapping("/{accountId}")
-    public ResponseEntity<?> setAccountName(@AuthenticationPrincipal Member loginMember, @PathVariable Long accountId, AccountRequestDto.AccountNameRequestDto requestDto) {
+    public ResponseEntity<?> setAccountName(@AuthenticationPrincipal Member loginMember, @PathVariable Long accountId, @RequestBody AccountRequestDto.AccountNameRequestDto requestDto) {
         try {
+            log.info(requestDto.getNewName());
             accountService.setAccountName(loginMember, accountId, requestDto.getNewName());
             return responseDto.success("계좌 이름 변경 성공");
         } catch (Exception e) {
@@ -101,7 +104,7 @@ public class AccountController {
             return responseDto.fail(e.getMessage(), HttpStatus.NOT_FOUND);
         } catch (Exception e) {
             log.error("getAccountStats error occurred!", e);
-            return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+            return responseDto.fail("Interner server error", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }

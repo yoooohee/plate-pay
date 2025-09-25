@@ -5,6 +5,7 @@ import com.pcarchu.platepay.plate.dto.PlateRequestDto;
 import com.pcarchu.platepay.plate.enums.GateEventType;
 import com.pcarchu.platepay.plate.service.PlateService;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -30,14 +31,22 @@ public class PlateController {
     public ResponseEntity<?> scanPlate(
             @RequestParam("eventType") GateEventType eventType,
             @RequestParam("parkingLotId") Long parkingLotId,
-            @RequestPart("image") MultipartFile image) {
+            @RequestPart("image") MultipartFile image,
+            HttpServletRequest request) {
         try {
             log.info("main enter() thread={}", Thread.currentThread().getName());
 
+            String authorizationHeader = request.getHeader("Authorization");
+
+            String token = null;
+            if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
+                token = authorizationHeader.substring(7); // "Bearer " 이후 문자열
+            }
+
             if (eventType == GateEventType.ENTRY) { // 입차
-                plateService.enter(parkingLotId, image);
+                plateService.enter(parkingLotId, image, token);
             } else if (eventType == GateEventType.EXIT) { // 출차
-                plateService.leave(parkingLotId, image);
+                plateService.leave(parkingLotId, image, token);
             }
 
             return responseDto.success();

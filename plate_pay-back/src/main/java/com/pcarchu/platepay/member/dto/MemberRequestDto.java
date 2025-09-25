@@ -45,4 +45,13 @@ public class MemberRequestDto {
         private Long storeId;
         private String password;
     }
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ValidateFace {
+        private String plateNum;
+        private Long storeId;
+    }
 }

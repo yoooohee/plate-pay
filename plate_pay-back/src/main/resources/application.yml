@@ -97,6 +97,11 @@ ocr:
   api:
     url: http://j13c108.p.ssafy.io:8000
 
+# FACE
+face:
+  api:
+    url: http://j13c108.p.ssafy.io:8100
+
 # CODEF
 codef:
   api:
@@ -152,7 +157,7 @@ spring:
     database: postgresql
 
 app:
-  front.url: http://localhost:8081
+  front.url: http://localhost:8081,http://localhost:5173
 
 ---
 spring:
@@ -209,6 +214,9 @@ spring:
 
   elasticsearch:
     uris: ${ELASTIC_URI}
+    connection-timeout: 5s
+    socket-timeout: 30s
+
 
 server:
   port: ${SPRING_PORT}
@@ -238,6 +246,8 @@ logging:
     root: INFO
     org.hibernate.SQL: WARN
     org.hibernate.type.descriptor.sql: WARN
+    org.elasticsearch.client: DEBUG
+    org.springframework.data.elasticsearch.client.WIRE: TRACE
 
 management:
   endpoints:
@@ -249,11 +259,10 @@ management:
       show-details: never
 
 app:
-  front.url: http://13.125.255.131:80
+  front.url: http://13.125.255.131:80,http://localhost:5173
 
 swagger:
   server-url: http://j13c108.p.ssafy.io:8080
-
 
 ---
 
@@ -327,4 +336,4 @@ swagger:
 server.port: 8080
 
 app:
-  front.url: http://localhost:8081
+  front.url: http://localhost:8081,http://localhost:5173

@@ -26,7 +26,7 @@ public class OrderHistoryController {
     private final ResponseDto responseDto;
 
     @Operation(summary = "주문 생성", description = "새로운 주문을 생성합니다.")
-    @PostMapping("/")
+    @PostMapping
     public ResponseEntity<?> addOrderHistory(@RequestBody OrderHistoryRequestDto.AddOrderHistoryRequestDto requestDto) {
         try {
             orderHistoryService.addOrderHistory(requestDto);
