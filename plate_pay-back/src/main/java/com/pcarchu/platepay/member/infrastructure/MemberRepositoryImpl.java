@@ -19,7 +19,12 @@ public class MemberRepositoryImpl implements MemberRepository {
     }
     @Override
     public Optional<Member> findByEmail(String email) {
-        return memberRepositoryJpa.findByEmail(email);
+        return memberRepositoryJpa.findByEmail(email).stream().findFirst();
+    }
+
+    @Override
+    public Optional<Member> findByEmailAndLoginType(String email, String loginType) {
+        return memberRepositoryJpa.findByEmailAndLoginType(email, loginType);
     }
 
     @Override
@@ -30,10 +35,5 @@ public class MemberRepositoryImpl implements MemberRepository {
     @Override
     public void delete(Member member) {
         memberRepositoryJpa.delete(member);
-    }
-
-    @Override
-    public Optional<Member> findByEmailAndLoginType(String email, String loginType) {
-        return memberRepositoryJpa.findByEmailAndLoginType(email, loginType);
     }
 }
