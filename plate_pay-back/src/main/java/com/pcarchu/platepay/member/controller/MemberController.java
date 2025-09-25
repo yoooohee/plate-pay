@@ -139,6 +139,21 @@ public class MemberController {
         }
     }
 
+    @Operation(summary = "비밀번호 입력 검증", description = "얼굴 등록 전 비밀번호를 입력했을 때 맞는지 검증합니다.")
+    @PostMapping("/pwd-validation")
+    public ResponseEntity<?> validatePwd(@AuthenticationPrincipal Member member, @RequestBody MemberRequestDto.ValidatePwd validatePwd) {
+        try {
+            Boolean res = memberService.validatePwd(member, validatePwd);
+
+            return responseDto.success(MemberResponseDto.PWDValidationInfo.builder()
+                    .result(res)
+                    .build());
+        } catch (Exception e) {
+            log.error("결제 비밀번호 입력 검증 중 예외 발생", e);
+            return responseDto.fail("결제 비밀번호 입력 검증 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
     @Operation(summary = "얼굴 인식 등록", description = "결제할 때 사용할 얼굴 인식을 등록합니다.")
     @PostMapping(value = "/face-upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> uploadFace(@AuthenticationPrincipal Member member, @RequestParam("file") MultipartFile faceimg) {
