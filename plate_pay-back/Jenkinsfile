@@ -23,7 +23,10 @@ pipeline {
         stage('Deploy') {
             steps {
                 sshagent (credentials: ['ec2-ssh-key']) {
-                    withCredentials([file(credentialsId: 'env-prod', variable: 'ENV_FILE')]) {
+                    withCredentials([file(credentialsId: 'env-prod', variable: 'ENV_FILE'),
+                                     usernamePassword(credentialsId: 'dockerhub-cred',
+                                                      usernameVariable: 'DOCKER_USER',
+                                                      passwordVariable: 'DOCKER_PASS')]) {
                         sh '''
                             echo "[INFO] Deploying artifact and config to EC2..."
 
@@ -41,8 +44,9 @@ pipeline {
                             scp -o StrictHostKeyChecking=no $ENV_FILE \
                                 ubuntu@j13c108.p.ssafy.io:/home/ubuntu/S13P21C108/plate_pay-back/.env.prod
 
-                            # EC2에서 컨테이너 재배포
+                            # EC2에서 docker login 후 컨테이너 재배포
                             ssh -o StrictHostKeyChecking=no ubuntu@j13c108.p.ssafy.io "
+                                echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin &&
                                 cd /home/ubuntu/S13P21C108/plate_pay-back &&
                                 docker compose -f docker-compose.prod.yml up -d --build --force-recreate
                             "
