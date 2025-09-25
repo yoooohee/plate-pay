@@ -38,27 +38,38 @@ export const useAuthStore = create<AuthState>()(set => ({
       } else if (data.accessToken) {
         // 2. 새로운 accessToken이 들어오면, 로그인 된 것으로 간주합니다.
         newState.isLoggedIn = true;
-
-        // 로그인 성공 시 FCM 토큰 전송 로직을 여기에 추가합니다.
-        // newState의 memberInfo를 사용해야 최신 상태를 반영할 수 있습니다.
-        if (newState.memberInfo) {
-          console.log('🔥 AUTH: Login successful, sending FCM token');
-          FCMService.getCurrentToken()
-            .then(token => {
-              if (token) {
-                FCMService.sendTokenToServer(token);
-              }
-            })
-            .catch(error => {
-              console.log(
-                '🔥 AUTH: Failed to get FCM token after login:',
-                error,
-              );
-            });
-        }
       } else if (data.accessToken === null) {
         // 3. accessToken이 null로 설정되면, 로그아웃 된 것으로 간주합니다.
         newState.isLoggedIn = false;
+      }
+
+      // FCM 토큰 전송 로직: accessToken과 memberInfo가 있으면 로그인/회원가입 상태에 관계없이 전송
+      if (newState.accessToken && newState.memberInfo) {
+        console.log('🔥 AUTH: ===============================');
+        console.log('🔥 AUTH: Auth data updated! Starting FCM token process...');
+        console.log('🔥 AUTH: Member info:', JSON.stringify(newState.memberInfo, null, 2));
+        console.log('🔥 AUTH: Is logged in:', newState.isLoggedIn);
+
+        FCMService.getCurrentToken()
+          .then(async (token) => {
+            if (token) {
+              console.log('🔥 AUTH: FCM token obtained, sending to server...');
+              const result = await FCMService.sendTokenToServer(token);
+              if (result.success) {
+                console.log('🔥 AUTH: ✅ FCM token registration completed successfully!');
+              } else {
+                console.log('🔥 AUTH: ❌ FCM token registration failed:', result.error);
+              }
+            } else {
+              console.log('🔥 AUTH: ⚠️ No FCM token available to send');
+            }
+          })
+          .catch(error => {
+            console.log('🔥 AUTH: ❌ Failed to get FCM token after login:', error);
+          })
+          .finally(() => {
+            console.log('🔥 AUTH: ===============================');
+          });
       }
       // 4. 위 모든 경우에 해당하지 않으면 (예: memberInfo만 업데이트),
       //    isLoggedIn 상태를 변경하지 않고 기존 상태를 유지합니다.

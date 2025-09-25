@@ -203,20 +203,37 @@ class FCMService {
     }
   }
 
-  private async sendTokenToServer(token: string) {
+  async sendTokenToServer(token: string) {
     try {
+      console.log("🔥 FCM: ===============================");
       console.log("🔥 FCM: Starting to send token to server");
-      const url = "http://j13c108.p.ssafy.io:8080/api/v1/fcms/send";
-      const payload = { token, title: "Test Notification", body: "FCM 토큰 등록 테스트" };
+      console.log("🔥 FCM: Token length:", token.length);
+      console.log("🔥 FCM: Token preview:", token.substring(0, 50) + "...");
+
+      const url = "http://j13c108.p.ssafy.io:8080/api/v1/fcms";
+      const payload = { token };
+
+      console.log("🔥 FCM: Request URL:", url);
+      console.log("🔥 FCM: Request payload:", JSON.stringify(payload, null, 2));
+
       const response = await axiosInstance.post(url, payload);
+
+      console.log("🔥 FCM: ✅ SUCCESS! Token sent successfully!");
       console.log("🔥 FCM: Response status:", response.status);
-      console.log("🔥 FCM: Response data:", response.data);
-      console.log("🔥 FCM: Token sent successfully!");
+      console.log("🔥 FCM: Response data:", JSON.stringify(response.data, null, 2));
+      console.log("🔥 FCM: ===============================");
+
+      return { success: true, data: response.data };
     } catch (error: any) {
-      console.log("🔥 FCM: Error occurred while sending token");
+      console.log("🔥 FCM: ===============================");
+      console.log("🔥 FCM: ❌ ERROR! Failed to send token");
       console.log("🔥 FCM: Error message:", error?.message);
-      console.log("🔥 FCM: Error response:", error?.response?.data);
       console.log("🔥 FCM: Error status:", error?.response?.status);
+      console.log("🔥 FCM: Error response:", JSON.stringify(error?.response?.data, null, 2));
+      console.log("🔥 FCM: Full error:", JSON.stringify(error?.response, null, 2));
+      console.log("🔥 FCM: ===============================");
+
+      return { success: false, error: error?.response?.data || error?.message };
     }
   }
 }

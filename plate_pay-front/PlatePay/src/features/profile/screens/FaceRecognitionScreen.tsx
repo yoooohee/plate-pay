@@ -10,6 +10,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, useCameraDevices, useCameraPermission } from 'react-native-vision-camera';
+import PasswordVerificationModal from '../../../components/common/PasswordVerificationModal';
 
 const { width, height } = Dimensions.get('window');
 
@@ -19,9 +20,12 @@ const FaceRecognitionScreen = () => {
   const [recognitionStep, setRecognitionStep] = useState<'ready' | 'detecting' | 'validating' | 'success' | 'failed'>('ready');
   const [attemptCount, setAttemptCount] = useState(0);
   const [guidanceMessage, setGuidanceMessage] = useState('얼굴을 프레임에 맞춰주세요');
+  const [showPasswordModal, setShowPasswordModal] = useState(true);
+  const [isPasswordVerified, setIsPasswordVerified] = useState(false);
   const devices = useCameraDevices();
-  const device = devices.front;
+  const device = devices.find((d: any) => d.position === 'front');
   const { hasPermission, requestPermission } = useCameraPermission();
+
   const maxAttempts = 3;
 
   useEffect(() => {
@@ -107,6 +111,16 @@ const FaceRecognitionScreen = () => {
     navigation.goBack();
   };
 
+  const handlePasswordVerifySuccess = () => {
+    setIsPasswordVerified(true);
+    setShowPasswordModal(false);
+  };
+
+  const handlePasswordModalClose = () => {
+    setShowPasswordModal(false);
+    navigation.goBack();
+  };
+
   if (!hasPermission) {
     return (
       <SafeAreaView style={styles.safeArea}>
@@ -147,7 +161,7 @@ const FaceRecognitionScreen = () => {
           <Camera
             style={styles.camera}
             device={device}
-            isActive={true}
+            isActive={isPasswordVerified}
           />
 
           <View style={styles.overlay}>
@@ -155,13 +169,14 @@ const FaceRecognitionScreen = () => {
             <TouchableOpacity
               style={[
                 styles.captureButton,
-                (isRecognizing || attemptCount >= maxAttempts) && styles.captureButtonDisabled
+                (!isPasswordVerified || isRecognizing || attemptCount >= maxAttempts) && styles.captureButtonDisabled
               ]}
               onPress={takePhoto}
-              disabled={isRecognizing || attemptCount >= maxAttempts}
+              disabled={!isPasswordVerified || isRecognizing || attemptCount >= maxAttempts}
             >
               <Text style={styles.captureButtonText}>
-                {recognitionStep === 'detecting' ? '촬영 중...' :
+                {!isPasswordVerified ? '인증 대기' :
+                 recognitionStep === 'detecting' ? '촬영 중...' :
                  recognitionStep === 'validating' ? '인증 중...' :
                  recognitionStep === 'success' ? '성공!' :
                  attemptCount >= maxAttempts ? '시도 초과' :
@@ -177,7 +192,7 @@ const FaceRecognitionScreen = () => {
             recognitionStep === 'failed' && styles.statusTextError,
             recognitionStep === 'success' && styles.statusTextSuccess
           ]}>
-            {guidanceMessage}
+            {!isPasswordVerified ? '비밀번호 인증 후 이용 가능합니다' : guidanceMessage}
           </Text>
           {attemptCount > 0 && attemptCount < maxAttempts && (
             <Text style={styles.attemptText}>
@@ -192,6 +207,14 @@ const FaceRecognitionScreen = () => {
           </TouchableOpacity>
         </View>
       </View>
+
+      <PasswordVerificationModal
+        visible={showPasswordModal}
+        onClose={handlePasswordModalClose}
+        onVerifySuccess={handlePasswordVerifySuccess}
+        title="얼굴 인식 인증"
+        description="얼굴 인식 기능을 사용하려면&#10;결제 비밀번호 6자리를 입력해주세요"
+      />
     </SafeAreaView>
   );
 };
