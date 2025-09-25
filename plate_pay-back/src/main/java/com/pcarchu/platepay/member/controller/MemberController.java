@@ -33,10 +33,16 @@ public class MemberController {
     @Operation(summary = "이메일 기반 회원 단일 조회", description = "이메일 기반 회원 단일 조회를 진행합니다.")
     @GetMapping("/bank")
     public ResponseEntity<?> getMember(@RequestParam("email") String email) {
+        log.info("[getMember] 요청 email={}", email); // 👉 넘어온 파라미터 확인용 로그
+
         try {
             Member member = memberService.getByEmail(email).orElseThrow(
                     () -> new RuntimeException("해당 유저가 없습니다.")
             );
+
+            log.info("[getMember] 조회된 회원 정보 - memberUid={}, name={}, nickname={}, email={}, phoneNum={}, userKey={}",
+                    member.getMemberUid(), member.getName(), member.getNickname(),
+                    member.getEmail(), member.getPhoneNum(), member.getUserKey());
 
             return responseDto.success(MemberResponseDto.MemberInfoWithUserKey.builder()
                     .memberUid(member.getMemberUid())
@@ -48,10 +54,11 @@ public class MemberController {
                     .build());
 
         } catch (Exception e) {
-            log.error("회원 단일 조회 중 예외 발생", e);
+            log.error("[getMember] 회원 단일 조회 중 예외 발생", e);
             return responseDto.fail("회원 단일 조회 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
+
 
     @Operation(summary = "회원 단일 조회", description = "회원 단일 조회를 진행합니다.")
     @GetMapping("/{member-id}")
