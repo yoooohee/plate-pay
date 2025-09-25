@@ -77,8 +77,9 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
 
         Optional<Member> member = memberRepository.findByEmail(email);
 
-        if (member.isEmpty() && ) {
-
+        if (member.isPresent() && !member.get().getLoginType().equals(registrationId)) {
+            // 회원가입 불가능
+            throw new OAuth2AuthenticationException("이미 가입된 이메일입니다.");
         }
 
         if (member.isEmpty()) { // 회원가입

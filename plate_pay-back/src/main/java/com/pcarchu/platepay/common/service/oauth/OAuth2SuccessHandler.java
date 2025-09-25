@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
@@ -34,8 +35,15 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     public void onAuthenticationSuccess(HttpServletRequest request,
                                         HttpServletResponse response,
                                         Authentication authentication) throws IOException {
-        CustomOAuth2User customUser = (CustomOAuth2User) authentication.getPrincipal();
-        Member member = customUser.getMember();
+        Member member = null;
+        try {
+            CustomOAuth2User customUser = (CustomOAuth2User) authentication.getPrincipal();
+            member = customUser.getMember();
+        } catch (OAuth2AuthenticationException e) {
+            new ObjectMapper().writeValue(response.getWriter(), ApiResponse.fail(e.getMessage()));
+
+            return;
+        }
 
         TokenResponseDto.TokenInfo tokenInfo = tokenProvider.generateOAuthTokens(member);
 
