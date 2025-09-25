@@ -31,9 +31,4 @@ public class MemberRepositoryImpl implements MemberRepository {
     public void delete(Member member) {
         memberRepositoryJpa.delete(member);
     }
-
-    @Override
-    public Optional<Member> findByEmailAndLoginType(String email, String loginType) {
-        return memberRepositoryJpa.findByEmailAndLoginType(email, loginType);
-    }
 }

@@ -75,7 +75,11 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
         String safeRegistrationId = registrationId;
         String safeEmail = email;
 
-        Optional<Member> member = memberRepository.findByEmailAndLoginType(email, registrationId);
+        Optional<Member> member = memberRepository.findByEmail(email);
+
+        if (member.isEmpty() && ) {
+
+        }
 
         if (member.isEmpty()) { // 회원가입
             Map resMap = ssafyUtil.createAccount(email);
