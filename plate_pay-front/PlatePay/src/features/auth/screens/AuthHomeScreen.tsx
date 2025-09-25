@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logoContainer: {
-    flex: 3,
+    flex: 2,
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
