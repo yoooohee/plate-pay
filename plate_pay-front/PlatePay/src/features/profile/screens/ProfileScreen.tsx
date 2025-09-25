@@ -65,6 +65,30 @@ const ProfileScreen = () => {
   };
 
   const menuItems = [
+    {
+      label: '닉네임',
+      value: memberInfo?.nickname,
+      screen: 'EditNickname',
+      params: {userInfo: memberInfo},
+    },
+    {
+      label: '연락처',
+      value: memberInfo?.phoneNum,
+      screen: 'EditPhone',
+      params: {userInfo: memberInfo},
+    },
+    {
+      label: '결제 비밀번호',
+      value: '******', // 6자리로 표시
+      screen: 'EditPassword',
+      params: {userInfo: memberInfo},
+    },
+    {
+      label: '2차 인증',
+      value: '얼굴 인식',
+      screen: 'FaceRecognition',
+      params: {},
+    },
     { label: '닉네임', value: memberInfo?.nickname, screen: 'EditNickname', params: { userInfo: memberInfo } },
     { label: '연락처', value: memberInfo?.phoneNum, screen: 'EditPhone', params: { userInfo: memberInfo } },
     { label: '결제 비밀번호', value: '******', screen: 'EditPassword', params: { userInfo: memberInfo } },
@@ -73,6 +97,15 @@ const ProfileScreen = () => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
+        <View style={styles.headerContainer}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Text style={styles.backButtonText}>&lt;</Text>
+          </TouchableOpacity>
+          <Text style={styles.header}>내 정보</Text>
+          <View style={styles.placeholder} />
 
         {/* ✅ 헤더: 왼쪽 '<' 뒤로가기, 가운데 타이틀, 오른쪽 자리맞춤 */}
         <View style={styles.headerRow}>
@@ -141,6 +174,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  headerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 20,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  backButtonText: {
+    fontSize: 24,
+    color: '#000000',
+    fontWeight: '600',
+  },
+  header: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#000000',
+  },
+  placeholder: {
+    width: 40,
+  },
+  infoContainer: {
+    marginTop: 20,
   backIcon: { fontSize: 18, color: '#111' },
   headerTitle: {
     flex: 1,

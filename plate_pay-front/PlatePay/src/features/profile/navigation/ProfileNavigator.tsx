@@ -6,6 +6,7 @@ import EditNicknameScreen from '../screens/EditNicknameScreen';
 import EditPhoneScreen from '../screens/EditPhoneScreen';
 import EditPasswordScreen from '../screens/EditPasswordScreen';
 import SetNewPasswordScreen from '../screens/SetNewPasswordScreen';
+import FaceRecognitionScreen from '../screens/FaceRecognitionScreen';
 import { MemberInfo } from '../../../shared/state/authStore';
 
 export type ProfileStackParamList = {
@@ -15,6 +16,7 @@ export type ProfileStackParamList = {
   EditPhone: { userInfo: MemberInfo };
   EditPassword: { userInfo: MemberInfo };
   SetNewPassword: undefined;
+  FaceRecognition: undefined;
 };
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>();
@@ -28,6 +30,7 @@ export default function ProfileNavigator() {
       <Stack.Screen name="EditPhone" component={EditPhoneScreen} />
       <Stack.Screen name="EditPassword" component={EditPasswordScreen} />
       <Stack.Screen name="SetNewPassword" component={SetNewPasswordScreen} />
+      <Stack.Screen name="FaceRecognition" component={FaceRecognitionScreen} />
     </Stack.Navigator>
   );
 }
