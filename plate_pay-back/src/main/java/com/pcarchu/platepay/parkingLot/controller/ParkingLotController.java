@@ -38,6 +38,7 @@ public class ParkingLotController {
 			@PathVariable String plateNum
 	) {
 		try {
+			log.info("[getActiveCarsByParkingLot]= {}, {}", parkingLotId, plateNum);
 			List<Car> cars = parkingLotService.getActiveCars(parkingLotId, plateNum);
 
 			// Car → DTO 변환
