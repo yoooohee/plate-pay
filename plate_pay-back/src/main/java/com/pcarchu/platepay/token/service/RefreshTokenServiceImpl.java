@@ -23,9 +23,10 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     @Override
     @Transactional
-    public void writeTokenInfo(String email, String accessToken, String refreshToken) {
+    public void writeTokenInfo(String email, String loginType, String accessToken, String refreshToken) {
         refreshTokenRepository.save(RefreshToken.builder()
                 .email(email)
+                .loginType(loginType)
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
                 .build());
@@ -53,8 +54,9 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
         if (rtkInfo != null && tokenProvider.validateToken(refreshToken)) { // refresh token is valid
             String email = rtkInfo.getEmail();
+            String loginType = rtkInfo.getLoginType();
 
-            Optional<Member> optionalMember = memberRepository.findByEmail(email);
+            Optional<Member> optionalMember = memberRepository.findByEmailAndLoginType(email, loginType);
             Member member = optionalMember.orElseThrow(() ->
                     new UsernameNotFoundException("해당 이메일의 사용자를 찾을 수 없습니다: " + email));
 
@@ -75,5 +77,6 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         );
 
         rtk.setFcmToken(fcmToken);
+        refreshTokenRepository.save(rtk);
     }
 }

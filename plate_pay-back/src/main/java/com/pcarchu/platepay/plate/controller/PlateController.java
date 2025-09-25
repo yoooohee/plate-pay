@@ -31,22 +31,14 @@ public class PlateController {
     public ResponseEntity<?> scanPlate(
             @RequestParam("eventType") GateEventType eventType,
             @RequestParam("parkingLotId") Long parkingLotId,
-            @RequestPart("image") MultipartFile image,
-            HttpServletRequest request) {
+            @RequestPart("image") MultipartFile image) {
         try {
             log.info("main enter() thread={}", Thread.currentThread().getName());
 
-            String authorizationHeader = request.getHeader("Authorization");
-
-            String token = null;
-            if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
-                token = authorizationHeader.substring(7); // "Bearer " 이후 문자열
-            }
-
             if (eventType == GateEventType.ENTRY) { // 입차
-                plateService.enter(parkingLotId, image, token);
+                plateService.enter(parkingLotId, image);
             } else if (eventType == GateEventType.EXIT) { // 출차
-                plateService.leave(parkingLotId, image, token);
+                plateService.leave(parkingLotId, image);
             }
 
             return responseDto.success();
