@@ -32,4 +32,9 @@ public class RefreshTokenRepositoryImpl implements RefreshTokenRepository {
     public Optional<RefreshToken> findByAccessToken(String accessToken) {
         return refreshTokenRepositoryJpa.findByAccessToken(accessToken);
     }
+
+    @Override
+    public Optional<RefreshToken> findByEmail(String email) {
+        return refreshTokenRepositoryJpa.findByEmail(email);
+    }
 }

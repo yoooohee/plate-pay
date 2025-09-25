@@ -75,5 +75,6 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         );
 
         rtk.setFcmToken(fcmToken);
+        refreshTokenRepository.save(rtk);
     }
 }
