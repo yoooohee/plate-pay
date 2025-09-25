@@ -31,8 +31,8 @@ public class MemberController {
     private final ResponseDto responseDto;
 
     @Operation(summary = "이메일 기반 회원 단일 조회", description = "이메일 기반 회원 단일 조회를 진행합니다.")
-    @GetMapping("/bank/{email}")
-    public ResponseEntity<?> getMember(@PathVariable("email") String email) {
+    @GetMapping("/bank")
+    public ResponseEntity<?> getMember(@RequestParam("email") String email) {
         try {
             Member member = memberService.getByEmail(email).orElseThrow(
                     () -> new RuntimeException("해당 유저가 없습니다.")
