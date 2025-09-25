@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Car } from '../../../types/type';
 import { getMyCars, deleteCar, updateCarNickname } from '../../../shared/api/carApi';
+import AppHeader from '../../../shared/ui/AppHeader';
 
 const RegistrationContent = ({ navigation }) => (
   <>
@@ -145,15 +146,11 @@ const VehicleScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <View style={{ width: 30 }} />
-        <Text style={styles.headerTitle}>차량</Text>
-        <TouchableOpacity
-          onPress={() => navigation.navigate('ProfileStack' as never)}
-        >
-          <Ionicons name="person-circle-outline" size={30} color="#333" />
-        </TouchableOpacity>
-      </View>
+      <AppHeader
+        title="차량"
+        rightType="profile"
+        rightNavigateTo="ProfileStack"
+      />
 
       {isLoading ? (
         <ActivityIndicator size="large" style={styles.centered} />

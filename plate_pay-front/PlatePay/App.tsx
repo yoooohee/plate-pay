@@ -3,7 +3,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { enableScreens } from "react-native-screens";
 import RootNavigator from "./src/app/navigation/RootNavigator";
 import { firebase } from "@react-native-firebase/app"; // ✅ RNFirebase 방식
-
+import './src/setup/ignoreLogs';
 enableScreens();
 
 export default function App() {

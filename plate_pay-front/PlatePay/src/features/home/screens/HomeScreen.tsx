@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { getPendingOrderHistory } from '../../../shared/api/orderApi';
 import { PendingOrderHistory } from '../../../types/type';
-
+import AppHeader from '../../../shared/ui/AppHeader';
 export default function HomeScreen() {
   const navigation = useNavigation();
   const [pendingOrder, setPendingOrder] = useState<PendingOrderHistory | null>(
@@ -54,7 +54,11 @@ export default function HomeScreen() {
   const renderContent = () => {
     if (loading) {
       return (
-        <ActivityIndicator size="large" color="#007AFF" style={{ marginTop: 40 }} />
+        <ActivityIndicator
+          size="large"
+          color="#007AFF"
+          style={{ marginTop: 40 }}
+        />
       );
     }
 
@@ -139,13 +143,11 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
-        <View style={{ width: 30 }} />
-        <Text style={styles.headerTitle}>홈</Text>
-        <TouchableOpacity onPress={() => navigation.navigate('ProfileStack' as never)}>
-          <Icon name="person-circle-outline" size={30} color="#333" />
-        </TouchableOpacity>
-      </View>
+      <AppHeader
+        title="홈"
+        rightType="profile"
+        rightNavigateTo="ProfileStack"
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {renderContent()}
@@ -165,7 +167,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#EFEFEF',
   },
-  headerTitle: { flex: 1, textAlign: 'center', fontSize: 22, fontWeight: 'bold' },
+  headerTitle: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 22,
+    fontWeight: 'bold',
+  },
   scrollContent: { padding: 16 },
   section: { marginTop: 24 },
   sectionTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 12 },
