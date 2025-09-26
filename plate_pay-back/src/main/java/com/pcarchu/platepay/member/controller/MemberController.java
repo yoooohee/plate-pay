@@ -33,7 +33,7 @@ public class MemberController {
     @Operation(summary = "이메일 기반 회원 단일 조회", description = "이메일 기반 회원 단일 조회를 진행합니다.")
     @GetMapping("/bank")
     public ResponseEntity<?> getMember(@RequestParam("email") String email) {
-        log.info("[getMember] 요청 email={}", email); // 👉 넘어온 파라미터 확인용 로그
+        log.info("[getMember] 요청 email={}", email);
 
         try {
             Member member = memberService.getByEmail(email).orElseThrow(
@@ -188,6 +188,7 @@ public class MemberController {
     @PostMapping(value = "/face-upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> uploadFace(@AuthenticationPrincipal Member member, @RequestParam("file") MultipartFile faceimg) {
         try {
+            log.info("[uploadFace] faceimg = {}", faceimg);
             Boolean res = memberService.uploadFace(member, faceimg);
 
             return responseDto.success("얼굴 등록 성공");

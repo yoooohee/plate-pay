@@ -112,11 +112,12 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     public Boolean uploadFace(Member member, MultipartFile faceimg) {
+        log.info("[uploadFace] service 호출 member = {}, faceimg = {}", member.getEmail(), faceimg);
         String base64  = faceUtil.convertBase64(faceimg);
         if (base64 == null || base64.isBlank()) {
             throw new IllegalStateException("이미지 변환 실패");
         }
-
+        log.info("[uploadFace] convertBase64 완료 base64 = {}", base64);
         member.uploadFaceImg(base64);
 
         memberRepository.save(member);

@@ -49,11 +49,15 @@ public class FaceUtil {
 
             HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 
+            log.info("[convertBase64] ai 호출 시작");
+
             ResponseEntity<Map> response = restTemplate.postForEntity(
                     faceUrl + "/api/v1/image/to-base64",
                     requestEntity,
                     Map.class
             );
+
+            log.info("[convertBase64] ai 호출 완료");
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 Map<String, Object> result = response.getBody();
