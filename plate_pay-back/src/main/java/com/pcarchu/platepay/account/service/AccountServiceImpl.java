@@ -177,6 +177,6 @@ public class AccountServiceImpl implements AccountService {
         //     .orElseThrow(() -> new EntityNotFoundException("해당 계좌가 존재하지 않거나, 접근 권한이 없습니다."));
 
         // QueryDsl 통계 조회
-        return accountRepository.getTotalCostByStoreType(accountId);
+        return accountRepository.getTotalCostByStoreType(accountId, year, month);
     }
 }

@@ -15,7 +15,7 @@ public interface AccountRepository {
     void save(Account account);
     void delete(Account account);
     Optional<Account> findByMember_MemberUidAndIsMainTrueAndStatusIsTrue(Long memberId);
-    List<AccountResponseDto.StoreTypeUsage> getTotalCostByStoreType(Long accountId);
+    List<AccountResponseDto.StoreTypeUsage> getTotalCostByStoreType(Long accountId, int year, int month);
     boolean existsById(Long id);
 
 }
