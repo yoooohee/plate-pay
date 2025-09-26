@@ -49,8 +49,8 @@ public class AccountRepositoryImpl implements AccountRepository {
     }
 
     @Override
-    public List<AccountResponseDto.StoreTypeUsage> getTotalCostByStoreType(Long accountId) {
-        return accountRepositoryQuerydsl.getTotalCostByStoreType(accountId);
+    public List<AccountResponseDto.StoreTypeUsage> getTotalCostByStoreType(Long accountId, int year, int month ) {
+        return accountRepositoryQuerydsl.getTotalCostByStoreType(accountId,year,month);
     }
 
     @Override

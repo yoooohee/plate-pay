@@ -204,7 +204,7 @@ public class CarServiceImpl implements CarService {
 				try {
 					result = searchNaverCarImage(query);
 
-					if (result == null || result.isEmpty()) {
+					if (result.equals("https://velog.velcdn.com/images/brylimo/post/0afd5ffd-cb39-4800-94db-f2136757e4bb/image.png")) {
 						log.info("year + carName 검색 결과 없음. carName으로 재검색");
 
 						query = carName;
