@@ -73,6 +73,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 String email = claims.getSubject();
                 String loginType = claims.get("loginType").toString();
+
                 Member member = memberRepository.findByEmailAndLoginType(email, loginType).orElse(null);
                 if (member != null) {
                     UsernamePasswordAuthenticationToken auth =
