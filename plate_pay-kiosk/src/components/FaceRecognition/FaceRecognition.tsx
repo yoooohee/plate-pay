@@ -4,6 +4,8 @@ import { useApp } from '../../contexts/AppContext';
 import ProgressBar from '../common/ProgressBar';
 import * as faceapi from 'face-api.js';
 
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://pcarchu-kiosk.duckdns.org';
+
 interface FaceDetectionState {
   status: 'initializing' | 'loading-models' | 'detecting' | 'detected' | 'verifying' | 'success' | 'failed';
   message: string;
@@ -27,12 +29,18 @@ export default function FaceRecognition() {
     status: 'initializing',
     message: '카메라를 준비하고 있습니다...'
   });
+  const faceStateRef = useRef(faceState);
+
+  useEffect(() => {
+    faceStateRef.current = faceState;
+  }, [faceState]);
 
   const getTotalAmount = useCallback(() => {
     return state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
   }, [state.cart]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // loadModels 함수 수정
   const loadModels = useCallback(async () => {
     if (modelsLoadedRef.current) return;
 
@@ -42,7 +50,6 @@ export default function FaceRecognition() {
         message: '얼굴 인식 모델을 로딩하고 있습니다...'
       });
 
-      // 로컬 모델 파일 경로
       const modelPath = '/models/face-api.js/face-api.js-master/weights';
 
       console.log('모델 로딩 시작...');
@@ -54,38 +61,32 @@ export default function FaceRecognition() {
 
       console.log('모델 로딩 완료!');
       modelsLoadedRef.current = true;
-      console.log('modelsLoaded 상태 업데이트됨');
 
-      // 카메라가 이미 준비되었다면 감지 시작
-      if (videoRef.current && videoRef.current.readyState >= 2) {
-        setFaceState({
-          status: 'detecting',
-          message: '얼굴을 타원 안에 맞춰주세요'
-        });
-        setTimeout(() => {
-          console.log('모델 로드 완료, 얼굴 감지 시작');
-          startFaceDetection();
-        }, 100);
-      }
+      // ✅ 여기서 무조건 상태를 detecting 으로 전환
+      setFaceState({
+        status: 'detecting',
+        message: '얼굴을 타원 안에 맞춰주세요'
+      });
+
+      console.log('모델 로드 완료, 얼굴 감지 시작');
+      startFaceDetection();
+
     } catch (error) {
       console.error('모델 로딩 실패:', error);
-      // 모델 로딩 실패 시 간단한 감지 로직으로 대체
-      console.log('간단한 감지 로직으로 대체');
       modelsLoadedRef.current = true;
 
-      // 카메라가 이미 준비되었다면 감지 시작
-      if (videoRef.current && videoRef.current.readyState >= 2) {
-        setFaceState({
-          status: 'detecting',
-          message: '얼굴을 타원 안에 맞춰주세요'
-        });
-        setTimeout(() => {
-          console.log('모델 로드 완료, 얼굴 감지 시작');
-          startFaceDetection();
-        }, 100);
-      }
+      // ✅ 실패 시에도 상태 전환
+      setFaceState({
+        status: 'detecting',
+        message: '얼굴을 타원 안에 맞춰주세요'
+      });
+
+      console.log('간단한 감지 로직으로 대체, 얼굴 감지 시작');
+      startFaceDetection();
     }
   }, []);
+
+
 
   const detectFaces = useCallback(async () => {
     console.log('detectFaces 호출됨, modelsLoaded:', modelsLoadedRef.current);
@@ -97,7 +98,6 @@ export default function FaceRecognition() {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
-
     if (!ctx) return;
 
     // 캔버스 크기를 비디오에 맞춤
@@ -118,10 +118,10 @@ export default function FaceRecognition() {
       if (detections.length > 0) {
         const detection = detections[0];
         console.log('얼굴 감지됨:', detection.detection.box);
-        console.log('현재 faceState.status:', faceState.status);
+        console.log('현재 faceState.status:', faceStateRef.current.status);
 
         // 얼굴 감지됨
-        if (faceState.status === 'detecting') {
+        if (faceStateRef.current.status === 'detecting') {
           console.log('상태를 detected로 변경');
 
           // 즉시 감지 중단
@@ -195,46 +195,55 @@ export default function FaceRecognition() {
       console.log('결제금액:', getTotalAmount());
       console.log('이미지 데이터 크기:', imageData.length);
 
-      // 개발 중 시뮬레이션 (실제 API가 준비되면 주석 해제)
-      await new Promise(resolve => setTimeout(resolve, 1500)); // 1.5초 딜레이
-
-      // 80% 확률로 성공
-      const isSuccess = Math.random() > 0.2;
-
-      if (isSuccess) {
-        console.log('얼굴 인증 성공');
-        return { success: true, message: '얼굴 인증이 완료되었습니다' };
-      } else {
-        console.log('얼굴 인증 실패');
-        return { success: false, message: '등록된 얼굴과 일치하지 않습니다' };
+      // 1. Base64 → Blob 변환
+      const byteString = atob(imageData.split(',')[1]);
+      const mimeString = imageData.split(',')[0].split(':')[1].split(';')[0];
+      const ab = new ArrayBuffer(byteString.length);
+      const ia = new Uint8Array(ab);
+      for (let i = 0; i < byteString.length; i++) {
+        ia[i] = byteString.charCodeAt(i);
       }
+      const blob = new Blob([ab], { type: mimeString });
 
-      /* 실제 API 사용 시 주석 해제
-      const response = await fetch('/api/face-authentication', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          carNumber: state.carNumber,
-          faceImage: imageData,
-          amount: getTotalAmount()
-        })
-      });
+      // 2. FormData 생성
+      const formData = new FormData();
+      formData.append("file", blob, "face.jpg");
+      formData.append(
+          "orderMenuRequest",
+          new Blob(
+              [
+                JSON.stringify({
+                  storeId: 1,
+                  carNumber: state.carNumber,
+                  cost: getTotalAmount()
+                })
+              ],
+              { type: "application/json" }
+          )
+      );
+
+      // 3. API 호출
+      const response = await fetch(
+          `${API_BASE_URL}/api/v1/plate-pays/${encodeURIComponent(state.carNumber)}/compare`,
+          {
+            method: "POST",
+            body: formData
+          }
+      );
 
       const result = await response.json();
 
-      if (response.ok && result.success) {
-        return { success: true, message: result.message };
+      if (response.ok && result === true) {
+        return { success: true, message: "얼굴 인증이 완료되었습니다" };
       } else {
-        return { success: false, message: result.message || '인증에 실패했습니다' };
+        return { success: false, message: "등록된 얼굴과 일치하지 않습니다" };
       }
-      */
     } catch (error) {
-      console.error('API 호출 오류:', error);
-      return { success: false, message: '서버와의 통신에 실패했습니다' };
+      console.error("API 호출 오류:", error);
+      return { success: false, message: "서버와의 통신에 실패했습니다" };
     }
-  }, [state.carNumber, getTotalAmount]);
+  }, [state.carNumber, 1, getTotalAmount]);
+
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const initializeCamera = useCallback(async () => {

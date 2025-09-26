@@ -1,5 +1,5 @@
 // API 베이스 URL (나중에 실제 백엔드 URL로 변경) 'http://13.125.255.131:80'
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://13.125.255.131:80';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://pcarchu-kiosk.duckdns.org';
 
 // 차량 정보 타입 정의
 export interface CarInfo {
