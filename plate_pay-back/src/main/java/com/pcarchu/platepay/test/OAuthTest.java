@@ -15,14 +15,14 @@ public class OAuthTest {
 
     @GetMapping("/kakao")
     public String kakao() {
-        return "/kakao/main";
+        return "kakao/main";
     }
 
     @GetMapping("/success")
     public String success() {
-        return "/kakao/success";
+        return "kakao/success";
     }
 
     @GetMapping("/ocr")
-    public String ocr() { return "/kakao/ocr"; }
+    public String ocr() { return "kakao/ocr"; }
 }
