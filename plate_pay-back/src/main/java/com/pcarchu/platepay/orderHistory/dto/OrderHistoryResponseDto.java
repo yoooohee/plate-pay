@@ -26,6 +26,7 @@ public class OrderHistoryResponseDto {
         private LocalDateTime outTime;
         private List<OrderHistoryInfo> orders;
         private Integer totalCost;
+        private String carModel;
     }
 
 

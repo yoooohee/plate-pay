@@ -250,6 +250,7 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
                 .outTime(inOutHistory.getOutTime())
                 .orders(orders)
                 .totalCost(totalCost)
+                .carModel(inOutHistory.getCar().getCarModel())
                 .build();
     }
 }
