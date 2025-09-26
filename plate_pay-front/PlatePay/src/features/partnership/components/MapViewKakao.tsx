@@ -44,18 +44,26 @@ function normalizeMarkers(input?: MapMarker[] | { markers: MapMarker[] }): MapMa
   return [];
 }
 
-const makeHtml = (JS_KEY: string, CLUSTER_CFG: {
-  enabled: boolean;
-  minLevel: number;
-  averageCenter: boolean;
-  gridSize: number;
-  disableClickZoom: boolean;
-}) => `
+const makeHtml = (
+  JS_KEY: string,
+  CLUSTER_CFG: {
+    enabled: boolean;
+    minLevel: number;
+    averageCenter: boolean;
+    gridSize: number;
+    disableClickZoom: boolean;
+  }
+) => `
 <!doctype html><html lang="ko"><head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
 <style>
   html,body,#map{height:100%;margin:0;padding:0}
+  /* ===== 말풍선 스타일 ===== */
+  .pp-bubble{position:relative;background:#0064FF;color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;box-shadow:0 6px 16px rgba(0,100,255,.22);opacity:0;transform:translateY(6px) scale(.98);transition:all .18s ease;white-space:nowrap;max-width:220px}
+  .pp-bubble.show{opacity:1;transform:translateY(0) scale(1)}
+  .pp-bubble-inner{overflow:hidden;text-overflow:ellipsis}
+  .pp-bubble-tail{position:absolute;left:50%;transform:translateX(-50%);bottom:-6px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:6px solid #0064FF}
 </style>
 </head><body><div id="map"></div>
 <script>
@@ -64,6 +72,10 @@ const makeHtml = (JS_KEY: string, CLUSTER_CFG: {
   var markerList = [];     // kakao.maps.Marker[]
   var markerIndex = {};    // id -> kakao.maps.Marker
   var posIndex = {};       // id -> kakao.maps.LatLng
+  var nameIndex = {};      // id -> name string
+  var overlayIndex = {};   // id -> kakao.maps.CustomOverlay
+  var activeOverlay = null;
+
   var _sdkReady = false;
 
   // 디바운스/청크 관련
@@ -99,6 +111,44 @@ const makeHtml = (JS_KEY: string, CLUSTER_CFG: {
     try { postMsg({ type:'jsError', msg: String(msg), src: String(src||''), line: line||0, col: col||0 }); } catch(e){}
   };
 
+  function closeActiveOverlay(){
+    try {
+      if (activeOverlay) {
+        var el = activeOverlay.getContent();
+        if (el && el.classList) el.classList.remove('show');
+        activeOverlay.setMap(null);
+        activeOverlay = null;
+      }
+    } catch(e){}
+  }
+
+  function clearOverlays(){
+    closeActiveOverlay();
+    try {
+      for (var k in overlayIndex) {
+        if (overlayIndex[k]) {
+          try { overlayIndex[k].setMap(null); } catch(e){}
+        }
+      }
+    } finally {
+      overlayIndex = {};
+    }
+  }
+
+  // ----- 말풍선 DOM 생성 -----
+  function createBubbleDom(text){
+    var wrap = document.createElement('div');
+    wrap.className = 'pp-bubble';
+    var inner = document.createElement('div');
+    inner.className = 'pp-bubble-inner';
+    inner.textContent = String(text || '');
+    var tail = document.createElement('div');
+    tail.className = 'pp-bubble-tail';
+    wrap.appendChild(inner);
+    wrap.appendChild(tail);
+    return wrap;
+  }
+
   // ----- 마커 삭제 -----
   function clearMarkersChunked(done){
     if (_clearing) {
@@ -106,12 +156,16 @@ const makeHtml = (JS_KEY: string, CLUSTER_CFG: {
     }
     _clearing = true;
     try {
+      // 오버레이도 함께 정리
+      clearOverlays();
+
       // ✅ 클러스터러 사용 시 한방 정리
       if (clusterer) {
         try { clusterer.clear(); } catch(e){}
         markerList.length = 0;
         markerIndex = {};
         posIndex = {};
+        nameIndex = {};
         _clearing = false;
         if (typeof done === 'function') done();
         return;
@@ -134,6 +188,7 @@ const makeHtml = (JS_KEY: string, CLUSTER_CFG: {
           markerList.length = 0;
           markerIndex = {};
           posIndex = {};
+          nameIndex = {};
           _clearing = false;
           if (typeof done === 'function') done();
         } catch(e){
@@ -214,10 +269,12 @@ const makeHtml = (JS_KEY: string, CLUSTER_CFG: {
               var id = String(p.id || '');
               var lat = Number(p.lat);
               var lng = Number(p.lng);
+              var nm = String(p.name || p.id || '');
               if (!id || !isFinite(lat) || !isFinite(lng)) continue;
 
               var pos = new kakao.maps.LatLng(lat, lng);
               posIndex[id] = pos;
+              nameIndex[id] = nm;
               valid.push({ id:id, lat:lat, lng:lng });
 
               var m = new kakao.maps.Marker({ position: pos, clickable: true });
@@ -226,11 +283,43 @@ const makeHtml = (JS_KEY: string, CLUSTER_CFG: {
               } else {
                 batch.push(m);
               }
-              (function(_id, _marker){
-                kakao.maps.event.addListener(_marker, 'click', function(){
-                  postMsg({ type:'markerClick', id:_id });
+
+              // ✔ 말풍선 오버레이 미리 만들어두기(감춰둠)
+              (function(_id, _pos, _name){
+                var content = createBubbleDom(_name);
+                var ov = new kakao.maps.CustomOverlay({
+                  position: _pos,
+                  content: content,
+                  yAnchor: 1.25,
+                  xAnchor: 0.5,
+                  zIndex: 5
                 });
-              })(id, m);
+                // 아직 setMap(null) 상태 (표시 안 함)
+                overlayIndex[_id] = ov;
+
+                kakao.maps.event.addListener(m, 'click', function(){
+                  // RN에 클릭 전달
+                  postMsg({ type:'markerClick', id:_id });
+
+                  // 기존 열려있던 오버레이 닫기
+                  closeActiveOverlay();
+
+                  // 이 마커 오버레이 열기 + 페이드 인 클래스
+                  try {
+                    var el = ov.getContent();
+                    if (el && el.classList) el.classList.remove('show');
+                    ov.setPosition(_pos); // 혹시 변경됐을 수 있으니 갱신
+                    ov.setMap(map);
+                    activeOverlay = ov;
+                    setTimeout(function(){
+                      try {
+                        var el2 = ov.getContent();
+                        if (el2 && el2.classList) el2.classList.add('show');
+                      } catch(e){}
+                    }, 0);
+                  } catch(e){}
+                });
+              })(id, pos, nm);
 
               markerList.push(m);
               markerIndex[id] = m;
@@ -260,6 +349,12 @@ const makeHtml = (JS_KEY: string, CLUSTER_CFG: {
       _creating = false;
       postMsg({ type:'jsError', msg: String(e), where:'createMarkersOuter' });
     }
+  }
+
+  // 지도 클릭 시 열려있는 말풍선 닫기
+  function bindMapClickClose(){
+    if (!map) return;
+    kakao.maps.event.addListener(map, 'click', function(){ closeActiveOverlay(); });
   }
 
   // ----- 적용 스케줄 -----
@@ -300,6 +395,25 @@ const makeHtml = (JS_KEY: string, CLUSTER_CFG: {
     if (!pos) { postMsg({ type:'highlightMiss', id:id }); return; }
     map.setCenter(pos);
     map.setLevel(3, { animate: { duration: 200 } });
+
+    // 말풍선도 함께 보여주기
+    try {
+      closeActiveOverlay();
+      var ov = overlayIndex[id];
+      if (ov) {
+        var el = ov.getContent();
+        if (el && el.classList) el.classList.remove('show');
+        ov.setPosition(pos);
+        ov.setMap(map);
+        activeOverlay = ov;
+        setTimeout(function(){
+          try {
+            var el2 = ov.getContent();
+            if (el2 && el2.classList) el2.classList.add('show');
+          } catch(e){}
+        }, 0);
+      }
+    } catch(e){}
   };
 
   window.setCenter = function(lat, lng, level){
@@ -370,6 +484,7 @@ const makeHtml = (JS_KEY: string, CLUSTER_CFG: {
       }
 
       _sdkReady = true;
+      bindMapClickClose();           // 지도 클릭 시 말풍선 닫기
       postMsg({ type:'ready' });
       scheduleApply();
     } catch(e){

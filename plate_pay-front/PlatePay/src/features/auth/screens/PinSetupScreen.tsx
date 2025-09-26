@@ -221,6 +221,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 24,
+    color:'#000'
   },
   errorText: {
     color: '#D9534F',
@@ -246,7 +247,7 @@ const styles = StyleSheet.create({
   pinDotActive: { borderColor: '#007AFF' },
   pinDotFilled: { borderColor: '#111' },
   pinDotError: { borderColor: '#D9534F' },
-  pinText: { fontSize: 24, fontWeight: 'bold' },
+  pinText: { fontSize: 24, fontWeight: 'bold',color:'#000' },
   button: {
     height: 52,
     backgroundColor: '#007AFF',

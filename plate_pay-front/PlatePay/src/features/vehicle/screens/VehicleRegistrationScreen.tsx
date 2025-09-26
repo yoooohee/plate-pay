@@ -19,6 +19,8 @@ import {
 import { VehicleRegistrationRequest } from '../../../types/type';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+const PRIMARY = '#0064FF';
+
 const StepIndicator = ({ currentStep }: { currentStep: number }) => {
   return (
     <View style={styles.stepIndicatorContainer}>
@@ -77,6 +79,14 @@ const VehicleRegistrationScreen = ({ navigation }) => {
   const [rrnBack, setRrnBack] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  // ✅ VerifyAccountScreen과 동일하게: 완료 화면에서 자동 복귀
+  useEffect(() => {
+    if (step === 4) {
+      const t = setTimeout(() => navigation.popToTop(), 1500);
+      return () => clearTimeout(t);
+    }
+  }, [step, navigation]);
+
   const handleNext = async () => {
     if (step === 1) {
       if (!plateNumber || !nickname) {
@@ -115,7 +125,7 @@ const VehicleRegistrationScreen = ({ navigation }) => {
     setIsLoading(true);
     try {
       await confirmVehicleRegistration();
-      setStep(4);
+      setStep(4); // ✅ 완료 화면으로
     } catch (error) {
       Alert.alert('등록 실패', '차량 등록 최종 확인에 실패했습니다.');
       setStep(5);
@@ -219,21 +229,13 @@ const VehicleRegistrationScreen = ({ navigation }) => {
           </>
         );
       case 4:
+        // ✅ VerifyAccountScreen의 완료 화면과 동일한 UI
         return (
-          <View style={styles.resultContainer}>
-            <View style={[styles.resultIconContainer, styles.successIcon]}>
-              <Text style={styles.successCheck}>✓</Text>
+          <View style={styles.completeContainer}>
+            <View style={styles.checkCircle}>
+              <Text style={styles.checkMark}>✓</Text>
             </View>
-            <Text style={styles.resultTitle}>인증이 완료되었어요!</Text>
-            <Text style={styles.resultSubtitle}>
-              이제 등록된 차량으로 서비스를 이용할 수 있습니다.
-            </Text>
-            <TouchableOpacity
-              style={[styles.button, styles.resultButton]}
-              onPress={() => navigation.popToTop()}
-            >
-              <Text style={styles.buttonText}>확인</Text>
-            </TouchableOpacity>
+            <Text style={styles.completeText}>등록 완료!</Text>
           </View>
         );
       case 5:
@@ -325,6 +327,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1A3366',
   },
+
+  // step indicator
   stepIndicatorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -359,6 +363,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#D9D9D9',
   },
   stepConnectorActive: { backgroundColor: '#648FDB' },
+
   title: {
     textAlign: 'center',
     fontSize: 24,
@@ -397,6 +402,7 @@ const styles = StyleSheet.create({
   },
   rrnContainer: { flexDirection: 'row', alignItems: 'center' },
   rrnDash: { marginHorizontal: 10, fontSize: 20, color: '#CCCCCC' },
+
   infoBox: {
     borderWidth: 1,
     borderColor: '#1A3366',
@@ -412,6 +418,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   infoText: { fontSize: 12, lineHeight: 15, color: '#61616B' },
+
   button: {
     backgroundColor: '#0064FF',
     height: 67,
@@ -433,29 +440,34 @@ const styles = StyleSheet.create({
     color: '#808080',
   },
   footerLink: { textDecorationLine: 'underline' },
+
+  // ✅ 완료/실패 화면
+  //   - 완료(step 4): VerifyAccountScreen과 동일한 스타일
+  completeContainer: {
+    flex: 1,
+    backgroundColor: PRIMARY,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checkCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'white',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  checkMark: { fontSize: 40, color: PRIMARY },
+  completeText: { color: 'white', fontSize: 28, fontWeight: 'bold' },
+
+  //   - 실패(step 5): 기존 실패 카드 유지
   resultContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
     backgroundColor: '#FFFFFF',
-  },
-  resultIconContainer: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  successIcon: {
-    borderWidth: 8,
-    borderColor: '#6A56B8',
-  },
-  successCheck: {
-    color: '#6A56B8',
-    fontSize: 72,
-    fontWeight: '700',
   },
   failIconContainer: {
     width: 80,
@@ -480,10 +492,7 @@ const styles = StyleSheet.create({
     marginBottom: 40,
     paddingHorizontal: 20,
   },
-  resultButton: {
-    width: '100%',
-    height: 52,
-  },
+  resultButton: { width: '100%', height: 52 },
 });
 
 export default VehicleRegistrationScreen;
