@@ -7,16 +7,13 @@ export default function AuthMethod() {
   const navigate = useNavigate();
   const { state } = useApp();
 
-  const getTotalAmount = () => {
-    return state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
-  };
+  const totalAmount = state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
 
   const handlePasswordAuth = () => {
     navigate('/payment-password');
   };
 
   const handleFaceAuth = () => {
-    // 얼굴 인식 화면으로 이동 (나중에 구현)
     navigate('/face-recognition');
   };
 
@@ -54,7 +51,7 @@ export default function AuthMethod() {
           </div>
           <div className="summary-row">
             <span>총 결제금액</span>
-            <span className="total-amount">{getTotalAmount().toLocaleString()}원</span>
+            <span className="total-amount">{totalAmount.toLocaleString()}원</span>
           </div>
         </div>
 

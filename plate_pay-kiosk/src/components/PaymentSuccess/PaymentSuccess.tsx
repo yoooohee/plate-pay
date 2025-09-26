@@ -1,14 +1,11 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
+import ProgressBar from '../common/ProgressBar';
 
 export default function PaymentSuccess() {
   const navigate = useNavigate();
-  const { state, clearCart } = useApp();
-
-  const getTotalAmount = () => {
-    return state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
-  };
+  const { clearCart } = useApp();
 
   // 5초 후 자동으로 메인 화면으로 이동
   useEffect(() => {
@@ -28,50 +25,25 @@ export default function PaymentSuccess() {
   return (
     <div className="payment-success">
       <div className="payment-success-modal">
-        <div className="success-content">
-          <div className="success-icon">✅</div>
+        <ProgressBar currentStep="payment-complete" />
 
-          <h2 className="success-title">결제 완료!</h2>
+        <div className="success-content">
+          {/* Checkmark Icon SVG from Figma */}
+          <svg className="success-icon" width="84" height="84" viewBox="0 0 84 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M42 0C18.8025 0 0 18.8025 0 42C0 65.1975 18.8025 84 42 84C65.1975 84 84 65.1975 84 42C84 18.8025 65.1975 0 42 0ZM34.02 63L14.7 43.68L22.05 36.33L34.02 48.3L61.95 20.37L69.3 27.72L34.02 63Z" fill="#0064FF"/>
+          </svg>
+
+          <h2 className="success-title">주문 완료!!</h2>
 
           <p className="success-message">
-            결제가 성공적으로 완료되었습니다.
-          </p>
-
-          <div className="success-details">
-            <div className="detail-row">
-              <span>결제 차량</span>
-              <span>{state.carNumber}</span>
-            </div>
-            <div className="detail-row">
-              <span>결제 금액</span>
-              <span className="amount">{getTotalAmount().toLocaleString()}원</span>
-            </div>
-            <div className="detail-row">
-              <span>결제 시간</span>
-              <span>{new Date().toLocaleString()}</span>
-            </div>
-          </div>
-
-          <div className="success-items">
-            <h3>주문 내역</h3>
-            {state.cart.map((item) => (
-              <div key={item.product.id} className="success-item">
-                <span>{item.product.name}</span>
-                <span>{item.quantity}개</span>
-                <span>{(item.product.price * item.quantity).toLocaleString()}원</span>
-              </div>
-            ))}
-          </div>
-
-          <p className="auto-redirect">
-            5초 후 자동으로 메인 화면으로 이동합니다.
+            출차 시 주차비와 함께 결제됩니다.
           </p>
 
           <button
             className="success-button"
             onClick={handleGoHome}
           >
-            메인 화면으로
+            완료
           </button>
         </div>
       </div>

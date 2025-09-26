@@ -1,12 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface NumberKeypadProps {
   onNumberClick: (number: string) => void;
-  onBackspace?: () => void;
-  onSubmit?: () => void;
-  submitLabel?: string;
-  maxLength?: number;
-  currentValue?: string;
+  onBackspace: () => void;
+  onSubmit: () => void;
+  submitLabel: string;
+  isSubmitDisabled?: boolean;
   randomize?: boolean;
 }
 
@@ -14,59 +13,61 @@ export default function NumberKeypad({
   onNumberClick,
   onBackspace,
   onSubmit,
-  submitLabel = '입력',
-  maxLength,
-  currentValue = '',
+  submitLabel,
+  isSubmitDisabled = false,
   randomize = false,
 }: NumberKeypadProps) {
-  const numbers = useMemo(() => {
-    if (randomize) {
-      const nums = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
-      const shuffled = nums.sort(() => Math.random() - 0.5);
-      // 3x4 형태로 배치: 처음 9개는 그대로, 10번째는 빈 공간, 11번째는 0, 12번째는 빈 공간
-      return [...shuffled.slice(0, 9), '', shuffled[9], ''];
-    } else {
-      // 3x4 형태: 1,2,3 / 4,5,6 / 7,8,9 / X,0,X (X는 빈 공간)
-      return ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', ''];
-    }
-  }, [randomize]);
+  const [keys, setKeys] = useState<(string | null)[]>([]);
 
-  const handleNumberClick = (number: string) => {
-    if (maxLength && currentValue.length >= maxLength) {
-      return;
+  useEffect(() => {
+    const numbers = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+    if (randomize) {
+      // Fisher-Yates shuffle algorithm for better randomization
+      for (let i = numbers.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
+      }
     }
-    onNumberClick(number);
+    // Create 3x4 grid layout
+    const newKeys = [
+        ...numbers.slice(0, 9),
+        '←', // Backspace
+        numbers[9], // 0
+        submitLabel
+    ];
+    setKeys(newKeys);
+  }, [randomize, submitLabel]);
+
+
+  const handleKeyClick = (key: string) => {
+    if (key === '←') {
+      onBackspace();
+    } else if (key === submitLabel) {
+        onSubmit();
+    } else {
+      onNumberClick(key);
+    }
   };
+
+  const getSpecialKeyClass = (key: string) => {
+    if (key === submitLabel) return 'keypad-submit-button';
+    if (key === '←') return 'keypad-action-button';
+    return 'keypad-button';
+  }
 
   return (
     <div className="number-keypad">
       <div className="keypad-grid">
-        {numbers.map((number, index) => (
-          number === '' ? (
-            <div key={index} className="keypad-empty"></div>
-          ) : (
-            <button
-              key={number}
-              className="keypad-button"
-              onClick={() => handleNumberClick(number)}
-              disabled={maxLength ? currentValue.length >= maxLength : false}
-            >
-              {number}
-            </button>
-          )
+        {keys.map((key, index) => (
+          <button
+            key={index}
+            onClick={() => key && handleKeyClick(key)}
+            disabled={key === submitLabel && isSubmitDisabled}
+            className={key ? getSpecialKeyClass(key) : 'keypad-empty'}
+          >
+            {key}
+          </button>
         ))}
-      </div>
-      <div className="keypad-actions">
-        {onBackspace && (
-          <button className="keypad-action-button" onClick={onBackspace}>
-            ←
-          </button>
-        )}
-        {onSubmit && (
-          <button className="keypad-submit-button" onClick={onSubmit}>
-            {submitLabel}
-          </button>
-        )}
       </div>
     </div>
   );

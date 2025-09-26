@@ -2,67 +2,67 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import ProgressBar from '../common/ProgressBar';
+import styles from './OrderConfirm.module.css'; // CSS 모듈 import
 
 export default function OrderConfirm() {
   const navigate = useNavigate();
   const { state } = useApp();
 
-  const getTotalAmount = () => {
-    return state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
-  };
-
-  const getTotalQuantity = () => {
-    return state.cart.reduce((total, item) => total + item.quantity, 0);
-  };
+  const totalAmount = state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
+  const totalQuantity = state.cart.reduce((total, item) => total + item.quantity, 0);
 
   return (
-    <div className="order-confirm">
-      <div className="order-confirm-modal">
+    <div className={styles.modalOverlay}>
+      <div className={styles.modalContent}>
         <ProgressBar currentStep="order-confirm" />
 
-        <div className="order-items">
-          <table className="order-table">
-            <thead>
-              <tr>
-                <th>상품명</th>
-                <th>수량</th>
-                <th>가격(원)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.cart.map((item) => (
-                <tr key={item.product.id}>
-                  <td>{item.product.name}</td>
-                  <td>{item.quantity}</td>
-                  <td>{(item.product.price * item.quantity).toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className={styles.orderList}>
+          <div className={styles.orderHeader}>
+            <div className={styles.colName}>상품명</div>
+            <div className={styles.colQty}>수량</div>
+            <div className={styles.colPrice}>가격(원)</div>
+          </div>
+          {/* 👇 이 부분을 수정합니다 */}
+          <div className={styles.orderBody}>
+            {state.cart.length > 0 ? (
+              state.cart.map((item) => (
+                <div key={item.product.id} className={styles.orderRow}>
+                  <div className={styles.colName}>{item.product.name}</div>
+                  <div className={styles.colQty}>{item.quantity}</div>
+                  <div className={styles.colPrice}>{(item.product.price * item.quantity).toLocaleString()}</div>
+                </div>
+              ))
+            ) : (
+              <div className={styles.emptyOrder}>주문 내역이 없습니다.</div>
+            )}
+          </div>
         </div>
 
-        <div className="order-summary">
-          <div className="summary-row">
+        <div className={styles.summary}>
+          <div className={styles.summaryRow}>
             <span>총 수량</span>
-            <span>{getTotalQuantity()}개</span>
+            <span>{totalQuantity}개</span>
+          </div>
+           <div className={styles.summaryRow}>
             <span>주문금액</span>
-            <span className="amount">{getTotalAmount().toLocaleString()}원</span>
+            <span>{totalAmount.toLocaleString()}원</span>
           </div>
-          <div className="summary-row">
+          <div className={styles.summaryRow}>
             <span>할인금액</span>
-            <span className="discount">0 원</span>
-          </div>
-          <div className="summary-row total">
-            <span>총액</span>
-            <span className="total-amount">{getTotalAmount().toLocaleString()} 원</span>
+            <span className={styles.discountValue}>0 원</span>
           </div>
         </div>
 
-        <div className="order-actions">
-          <button className="action-button back-button" onClick={() => navigate('/')}>
+        <div className={styles.total}>
+          <span>총액</span>
+          <span className={styles.totalValue}>{totalAmount.toLocaleString()} 원</span>
+        </div>
+
+        <div className={styles.actions}>
+          <button className={styles.backBtn} onClick={() => navigate('/')}>
             이전
           </button>
-          <button className="action-button next-button" onClick={() => navigate('/payment-method')}>
+          <button className={styles.submitBtn} onClick={() => navigate('/payment-method')}>
             결제
           </button>
         </div>

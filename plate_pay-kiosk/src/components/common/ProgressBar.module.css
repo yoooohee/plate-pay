@@ -1,0 +1,20 @@
+.progressBar {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+  
+  .progressStep {
+    padding: 8px 16px;
+    border-radius: 9999px;
+    background-color: #e5e7eb;
+    color: #6b7280;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+  
+  .progressStep.active {
+    background-color: #0064FF;
+    color: white;
+  }

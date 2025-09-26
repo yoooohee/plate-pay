@@ -9,20 +9,12 @@ interface FaceDetectionState {
   message: string;
 }
 
-interface FaceDetection {
-  detection: faceapi.FaceDetection;
-  landmarks: faceapi.FaceLandmarks68;
-}
-
 export default function FaceRecognition() {
   const navigate = useNavigate();
   const { state } = useApp();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const modelsLoadedRef = useRef(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
-  const [currentDetection, setCurrentDetection] = useState<FaceDetection | null>(null);
   const [faceState, setFaceState] = useState<FaceDetectionState>({
     status: 'initializing',
     message: '카메라를 준비하고 있습니다...'
@@ -32,399 +24,98 @@ export default function FaceRecognition() {
     return state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
   }, [state.cart]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const loadModels = useCallback(async () => {
     if (modelsLoadedRef.current) return;
-
     try {
-      setFaceState({
-        status: 'loading-models',
-        message: '얼굴 인식 모델을 로딩하고 있습니다...'
-      });
-
-      // 로컬 모델 파일 경로
+      setFaceState({ status: 'loading-models', message: '얼굴 인식 모델을 로딩 중입니다...' });
       const modelPath = '/models/face-api.js/face-api.js-master/weights';
-
-      console.log('모델 로딩 시작...');
       await Promise.all([
         faceapi.nets.tinyFaceDetector.loadFromUri(modelPath),
         faceapi.nets.faceLandmark68Net.loadFromUri(modelPath),
         faceapi.nets.faceRecognitionNet.loadFromUri(modelPath)
       ]);
-
-      console.log('모델 로딩 완료!');
       modelsLoadedRef.current = true;
-      console.log('modelsLoaded 상태 업데이트됨');
-
-      // 카메라가 이미 준비되었다면 감지 시작
       if (videoRef.current && videoRef.current.readyState >= 2) {
-        setFaceState({
-          status: 'detecting',
-          message: '얼굴을 타원 안에 맞춰주세요'
-        });
-        setTimeout(() => {
-          console.log('모델 로드 완료, 얼굴 감지 시작');
-          startFaceDetection();
-        }, 100);
+        setFaceState({ status: 'detecting', message: '얼굴을 타원 안에 맞춰주세요' });
       }
     } catch (error) {
       console.error('모델 로딩 실패:', error);
-      // 모델 로딩 실패 시 간단한 감지 로직으로 대체
-      console.log('간단한 감지 로직으로 대체');
-      modelsLoadedRef.current = true;
-
-      // 카메라가 이미 준비되었다면 감지 시작
-      if (videoRef.current && videoRef.current.readyState >= 2) {
-        setFaceState({
-          status: 'detecting',
-          message: '얼굴을 타원 안에 맞춰주세요'
-        });
-        setTimeout(() => {
-          console.log('모델 로드 완료, 얼굴 감지 시작');
-          startFaceDetection();
-        }, 100);
-      }
+      setFaceState({ status: 'failed', message: '모델 로딩에 실패했습니다.' });
     }
   }, []);
 
-  const detectFaces = useCallback(async () => {
-    console.log('detectFaces 호출됨, modelsLoaded:', modelsLoadedRef.current);
-    if (!videoRef.current || !canvasRef.current || !modelsLoadedRef.current) {
-      console.log('감지 불가:', { video: !!videoRef.current, canvas: !!canvasRef.current, modelsLoaded: modelsLoadedRef.current });
-      return;
-    }
+  const startFaceDetection = useCallback(async () => {
+    if (!videoRef.current || !modelsLoadedRef.current) return;
 
     const video = videoRef.current;
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-
-    if (!ctx) return;
-
-    // 캔버스 크기를 비디오에 맞춤
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-
-    try {
-      // face-api.js로 얼굴 감지 시도
-      const detections = await faceapi
-        .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
-        .withFaceLandmarks();
-
-      console.log('감지된 얼굴 수:', detections.length);
-
-      // 캔버스 초기화
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
+    const detectionInterval = setInterval(async () => {
+      const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks();
       if (detections.length > 0) {
-        const detection = detections[0];
-        console.log('얼굴 감지됨:', detection.detection.box);
-        console.log('현재 faceState.status:', faceState.status);
-
-        // 얼굴 감지됨
-        if (faceState.status === 'detecting') {
-          console.log('상태를 detected로 변경');
-
-          // 즉시 감지 중단
-          stopFaceDetection();
-
-          setCurrentDetection({
-            detection: detection.detection,
-            landmarks: detection.landmarks
-          });
-
-          setFaceState({
-            status: 'detected',
-            message: '얼굴이 인식되었습니다!'
-          });
-
-          // 얼굴 영역 표시
-          const box = detection.detection.box;
-          ctx.strokeStyle = '#00ff00';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(box.x, box.y, box.width, box.height);
-        }
-      } else {
-        // 얼굴 감지 안됨
-        setCurrentDetection(null);
-        if (faceState.status === 'detected') {
-          setFaceState({
-            status: 'detecting',
-            message: '얼굴을 타원 안에 맞춰주세요'
-          });
-        }
+        clearInterval(detectionInterval);
+        setFaceState({ status: 'detected', message: '얼굴이 인식되었습니다!' });
+        
+        // 인증 프로세스 시뮬레이션
+        setTimeout(() => {
+          setFaceState({ status: 'verifying', message: '얼굴을 인증하고 있습니다...' });
+          // API 호출 시뮬레이션
+          setTimeout(() => {
+            const isSuccess = Math.random() > 0.2; // 80% 성공 확률
+            if (isSuccess) {
+              setFaceState({ status: 'success', message: '인증이 완료되었습니다!' });
+              setTimeout(() => navigate('/payment-success'), 1500);
+            } else {
+              setFaceState({ status: 'failed', message: '등록된 얼굴과 일치하지 않습니다.' });
+              setTimeout(() => {
+                 setFaceState({ status: 'detecting', message: '얼굴을 타원 안에 맞춰주세요' });
+                 startFaceDetection(); // 재시도
+              }, 2000);
+            }
+          }, 1500);
+        }, 1000);
       }
-    } catch (error) {
-      console.error('얼굴 감지 중 오류:', error);
-      // face-api.js 실패 시 단순한 감지 로직 (테스트용)
-      if (faceState.status === 'detecting') {
-        console.log('테스트용 얼굴 감지 시뮬레이션');
-        setCurrentDetection({
-          detection: { box: { x: 100, y: 100, width: 200, height: 200 } } as faceapi.FaceDetection,
-          landmarks: {} as faceapi.FaceLandmarks68
-        });
+    }, 500); // 0.5초마다 감지
 
-        setFaceState({
-          status: 'detected',
-          message: '얼굴이 인식되었습니다!'
-        });
-      }
-    }
-  }, [faceState.status]);
-
-  const captureImage = async (): Promise<string | null> => {
-    if (!videoRef.current) return null;
-
-    const video = videoRef.current;
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-
-    if (!ctx) return null;
-
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    ctx.drawImage(video, 0, 0);
-
-    // Base64 이미지 데이터 반환
-    return canvas.toDataURL('image/jpeg', 0.8);
-  };
-
-  const sendFaceToAPI = useCallback(async (imageData: string) => {
-    try {
-      console.log('얼굴 인증 API 호출 시작');
-      console.log('차량번호:', state.carNumber);
-      console.log('결제금액:', getTotalAmount());
-      console.log('이미지 데이터 크기:', imageData.length);
-
-      // 개발 중 시뮬레이션 (실제 API가 준비되면 주석 해제)
-      await new Promise(resolve => setTimeout(resolve, 1500)); // 1.5초 딜레이
-
-      // 80% 확률로 성공
-      const isSuccess = Math.random() > 0.2;
-
-      if (isSuccess) {
-        console.log('얼굴 인증 성공');
-        return { success: true, message: '얼굴 인증이 완료되었습니다' };
-      } else {
-        console.log('얼굴 인증 실패');
-        return { success: false, message: '등록된 얼굴과 일치하지 않습니다' };
-      }
-
-      /* 실제 API 사용 시 주석 해제
-      const response = await fetch('/api/face-authentication', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          carNumber: state.carNumber,
-          faceImage: imageData,
-          amount: getTotalAmount()
-        })
-      });
-
-      const result = await response.json();
-
-      if (response.ok && result.success) {
-        return { success: true, message: result.message };
-      } else {
-        return { success: false, message: result.message || '인증에 실패했습니다' };
-      }
-      */
-    } catch (error) {
-      console.error('API 호출 오류:', error);
-      return { success: false, message: '서버와의 통신에 실패했습니다' };
-    }
-  }, [state.carNumber, getTotalAmount]);
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const initializeCamera = useCallback(async () => {
-    try {
-      setFaceState({
-        status: 'initializing',
-        message: '카메라를 준비하고 있습니다...'
-      });
-
-      const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          facingMode: 'user'
-        }
-      });
-
-      setStream(mediaStream);
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = mediaStream;
-        videoRef.current.onloadedmetadata = () => {
-          videoRef.current?.play();
-
-          // 모델이 이미 준비되었다면 감지 시작
-          if (modelsLoadedRef.current) {
-            setFaceState({
-              status: 'detecting',
-              message: '얼굴을 타원 안에 맞춰주세요'
-            });
-            setTimeout(() => {
-              console.log('카메라 준비 완료, 얼굴 감지 시작');
-              startFaceDetection();
-            }, 100);
-          }
-        };
-      }
-    } catch (error) {
-      console.error('카메라 초기화 실패:', error);
-      setFaceState({
-        status: 'failed',
-        message: '카메라에 접근할 수 없습니다'
-      });
-    }
-  }, []);
-
-  const startFaceDetection = useCallback(() => {
-    console.log('startFaceDetection 호출됨, modelsLoaded:', modelsLoadedRef.current);
-    if (detectionIntervalRef.current) {
-      clearInterval(detectionIntervalRef.current);
-    }
-
-    detectionIntervalRef.current = setInterval(() => {
-      detectFaces();
-    }, 500); // 0.5초마다 얼굴 감지
-  }, [detectFaces]);
-
-  const stopFaceDetection = () => {
-    if (detectionIntervalRef.current) {
-      clearInterval(detectionIntervalRef.current);
-      detectionIntervalRef.current = null;
-    }
-  };
-
-  const processFaceAuthentication = useCallback(async () => {
-    if (!currentDetection) return;
-
-    setFaceState({
-      status: 'verifying',
-      message: '얼굴을 인증하고 있습니다...'
-    });
-
-    stopFaceDetection();
-
-    // 사진 캡처
-    const imageData = await captureImage();
-    if (!imageData) {
-      setFaceState({
-        status: 'failed',
-        message: '사진 캡처에 실패했습니다'
-      });
-      return;
-    }
-
-    // API 호출
-    const result = await sendFaceToAPI(imageData);
-
-    if (result.success) {
-      setFaceState({
-        status: 'success',
-        message: '인증이 완료되었습니다!'
-      });
-
-      setTimeout(() => {
-        if (stream) {
-          stream.getTracks().forEach(track => track.stop());
-        }
-        navigate('/payment-success');
-      }, 1500);
-    } else {
-      setFaceState({
-        status: 'failed',
-        message: result.message
-      });
-
-      // 3초 후 재시도
-      setTimeout(() => {
-        setFaceState({
-          status: 'detecting',
-          message: '얼굴을 타원 안에 맞춰주세요'
-        });
-        startFaceDetection();
-      }, 3000);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate, stream, currentDetection, sendFaceToAPI]);
+    return () => clearInterval(detectionInterval);
+  }, [navigate]);
 
   useEffect(() => {
-    initializeCamera();
-    loadModels();
+    async function setupCameraAndModels() {
+      try {
+        await loadModels();
+        const mediaStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } });
+        setStream(mediaStream);
+        if (videoRef.current) {
+          videoRef.current.srcObject = mediaStream;
+          videoRef.current.onloadedmetadata = () => {
+            videoRef.current?.play();
+            if(modelsLoadedRef.current) {
+                 setFaceState({ status: 'detecting', message: '얼굴을 타원 안에 맞춰주세요' });
+                 startFaceDetection();
+            }
+          };
+        }
+      } catch (error) {
+        console.error('카메라/모델 설정 실패:', error);
+        setFaceState({ status: 'failed', message: '카메라에 접근할 수 없습니다.' });
+      }
+    }
+    setupCameraAndModels();
 
     return () => {
-      stopFaceDetection();
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-      }
+      stream?.getTracks().forEach(track => track.stop());
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-
-  // 얼굴이 감지되면 2초 후 인증 시작
-  useEffect(() => {
-    let authTimer: NodeJS.Timeout;
-
-    if (faceState.status === 'detected' && currentDetection) {
-      authTimer = setTimeout(() => {
-        processFaceAuthentication();
-      }, 2000);
-    }
-
-    return () => {
-      if (authTimer) clearTimeout(authTimer);
-    };
-  }, [faceState.status, currentDetection, processFaceAuthentication]);
+  }, [loadModels, startFaceDetection]);
 
   const handleCancel = () => {
-    stopFaceDetection();
-    if (stream) {
-      stream.getTracks().forEach(track => track.stop());
-    }
     navigate('/auth-method');
   };
 
-  const getStatusMessage = () => {
+  const getStatusColorClass = () => {
     switch (faceState.status) {
-      case 'initializing':
-        return '카메라를 준비하고 있습니다...';
-      case 'loading-models':
-        return '얼굴 인식 모델을 로딩하고 있습니다...';
-      case 'detecting':
-        return '얼굴을 타원 안에 맞춰주세요';
-      case 'detected':
-        return '얼굴이 인식되었습니다. 잠시만 기다려주세요';
-      case 'verifying':
-        return '얼굴을 인증하고 있습니다...';
-      case 'success':
-        return '인증이 완료되었습니다!';
-      case 'failed':
-        return faceState.message || '인증에 실패했습니다. 다시 시도해주세요';
-      default:
-        return '';
-    }
-  };
-
-  const getStatusColor = () => {
-    switch (faceState.status) {
-      case 'initializing':
-      case 'loading-models':
-      case 'detecting':
-        return '#ffffff';
-      case 'detected':
-      case 'verifying':
-        return '#ffd700';
-      case 'success':
-        return '#00ff00';
-      case 'failed':
-        return '#ff0000';
-      default:
-        return '#ffffff';
+      case 'success': return 'status-success';
+      case 'failed': return 'status-failed';
+      default: return '';
     }
   };
 
@@ -432,34 +123,16 @@ export default function FaceRecognition() {
     <div className="face-recognition">
       <div className="face-recognition-modal">
         <ProgressBar currentStep="payment-method" />
-
         <h2 className="face-title">얼굴 인식</h2>
-
         <div className="camera-container">
-          <video
-            ref={videoRef}
-            className="camera-video"
-            autoPlay
-            muted
-            playsInline
-          />
-
-          <canvas
-            ref={canvasRef}
-            className="detection-canvas"
-          />
-
+          <video ref={videoRef} className="camera-video" autoPlay muted playsInline />
           <div className="face-guide-overlay">
-            <div className="face-guide-circle">
-              <div className="face-guide-inner"></div>
-            </div>
+            <div className="face-guide-ellipse" />
           </div>
-
-          <div className="detection-status" style={{ color: getStatusColor() }}>
-            {getStatusMessage()}
+          <div className={`detection-status ${getStatusColorClass()}`}>
+            {faceState.message}
           </div>
         </div>
-
         <div className="face-summary">
           <div className="summary-row">
             <span>선택된 차량</span>
@@ -470,12 +143,8 @@ export default function FaceRecognition() {
             <span className="total-amount">{getTotalAmount().toLocaleString()}원</span>
           </div>
         </div>
-
         <div className="face-actions">
-          <button
-            className="action-button back-button"
-            onClick={handleCancel}
-          >
+          <button className="action-button back-button" onClick={handleCancel}>
             취소
           </button>
         </div>

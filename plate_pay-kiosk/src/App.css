@@ -6,9 +6,7 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  font-family: 'Inter', sans-serif; /* 피그마 폰트로 변경 */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: #f5f5f5;
@@ -16,7 +14,8 @@ body {
 
 .App {
   min-height: 100vh;
-  background: linear-gradient(135deg, #4285f4 0%, #357ae8 100%);
+  /* 배경 그라데이션 제거, 단색으로 변경 */
+  background: #f5f5f5; 
 }
 
 /* Kiosk Main */
@@ -27,36 +26,40 @@ body {
 }
 
 .kiosk-header {
-  background-color: #4285f4;
+  background-color: #0064FF; /* 메인 컬러로 변경 */
   color: white;
   padding: 20px;
   text-align: center;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  height: 100.53px; /* 피그마 헤더 높이 적용 */
+  display: flex; /* 텍스트 중앙 정렬을 위해 추가 */
+  align-items: center; /* 텍스트 수직 중앙 정렬 */
+  justify-content: center; /* 텍스트 수평 중앙 정렬 */
 }
 
 .kiosk-header h1 {
-  font-size: 32px;
-  font-weight: bold;
+  font-size: 35px; /* 피그마 폰트 크기 적용 */
+  font-weight: 600; /* 피그마 폰트 굵기 적용 */
   margin: 0;
 }
 
 .kiosk-content {
   flex: 1;
   padding: 20px;
-  background: linear-gradient(135deg, #4285f4 0%, #a8a8a8 100%);
+  background: #FFFFFF; /* 콘텐츠 영역 배경 흰색으로 변경 */
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start; /* 콘텐츠를 위에서부터 시작하도록 변경 */
 }
 
 /* Main Menu */
 .main-menu {
   background: white;
-  border-radius: 20px;
-  padding: 30px;
-  max-width: 1200px;
+  border-radius: 0; /* 테두리 제거 */
+  padding: 10px;
+  max-width: 770px; /* 피그마 너비 적용 */
   width: 100%;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  box-shadow: none; /* 그림자 제거 */
 }
 
 .products-grid {
@@ -66,21 +69,24 @@ body {
   margin-bottom: 30px;
 }
 
+/* ====== MainMenu 디테일 개선 ====== */
+
+/* 1. 메뉴 카드 디자인 강화 */
 .product-card {
   background: white;
-  border: 2px solid #e0e0e0;
+  border: 1px solid #f0f0f0; /* 은은한 테두리 추가 */
   border-radius: 15px;
-  padding: 20px;
+  padding: 1rem; /* 내부 여백 추가 */
   text-align: center;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease-in-out;
   position: relative;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05); /* 기본 그림자 */
 }
 
 .product-card:hover {
-  border-color: #4285f4;
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 20px rgba(0, 0, 0, 0.08); /* 호버 시 그림자 강화 */
 }
 
 .product-image {
@@ -93,9 +99,9 @@ body {
 
 .product-image-img {
   width: 100%;
-  height: 100%;
+  height: 130px; /* 피그마 이미지 높이 */
   object-fit: cover;
-  border-radius: 10px;
+  border-radius: 15px;
 }
 
 .product-image-placeholder {
@@ -111,14 +117,15 @@ body {
 }
 
 .product-name {
-  font-size: 18px;
-  font-weight: bold;
-  margin-bottom: 8px;
+  font-size: 25px; /* 피그마 폰트 크기 */
+  font-weight: 600;
+  margin-top: 8px;
 }
 
 .product-price {
-  font-size: 16px;
-  color: #333;
+    font-size: 18px; /* 피그마 폰트 크기 */
+    font-weight: 600;
+    color: #000000;
 }
 
 .quantity-badge {
@@ -137,50 +144,118 @@ body {
   font-size: 14px;
 }
 
-/* Cart Summary */
+/* 2. 장바구니 UI 개선 */
 .cart-summary {
-  margin-bottom: 20px;
+  margin-top: 30px;
+  border: 1px solid #e2e8f0; /* 장바구니 전체 테두리 */
+  border-radius: 10px;
+  overflow: hidden; /* 테두리 밖으로 나가는 내용 숨김 */
 }
 
-.cart-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: #4285f4;
-  color: white;
-  border-radius: 10px;
+/* 메뉴 카드 디자인 강화 */
+.product-card {
+  border: 1px solid #eee;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+/* 새로운 장바구니 Grid 시스템 */
+.cart-summary {
+  margin-top: 30px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
   overflow: hidden;
 }
 
-.cart-table th {
-  background: #4285f4;
-  padding: 15px;
+.cart-grid-header, .cart-grid-row {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr); /* 12단 그리드 사용 */
+  align-items: center;
   text-align: center;
-  font-weight: bold;
 }
 
-.cart-table td {
-  padding: 15px;
-  text-align: center;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+.cart-grid-header {
+  background-color: #0064FF;
+  color: white;
+  font-weight: 600;
+  font-size: 16px;
+  padding: 12px 0;
 }
+
+/* 헤더 각 컬럼 정렬 재정의 */
+.cart-grid-header .col-span-5 { grid-column: span 5 / span 5; text-align: left; padding-left: 20px; }
+.cart-grid-header .col-span-3 { grid-column: span 3 / span 3; } /* 중앙 정렬 유지 */
+.cart-grid-header .col-span-3:nth-of-type(2) { grid-column: span 3 / span 3; text-align: right; padding-right: 20px; } /* 가격 헤더 오른쪽 정렬 */
+.cart-grid-header .col-span-1 { grid-column: span 1 / span 1; }
+
+.cart-grid-body {
+  max-height: 160px; /* 스크롤 최대 높이 */
+  overflow-y: auto;
+  /* 커스텀 스크롤바 */
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e0 #f7fafc;
+}
+.cart-grid-body::-webkit-scrollbar { width: 8px; }
+.cart-grid-body::-webkit-scrollbar-track { background: #f7fafc; }
+.cart-grid-body::-webkit-scrollbar-thumb { background-color: #cbd5e0; border-radius: 10px; border: 2px solid #f7fafc; }
+
+.cart-grid-row {
+  padding: 12px 0;
+  font-size: 16px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.cart-grid-row:last-child {
+  border-bottom: none;
+}
+
+/* 내용 각 컬럼 정렬 재정의 */
+.cart-grid-row .col-span-5 { grid-column: span 5 / span 5; text-align: left; padding-left: 20px; font-weight: 500; }
+.cart-grid-row .col-span-3 { grid-column: span 3 / span 3; text-align: center; } /* 수량 중앙 정렬 */
+.cart-grid-row .col-span-3:nth-of-type(2) { grid-column: span 3 / span 3; text-align: right; padding-right: 20px; } /* 가격 오른쪽 정렬 */
+.cart-grid-row .col-span-1 { grid-column: span 1 / span 1; text-align: center; } /* 삭제 아이콘 중앙 정렬 */
 
 .empty-cart {
-  color: rgba(255, 255, 255, 0.8);
-  font-style: italic;
+  text-align: center;
+  padding: 40px;
+  color: #a0aec0;
 }
 
-.remove-button {
-  background: #ff4444;
-  color: white;
-  border: none;
-  padding: 5px 10px;
-  border-radius: 5px;
+/* 수량 조절 버튼 */
+.quantity-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.quantity-control button {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid #ccc;
+  background-color: #fff;
+  color: #333;
+  font-size: 18px;
   cursor: pointer;
-  font-size: 12px;
+}
+.quantity-control button:hover {
+  background-color: #f0f0f0;
 }
 
-/* Bottom Controls */
+/* 삭제 버튼 (아이콘) */
+.remove-button-icon {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #718096;
+}
+.remove-button-icon:hover {
+  color: #e53e3e;
+}
+
+/* 3. 하단 버튼 영역 구분 */
 .bottom-controls {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid #e2e8f0; /* 상단 구분선 추가 */
   display: flex;
   justify-content: center;
 }
@@ -191,27 +266,27 @@ body {
 }
 
 .control-button {
-  padding: 15px 30px;
+  padding: 20px 40px;
   border: none;
   border-radius: 10px;
-  font-size: 16px;
-  font-weight: bold;
+  font-size: 25px;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.3s ease;
 }
 
 .home-button {
-  background: #333;
+  background: #000000; /* 디자인 색상 적용 */
   color: white;
 }
 
 .reset-button {
-  background: #999;
-  color: white;
+  background: #C4C4C4; /* 디자인 색상 적용 */
+  color: #000000;
 }
 
 .checkout-button {
-  background: #4285f4;
+  background: #0064FF; /* 디자인 색상 적용 */
   color: white;
 }
 
@@ -643,32 +718,50 @@ body {
   padding: 40px;
   text-align: center;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-  max-width: 500px;
-  width: 90%;
-  max-height: 80vh;
-  overflow-y: auto;
+  max-width: 427px; /* 너비 고정 */
+  height: 612px; /* 높이 고정 */
+  display: flex; /* flexbox 사용 */
+  flex-direction: column; /* 세로 방향 정렬 */
+  justify-content: space-between; /* 요소들 사이 간격 균등하게 */
 }
 
 .success-content {
-  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 20px;
 }
 
 .success-icon {
-  font-size: 64px;
-  margin-bottom: 20px;
+  width: 84px; /* SVG 아이콘 크기 */
+  height: 84px;
 }
 
 .success-title {
-  font-size: 28px;
-  margin-bottom: 15px;
-  color: #22cc22;
-  font-weight: bold;
+  font-size: 23px; /* 피그마 폰트 크기 */
+  font-weight: 600;
+  color: #000000;
 }
 
 .success-message {
+  font-size: 23px; /* 피그마 폰트 크기 */
+  font-weight: 600;
+  color: #000000;
+}
+
+.success-button {
+  background: #0064FF;
+  color: white;
+  border: none;
+  border-radius: 10px;
   font-size: 18px;
-  margin-bottom: 30px;
-  color: #333;
+  font-weight: 600;
+  cursor: pointer;
+  width: 297px; /* 버튼 너비 */
+  height: 60px; /* 버튼 높이 */
+  margin-top: 30px; /* 위쪽 여백 */
 }
 
 .success-details {
@@ -900,16 +993,15 @@ body {
 
 .face-title {
   text-align: center;
-  color: #333;
-  font-size: 24px;
-  font-weight: bold;
+  font-size: 23px;
+  font-weight: 600;
   margin-bottom: 20px;
 }
 
 .camera-container {
   position: relative;
   width: 100%;
-  height: 400px;
+  aspect-ratio: 16 / 9; /* 16:9 비율 유지 */
   border-radius: 15px;
   overflow: hidden;
   background: #000;
@@ -920,16 +1012,6 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 15px;
-}
-
-.detection-canvas {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
 }
 
 .face-guide-overlay {
@@ -941,39 +1023,21 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
-  pointer-events: none;
 }
 
-.face-guide-circle {
-  width: 200px;
-  height: 260px;
-  border: 3px solid rgba(255, 255, 255, 0.8);
-  border-radius: 50%;
-  position: relative;
+.face-guide-ellipse {
+  width: 50%; /* 타원 너비 */
+  height: 80%; /* 타원 높이 */
+  border: 4px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%; /* 타원 모양 */
+  box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.4); /* 바깥쪽 어둡게 처리 */
   animation: pulse 2s infinite;
 }
 
-.face-guide-inner {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 180px;
-  height: 240px;
-  border: 2px dashed rgba(255, 255, 255, 0.6);
-  border-radius: 50%;
-}
-
 @keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
-  }
-  70% {
-    box-shadow: 0 0 0 10px rgba(255, 255, 255, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
-  }
+  0% { box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(255, 255, 255, 0.7); }
+  70% { box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.4), 0 0 0 15px rgba(255, 255, 255, 0); }
+  100% { box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(255, 255, 255, 0); }
 }
 
 .detection-status {
@@ -981,27 +1045,143 @@ body {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(0, 0, 0, 0.6);
   color: white;
-  padding: 10px 20px;
+  padding: 10px 25px;
   border-radius: 20px;
   font-size: 16px;
   font-weight: bold;
   text-align: center;
-  min-width: 200px;
+  transition: color 0.3s;
+}
+
+.detection-status.status-success {
+  color: #22cc22; /* 성공 시 초록색 */
+}
+
+.detection-status.status-failed {
+  color: #ff4444; /* 실패 시 빨간색 */
 }
 
 .face-summary {
-  text-align: center;
-  margin: 15px 0;
-  padding: 10px;
+  /* auth-summary와 동일한 스타일 사용 */
+  text-align: left;
+  margin: 20px 0;
+  padding: 15px;
   background: #f8f9fa;
   border-radius: 8px;
 }
 
 .face-actions {
+  /* auth-actions와 동일한 스타일 사용 */
   display: flex;
-  gap: 15px;
   justify-content: center;
   margin-top: 20px;
+}
+
+/* === 장바구니 스타일 (Flexbox 기반) === */
+.cart-container {
+  margin-top: 30px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.cart-header, .cart-row {
+  display: flex;
+  align-items: center;
+  padding: 0 15px;
+}
+
+.cart-header {
+  background-color: #0064FF;
+  color: white;
+  font-weight: 600;
+  height: 48px;
+}
+
+.cart-row {
+  height: 60px;
+  border-bottom: 1px solid #f0f0f0;
+  background: white;
+}
+.cart-row:last-child {
+  border-bottom: none;
+}
+
+.cart-body {
+  max-height: 180px; /* 3줄 높이 */
+  overflow-y: auto;
+  /* 커스텀 스크롤바 */
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e0 #f7fafc;
+}
+.cart-body::-webkit-scrollbar { width: 8px; }
+.cart-body::-webkit-scrollbar-track { background: #f7fafc; }
+.cart-body::-webkit-scrollbar-thumb { background-color: #cbd5e0; border-radius: 10px; border: 2px solid #f7fafc; }
+
+
+/* 각 컬럼 너비 및 정렬 */
+.cart-col-product  { flex: 5; text-align: left; font-weight: 500; }
+.cart-col-quantity { flex: 3; text-align: center; }
+.cart-col-price    { flex: 3; text-align: right; }
+.cart-col-delete   { flex: 1; text-align: center; }
+
+.empty-cart-message {
+  text-align: center;
+  padding: 40px;
+  color: #a0aec0;
+}
+
+.quantity-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.quantity-control span {
+  font-size: 16px;
+  font-weight: 500;
+  min-width: 20px;
+  text-align: center;
+}
+.quantity-control button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  color: #374151;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.remove-button-icon {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #718096;
+}
+.remove-button-icon:hover {
+  color: #e53e3e;
+}
+
+/* === 총 주문 금액 섹션 === */
+.total-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24px;
+  padding: 20px;
+  background-color: #f7fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.total-amount-value {
+  color: #e53e3e;
+  font-size: 24px;
+  font-weight: 700;
 }
