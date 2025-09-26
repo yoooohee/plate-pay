@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: plate_pay_kiosk-back
+
+---
+
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+platepay:
+  api:
+    url: http://j13c108.p.ssafy.io:8080
+
+---
+

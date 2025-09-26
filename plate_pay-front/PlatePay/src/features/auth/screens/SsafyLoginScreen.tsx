@@ -1,78 +1,237 @@
+// SsafyLoginScreen.tsx
 import React, { useRef, useState } from 'react';
 import { StyleSheet, View, ActivityIndicator } from 'react-native';
-import { WebView } from 'react-native-webview';
-import { ScreenProps } from '../../../app/navigation/RootNavigator';
+import { WebView, WebViewMessageEvent } from 'react-native-webview';
+import { AuthScreenProps } from '../navigation/AuthNavigator';
 import { useAuthStore } from '../../../shared/state/authStore';
 import { OAUTH_BASE_URL } from '../../../shared/api/api';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import CookieManager from '@react-native-cookies/cookies';
+import { useFocusEffect } from '@react-navigation/native';
 
-const SsafyLoginScreen = ({ navigation }: ScreenProps<'SsafyLogin'>) => {
+const MOBILE_UA =
+  'Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+
+const buildLoginUrl = () =>
+  `${OAUTH_BASE_URL}/oauth2/authorization/ssafy?random=${Math.random()}`;
+
+const SsafyLoginScreen = ({ navigation }: AuthScreenProps<'SsafyLogin'>) => {
   const { setAuthData } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
-  const webViewRef = useRef<WebView>(null);
-  const ssafyLoginUrl = `${OAUTH_BASE_URL}/oauth2/authorization/ssafy`;
 
-  const handleMessage = (event: any) => {
+  // 세션 정리/리마운트를 위한 상태들
+  const [sessionReady, setSessionReady] = useState(false);
+  const [webKey, setWebKey] = useState(0);
+  const [loginUrl, setLoginUrl] = useState(buildLoginUrl());
+
+  const webViewRef = useRef<WebView | null>(null);
+
+  // 화면 진입 시: 모든 쿠키 제거 + WebView 리마운트 + URL 재생성
+  useFocusEffect(
+    React.useCallback(() => {
+      let alive = true;
+      (async () => {
+        try {
+          await CookieManager.clearAll(true); // 모든 도메인 쿠키 삭제
+        } catch {}
+        if (!alive) return;
+        setWebKey(k => k + 1);        // WebView 언마운트/마운트
+        setLoginUrl(buildLoginUrl()); // 캐시무효 파라미터 포함 새 URL
+        setSessionReady(true);
+      })();
+      return () => { alive = false; };
+    }, []),
+  );
+
+  // 서버가 JSON을 페이지로 내려보낼 때 잡아서 처리
+  const handleMessage = async (event: WebViewMessageEvent) => {
     setIsLoading(true);
     try {
       const response = JSON.parse(event.nativeEvent.data);
-
-      // 응답 내용에 success:true와 accessToken이 모두 있을 때만 로그인 성공으로 처리
-      if (response.success === true && response.data.accessToken) {
-        setAuthData({
-          accessToken: response.data.accessToken,
-          refreshToken: response.data.refreshToken,
-          memberInfo: response.data.memberInfo,
-          isLoggedIn: true,
-        });
-
-        // statusCode를 확인하여 분기 처리
-        if (response.statusCode === 201) {
-          // 201: 신규 사용자 -> 회원가입 화면으로 이동
-          navigation.replace('Signup', {
+      if (response.success === true && response.data?.accessToken) {
+        if (response.data.statusCode === 201) {
+          setAuthData({
+            accessToken: response.data.accessToken,
+            refreshToken: response.data.refreshToken,
             memberInfo: response.data.memberInfo,
+            isLoggedIn: false,
           });
+          navigation.replace('SsafySignup', { memberInfo: response.data.memberInfo });
         } else {
-          // 200 (또는 기타): 기존 사용자 -> 홈 화면으로 이동
-          navigation.replace('MainApp');
+          setAuthData({
+            accessToken: response.data.accessToken,
+            refreshToken: response.data.refreshToken,
+            memberInfo: response.data.memberInfo,
+            isLoggedIn: true,
+          });
         }
       } else {
         setIsLoading(false);
       }
-    } catch (error) {
-      // JSON 파싱에 실패한 경우, 로그인 최종 응답이 아니므로 무시합니다.
+    } catch {
       setIsLoading(false);
     }
   };
 
-  // 모든 페이지 로딩 완료 시마다 실행될 스크립트
-  const scriptToInject = `
+  // (로드 전) 뷰포트 + 반응형 CSS (두 번째 코드의 스타일 포함)
+  const injectedJavaScriptBeforeContentLoaded = `
     (function() {
       try {
-        const pre = document.querySelector('pre');
-        const content = pre ? pre.textContent : document.body.innerText;
-        // 내용이 JSON 형태인지 먼저 파싱 시도
-        JSON.parse(content);
+        // 기존 viewport 제거 후 재설정
+        var metas = document.querySelectorAll('meta[name="viewport"]');
+        metas.forEach(function(m){ if(m.parentNode) m.parentNode.removeChild(m); });
+        var meta = document.createElement('meta');
+        meta.setAttribute('name', 'viewport');
+        meta.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+        document.head.appendChild(meta);
 
-        // 파싱에 성공했다면, 이건 우리가 찾는 JSON 응답 페이지임.
-        // 사용자에게 보이지 않도록 즉시 페이지 내용을 숨기고,
-        // 데이터는 앱으로 전달한다.
-        document.body.style.display = 'none';
-        window.ReactNativeWebView.postMessage(content);
-      } catch (e) {
-        // 파싱에 실패했다면, 일반 웹페이지이므로 아무것도 하지 않음.
-      }
-      return true;
+        // ★ 반응형 CSS 주입 (두 번째 코드의 CSS)
+        var style = document.createElement('style');
+        style.innerHTML = \`
+          html, body { width:100% !important; max-width:100% !important; overflow-x:hidden !important; }
+          * { box-sizing:border-box; }
+          img, canvas, iframe, video { max-width:100% !important; height:auto !important; }
+          table { width:100% !important; max-width:100% !important; border-collapse:collapse; display:block; overflow-x:auto; }
+          pre, code { white-space:pre-wrap !important; word-break:break-word !important; }
+          input, select, textarea, button { max-width:100% !important; }
+          /* 양옆 여백/폰트 크기 살짝 손봄 */
+          body { padding: 8px !important; font-size: 16px; line-height: 1.4; }
+          /* 로그인 폼류 추정 요소들을 세로 정렬 */
+          form, .form, .login, .content, .container, .wrap, .layout {
+            width:100% !important; max-width: 640px !important; margin: 0 auto !important;
+          }
+          label { display:block; margin: 10px 0 6px; }
+          input[type="text"], input[type="email"], input[type="password"], .input, textarea, select {
+            width:100% !important; padding: 12px; border: 1px solid #ddd; border-radius: 8px;
+          }
+          button, .btn {
+            width:100% !important; padding: 14px; border-radius: 10px;
+          }
+          /* 로고 이미지가 너무 크면 줄임 */
+          header img, .logo img, img[alt*="SAMSUNG"], img[alt*="SSAFY"] { max-width: 220px !important; height:auto !important; }
+        \`;
+        document.head.appendChild(style);
+      } catch(e) {}
+      true;
     })();
   `;
 
-  // 화면 비율 등을 맞추기 위한 스크립트
-  const injectedJavaScriptBeforeContentLoaded = `
-    const meta = document.createElement('meta');
-    meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
-    meta.setAttribute('name', 'viewport');
-    document.getElementsByTagName('head')[0].appendChild(meta);
-    true;
+  // (로드 후) 스토리지 정리 + 레이아웃 보정 + JSON 응답 감지 (두 번째 코드의 보정 로직 합침)
+  const injectedAfterLoad = `
+    (function() {
+      try {
+        // --- 해당 origin의 스토리지/캐시/서비스워커 정리 ---
+        try { localStorage.clear(); } catch(e) {}
+        try { sessionStorage.clear(); } catch(e) {}
+        try {
+          if (indexedDB && indexedDB.databases) {
+            indexedDB.databases().then(function(dbs){
+              try { (dbs || []).forEach(function(db){
+                if (db && db.name) { try { indexedDB.deleteDatabase(db.name); } catch(e) {} }
+              }); } catch(e){}
+            });
+          }
+        } catch(e){}
+        try {
+          if (caches && caches.keys) {
+            caches.keys().then(function(keys){
+              keys.forEach(function(k){ caches.delete(k); });
+            });
+          }
+        } catch(e){}
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            navigator.serviceWorker.getRegistrations().then(function(regs){
+              regs.forEach(function(r){ r.unregister(); });
+            });
+          }
+        } catch(e){}
+
+        // --- 레이아웃 보정(두 번째 코드) ---
+        try {
+          var deviceWidth = Math.max(360, Math.min(window.innerWidth || 360, 1080));
+
+          function normalizeWidths() {
+            var all = document.querySelectorAll('body *');
+            for (var i = 0; i < all.length; i++) {
+              var el = all[i];
+              if (el.tagName === 'HTML' || el.tagName === 'BODY') continue;
+              var rect = el.getBoundingClientRect();
+              if (rect.width > deviceWidth) {
+                el.style.maxWidth = '100%';
+                el.style.width = '100%';
+                el.style.overflowX = 'auto';
+              }
+            }
+          }
+
+          function wrapWideBlocks() {
+            var blocks = document.querySelectorAll('table, pre, code');
+            blocks.forEach(function(el){
+              var rect = el.getBoundingClientRect();
+              if (rect.width > deviceWidth) {
+                el.style.display = 'block';
+                el.style.overflowX = 'auto';
+                el.style.width = '100%';
+                el.style.maxWidth = '100%';
+              }
+            });
+          }
+
+          normalizeWidths();
+          wrapWideBlocks();
+
+          var ro = new (window.ResizeObserver || function(){ return { observe: function(){}, disconnect:function(){} }; })(function(){
+            normalizeWidths(); wrapWideBlocks();
+          });
+          ro.observe(document.documentElement);
+
+          var mo = new MutationObserver(function() {
+            normalizeWidths(); wrapWideBlocks();
+          });
+          mo.observe(document.documentElement, { childList:true, subtree:true, attributes:true });
+
+          setTimeout(function(){
+            var contentWidth = Math.max(
+              document.documentElement.scrollWidth,
+              document.body ? document.body.scrollWidth : 0
+            );
+            if (contentWidth > deviceWidth * 1.02) {
+              var scale = deviceWidth / contentWidth;
+              var meta = document.querySelector('meta[name="viewport"]');
+              if (!meta) {
+                meta = document.createElement('meta');
+                meta.setAttribute('name', 'viewport');
+                document.head.appendChild(meta);
+              }
+              meta.setAttribute('content',
+                'width=' + contentWidth +
+                ', initial-scale=' + scale +
+                ', minimum-scale=' + scale +
+                ', maximum-scale=' + Math.max(1, scale) +
+                ', viewport-fit=cover'
+              );
+            }
+          }, 150);
+        } catch(e) {}
+
+        // --- 서버가 JSON을 페이지로 내려주면 잡아 RN으로 전달 ---
+        try {
+          var raw = '';
+          var pre = document.querySelector('pre');
+          if (pre && pre.textContent) raw = pre.textContent.trim();
+          else if (document.body && document.body.innerText) raw = document.body.innerText.trim();
+          if (/^[\\[{]/.test(raw) && raw.length < 200000) {
+            var obj = JSON.parse(raw);
+            if (obj && (obj.success === true || obj.accessToken || (obj.data && obj.data.accessToken))) {
+              document.body.style.display = 'none';
+              window.ReactNativeWebView.postMessage(JSON.stringify(obj));
+            }
+          }
+        } catch (_) {}
+      } catch (e) {}
+      true;
+    })();
   `;
 
   return (
@@ -82,37 +241,62 @@ const SsafyLoginScreen = ({ navigation }: ScreenProps<'SsafyLogin'>) => {
           <ActivityIndicator size="large" color="#007AFF" />
         </View>
       )}
-      <WebView
-        ref={webViewRef}
-        source={{ uri: ssafyLoginUrl }}
-        onMessage={handleMessage}
-        // 페이지 로딩 시마다 스크립트 주입
-        injectedJavaScript={scriptToInject}
-        startInLoadingState={true}
-        renderLoading={() => (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#007AFF" />
-          </View>
-        )}
-        incognito={true}
-        cacheEnabled={false}
-        injectedJavaScriptBeforeContentLoaded={
-          injectedJavaScriptBeforeContentLoaded
-        }
-      />
+
+      {sessionReady ? (
+        <WebView
+          key={webKey}
+          ref={webViewRef}
+          source={{ uri: loginUrl }}
+          userAgent={MOBILE_UA}
+
+          // ✅ 세션/쿠키/캐시 관련
+          incognito
+          sharedCookiesEnabled={false}
+          thirdPartyCookiesEnabled={false}
+          cacheEnabled={false}
+          cacheMode="LOAD_NO_CACHE"
+
+          javaScriptEnabled
+          domStorageEnabled
+          setSupportMultipleWindows={false}
+          javaScriptCanOpenWindowsAutomatically={false}
+          originWhitelist={['*']}
+
+          startInLoadingState
+          renderLoading={() => (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#007AFF" />
+            </View>
+          )}
+
+          injectedJavaScriptBeforeContentLoaded={injectedJavaScriptBeforeContentLoaded}
+          injectedJavaScript={injectedAfterLoad}
+
+          onMessage={handleMessage}
+          onError={(e) => console.error('WebView onError:', e.nativeEvent)}
+          onHttpError={(e) => console.error('WebView onHttpError:', e.nativeEvent)}
+          onNavigationStateChange={(nav) => {
+            if (__DEV__) console.log('[WV NAV]', nav.url);
+          }}
+          textZoom={100}
+          overScrollMode="never"
+        />
+      ) : (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#007AFF" />
+        </View>
+      )}
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   loadingContainer: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    backgroundColor: 'rgba(255,255,255,0.8)',
   },
 });
 

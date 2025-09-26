@@ -5,41 +5,55 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   Dimensions,
   ActivityIndicator,
   Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome5';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import {
   startVehicleRegistration,
   confirmVehicleRegistration,
 } from '../../../shared/api/carApi';
-import { VehicleRegistrationRequest, VehicleRegistrationResponse } from '../../../types/type';
+import { VehicleRegistrationRequest } from '../../../types/type';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+const PRIMARY = '#0064FF';
 
 const StepIndicator = ({ currentStep }: { currentStep: number }) => {
   return (
     <View style={styles.stepIndicatorContainer}>
-      {[1, 2, 3].map(step => (
+      {[1, 2, 3].map((step, index) => (
         <React.Fragment key={step}>
           <View
             style={[
               styles.step,
-              currentStep >= step && styles.stepActive,
+              currentStep === step && styles.stepActive,
               currentStep > step && styles.stepCompleted,
             ]}
           >
             {currentStep > step ? (
               <Icon name="check" size={14} color="#FFF" />
             ) : (
-              <Text style={[styles.stepText, currentStep >= step && styles.stepTextActive]}>
+              <Text
+                style={[
+                  styles.stepText,
+                  currentStep >= step && styles.stepTextActive,
+                ]}
+              >
                 {step}
               </Text>
             )}
           </View>
-          {step < 3 && <View style={styles.stepConnector} />}
+          {index < 2 && (
+            <View
+              style={[
+                styles.stepConnector,
+                currentStep > step && styles.stepConnectorActive,
+              ]}
+            />
+          )}
         </React.Fragment>
       ))}
     </View>
@@ -50,73 +64,69 @@ const InfoBox = () => (
   <View style={styles.infoBox}>
     <Text style={styles.infoTitle}>차량 소유주 확인</Text>
     <Text style={styles.infoText}>
-      입력하신 차량 번호의 소유주 확인을 위해 간단한 인증 절차가 진행됩니다. 차량번호와
-      주민등록번호로 본인 확인이 가능합니다.
+      입력하신 차량 번호의 소유주 확인을 위해 간단한 인증 절차가 진행됩니다.
+      차량번호와 주민등록번호로 본인 확인이 가능합니다.
     </Text>
   </View>
 );
 
 const VehicleRegistrationScreen = ({ navigation }) => {
   const [step, setStep] = useState(1);
-  const [plateNumber, setPlateNumber] = useState('12가3456');
+  const [plateNumber, setPlateNumber] = useState('');
   const [nickname, setNickname] = useState('');
-  const [name, setName] = useState('홍길동');
-  const [rrn, setRrn] = useState('000000');
+  const [name, setName] = useState('');
+  const [rrn, setRrn] = useState('');
   const [rrnBack, setRrnBack] = useState('');
-  const [isLoading, setIsLoading] = useState(false); // 로딩 상태 추가
+  const [isLoading, setIsLoading] = useState(false);
 
-  // 현재 단계(step)에 따라 헤더의 표시 여부를 동적으로 제어합니다.
+  // ✅ VerifyAccountScreen과 동일하게: 완료 화면에서 자동 복귀
   useEffect(() => {
-    navigation.setOptions({
-      headerShown: step <= 3,
-      title: '차량 등록',
-      headerBackTitleVisible: false,
-    });
-  }, [navigation, step]);
-
+    if (step === 4) {
+      const t = setTimeout(() => navigation.popToTop(), 1500);
+      return () => clearTimeout(t);
+    }
+  }, [step, navigation]);
 
   const handleNext = async () => {
-    if (step === 2) {
+    if (step === 1) {
+      if (!plateNumber || !nickname) {
+        Alert.alert('입력 오류', '차량 번호와 닉네임을 모두 입력해주세요.');
+        return;
+      }
+      setStep(2);
+    } else if (step === 2) {
+      if (!name || !rrn || !rrnBack) {
+        Alert.alert('입력 오류', '이름과 주민등록번호를 모두 입력해주세요.');
+        return;
+      }
       setIsLoading(true);
       try {
         const registrationData: VehicleRegistrationRequest = {
           name: name,
           nickname: nickname,
-          carNo: plateNumber,
+          plateNum: plateNumber,
           ssn: `${rrn}${rrnBack}`,
         };
-        
-        // API 호출
-        const response = await startVehicleRegistration(registrationData);
-
-        // 성공적으로 응답을 받으면 다음 단계로 이동
-        // TODO: response.code 등을 확인하는 로직 추가 필요
-        console.log('1차 검증 응답:', response);
-        setStep(prev => prev + 1);
-
+        await startVehicleRegistration(registrationData);
+        setStep(3);
       } catch (error) {
-        // 에러 발생 시 알림 표시
-        Alert.alert('오류', '차량 소유주 확인에 실패했습니다. 입력 정보를 확인해주세요.');
-        // 실패 화면으로 이동하거나 현재 화면에 머무를 수 있습니다.
-        // setStep(5); 
+        Alert.alert(
+          '오류',
+          '차량 소유주 확인에 실패했습니다. 입력 정보를 확인해주세요.',
+        );
+        setStep(5);
       } finally {
         setIsLoading(false);
       }
-    } else {
-      // 1단계 -> 2단계 이동
-      setStep(prev => prev + 1);
     }
   };
 
-  // 3단계 '내 차 등록하기' 버튼을 위한 핸들러 추가
   const handleFinalRegistration = async () => {
     setIsLoading(true);
     try {
       await confirmVehicleRegistration();
-      // 성공 시, 성공 화면으로 이동
-      setStep(4);
+      setStep(4); // ✅ 완료 화면으로
     } catch (error) {
-      // 실패 시, 에러 알림 후 실패 화면으로 이동
       Alert.alert('등록 실패', '차량 등록 최종 확인에 실패했습니다.');
       setStep(5);
     } finally {
@@ -124,135 +134,125 @@ const VehicleRegistrationScreen = ({ navigation }) => {
     }
   };
 
+  const Header = () => (
+    <View style={styles.header}>
+      <TouchableOpacity onPress={() => (step === 1 ? navigation.goBack() : setStep(prev => prev - 1))}>
+        <Ionicons name="arrow-back" size={24} color="#1A365D" />
+      </TouchableOpacity>
+      <Text style={styles.headerTitle}>차량 등록</Text>
+      <View style={{ width: 24 }} />
+    </View>
+  );
+
   const renderContent = () => {
     switch (step) {
       case 1:
         return (
           <>
-            <Text style={styles.title}>차량 번호를 입력하세요</Text>
-            <Text style={styles.subtitle}>등록된 차량 번호로 자동 결제가 진행됩니다</Text>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>차량 번호</Text>
-              <TextInput
-                style={styles.input}
-                value={plateNumber}
-                onChangeText={setPlateNumber}
-                placeholder="12가3456"
-              />
+            <Text style={styles.title}>차량 정보를 입력하세요</Text>
+            <Text style={styles.subtitle}>
+              등록된 차량 정보로 자동 결제가 진행됩니다
+            </Text>
+            <View style={styles.inputCard}>
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>차량 번호</Text>
+                <TextInput
+                  style={styles.input}
+                  value={plateNumber}
+                  onChangeText={setPlateNumber}
+                  placeholder="12가3456"
+                  placeholderTextColor="#999999"
+                />
+              </View>
+              <View style={[styles.inputGroup, { marginBottom: 0 }]}>
+                <Text style={styles.label}>차량 닉네임 (별칭)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={nickname}
+                  onChangeText={setNickname}
+                  placeholder="예: 아빠차, 파란 아반떼"
+                  placeholderTextColor="#999999"
+                />
+              </View>
             </View>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>차량 닉네임</Text>
-              <TextInput
-                style={styles.input}
-                value={nickname}
-                onChangeText={setNickname}
-                placeholder="차량 닉네임을 입력해주세요."
-              />
-            </View>
-
-            <InfoBox />
-            <TouchableOpacity style={styles.button} onPress={handleNext}>
-              <Text style={styles.buttonText}>다음</Text>
-            </TouchableOpacity>
           </>
         );
       case 2:
         return (
           <>
-            <Text style={styles.title}>주민등록번호를 입력하세요</Text>
-            <Text style={styles.subtitle}>차량 소유주를 확인합니다</Text>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>이름</Text>
-              <TextInput style={styles.input} value={name} onChangeText={setName} />
-            </View>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>주민등록번호</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={styles.title}>본인인증을 진행해주세요</Text>
+            <Text style={styles.subtitle}>차량 소유주인지 확인합니다</Text>
+            <View style={styles.inputCard}>
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>이름</Text>
                 <TextInput
-                  style={[styles.input, { flex: 1 }]}
-                  value={rrn}
-                  onChangeText={setRrn}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                />
-                <Text style={{ marginHorizontal: 10, fontSize: 20 }}>-</Text>
-                <TextInput
-                  style={[styles.input, { flex: 1 }]}
-                  value={rrnBack}
-                  onChangeText={setRrnBack}
-                  keyboardType="number-pad"
-                  maxLength={7}
-                  secureTextEntry
+                  style={styles.input}
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="홍길동"
+                  placeholderTextColor="#999999"
                 />
               </View>
+              <View style={[styles.inputGroup, { marginBottom: 0 }]}>
+                <Text style={styles.label}>주민등록번호</Text>
+                <View style={styles.rrnContainer}>
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    value={rrn}
+                    onChangeText={setRrn}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                  />
+                  <Text style={styles.rrnDash}>-</Text>
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    value={rrnBack}
+                    onChangeText={setRrnBack}
+                    keyboardType="number-pad"
+                    maxLength={7}
+                    secureTextEntry
+                  />
+                </View>
+              </View>
             </View>
-            <InfoBox />
-            <TouchableOpacity 
-              style={[styles.button, isLoading && styles.buttonDisabled]} 
-              onPress={handleNext}
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <ActivityIndicator color="#FFF" />
-              ) : (
-                <Text style={styles.buttonText}>다음</Text>
-              )}
-            </TouchableOpacity>
           </>
         );
       case 3:
         return (
-            <>
-              <Text style={styles.title}>카카오 인증</Text>
-              <Text style={styles.subtitle}>
-                카카오톡에서 인증 요청을 확인하고 승인해 주세요. 인증 완료 후 '내 차 등록하기'
-                버튼을 눌러주세요
-              </Text>
-              <InfoBox />
-              {/* 버튼 onPress와 로딩 상태 연결 */}
-              <TouchableOpacity
-                style={[styles.button, isLoading && styles.buttonDisabled]}
-                onPress={handleFinalRegistration}
-                disabled={isLoading}>
-                {isLoading ? (
-                  <ActivityIndicator color="#FFF" />
-                ) : (
-                  <Text style={styles.buttonText}>내 차 등록하기</Text>
-                )}
-              </TouchableOpacity>
-            </>
-          );
-      case 4: // Success
-        return (
-          <View style={styles.resultContainer}>
-            <View style={[styles.resultIcon, { backgroundColor: '#007AFF' }]}>
-              <Icon name="check" size={50} color="#FFF" />
-            </View>
-            <Text style={styles.resultTitle}>인증이 완료되었어요!</Text>
-            <Text style={styles.resultSubtitle}>
-              이제 '홈으로' 버튼을 눌러 진행해 주세요.
+          <>
+            <Text style={styles.title}>카카오 인증</Text>
+            <Text style={styles.subtitle}>
+              카카오톡에서 인증 요청을 확인하고 승인해 주세요. 인증 완료 후
+              '내 차 등록하기' 버튼을 눌러주세요
             </Text>
-            {/* 버튼 동작을 popToTop으로 수정하여 스택의 첫 화면(VehicleScreen)으로 돌아갑니다. */}
-            <TouchableOpacity style={styles.button} onPress={() => navigation.popToTop()}>
-              <Text style={styles.buttonText}>홈으로</Text>
-            </TouchableOpacity>
+            <InfoBox />
+          </>
+        );
+      case 4:
+        // ✅ VerifyAccountScreen의 완료 화면과 동일한 UI
+        return (
+          <View style={styles.completeContainer}>
+            <View style={styles.checkCircle}>
+              <Text style={styles.checkMark}>✓</Text>
+            </View>
+            <Text style={styles.completeText}>등록 완료!</Text>
           </View>
         );
-      case 5: // Failure
+      case 5:
         return (
           <View style={styles.resultContainer}>
-            <View style={[styles.resultIcon, { backgroundColor: '#FF3B30' }]}>
-              <Icon name="exclamation" size={50} color="#FFF" />
+            <View style={styles.failIconContainer}>
+               <Icon name="exclamation" size={40} color="#FFFFFF" />
             </View>
             <Text style={styles.resultTitle}>등록에 실패했어요.</Text>
-            <Text style={styles.resultSubtitle}>차량등록 상태가 유효하지 않습니다.</Text>
-            <Text style={styles.errorCode}>
-              응답코드 : 비정상 차량등록 상태 (소유주 불일치, 정부24 미가입 등)
+            <Text style={styles.resultSubtitle}>
+              차량등록 상태가 유효하지 않습니다.
             </Text>
-            <TouchableOpacity style={styles.button} onPress={() => setStep(1)}>
-              <Text style={styles.buttonText}>확인</Text>
+            <TouchableOpacity
+              style={[styles.button, styles.resultButton]}
+              onPress={() => setStep(1)}
+            >
+              <Text style={styles.buttonText}>다시 시도</Text>
             </TouchableOpacity>
           </View>
         );
@@ -261,9 +261,14 @@ const VehicleRegistrationScreen = ({ navigation }) => {
     }
   };
 
+  const getButtonText = () => {
+    if (step === 3) return '내 차 등록하기';
+    return '다음';
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* 단계 1-3은 스크롤 가능한 뷰, 4-5(결과)는 전체 화면 뷰로 분리 */}
+      {step < 4 && <Header />}
       {step <= 3 ? (
         <ScrollView contentContainerStyle={styles.container}>
           <View style={styles.contentWrapper}>
@@ -271,11 +276,24 @@ const VehicleRegistrationScreen = ({ navigation }) => {
               <StepIndicator currentStep={step} />
               {renderContent()}
             </View>
-            <TouchableOpacity>
+            <View>
+              {step < 3 && <InfoBox />}
+              <TouchableOpacity
+                style={[styles.button, isLoading && styles.buttonDisabled]}
+                onPress={step === 3 ? handleFinalRegistration : handleNext}
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <ActivityIndicator color="#FFF" />
+                ) : (
+                  <Text style={styles.buttonText}>{getButtonText()}</Text>
+                )}
+              </TouchableOpacity>
               <Text style={styles.footerText}>
-                차량 번호 입력에 어려움이 있으신가요? <Text style={{ textDecorationLine: 'underline' }}>도움말 보기</Text>
+                차량 번호 입력에 어려움이 있으신가요?{' '}
+                <Text style={styles.footerLink}>도움말 보기</Text>
               </Text>
-            </TouchableOpacity>
+            </View>
           </View>
         </ScrollView>
       ) : (
@@ -286,157 +304,195 @@ const VehicleRegistrationScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#FFF' },
-  container: {
-    flexGrow: 1,
-    backgroundColor: '#FFF',
-    padding: 20,
-    paddingBottom: 40, // 하단 여백 추가
-  },
+  safeArea: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flexGrow: 1, backgroundColor: '#FFFFFF' },
   contentWrapper: {
     flex: 1,
     justifyContent: 'space-between',
-    minHeight: Dimensions.get('window').height - 150, // 화면 높이에 맞춰 최소 높이 지정
+    padding: 20,
+    minHeight: Dimensions.get('window').height - 120,
   },
-  // Step Indicator
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 60,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E6E6E6',
+    paddingHorizontal: 16,
+  },
+  headerTitle: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1A3366',
+  },
+
+  // step indicator
   stepIndicatorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: 30,
+    width: 200,
+    alignSelf: 'center',
   },
   step: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#E5E5EA',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFF',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#CCCCCC',
   },
   stepActive: {
-    borderColor: '#007AFF',
-    backgroundColor: '#007AFF',
+    borderColor: '#1A3366',
+    backgroundColor: '#648FDB'
   },
   stepCompleted: {
-    backgroundColor: '#007AFF',
-    borderColor: '#007AFF',
+    backgroundColor: '#648FDB',
+    borderColor: '#648FDB',
   },
-  stepText: {
-    color: '#E5E5EA',
-    fontWeight: 'bold',
-  },
-  stepTextActive: {
-    color: '#FFF',
-  },
+  stepText: { fontSize: 14, fontWeight: '600', color: '#CCCCCC' },
+  stepTextActive: { color: '#FFFFFF' },
   stepConnector: {
     flex: 1,
     height: 2,
-    backgroundColor: '#E5E5EA',
-    marginHorizontal: -2,
+    backgroundColor: '#D9D9D9',
   },
-  // Content
+  stepConnectorActive: { backgroundColor: '#648FDB' },
+
   title: {
+    textAlign: 'center',
     fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 8,
+    fontWeight: '700',
+    color: '#1A3366',
+    marginBottom: 16,
   },
   subtitle: {
-    fontSize: 16,
-    color: '#6C6C70',
-    marginBottom: 40,
+    textAlign: 'center',
+    fontSize: 14,
+    color: '#999999',
+    marginBottom: 30,
   },
-  inputGroup: {
-    marginBottom: 20,
+  inputCard: {
+    borderWidth: 1,
+    borderColor: '#E6E6E6',
+    borderRadius: 8,
+    padding: 16,
+    paddingTop: 24,
   },
+  inputGroup: { marginBottom: 24 },
   label: {
     fontSize: 14,
-    color: '#3C3C43',
-    marginBottom: 8,
     fontWeight: '600',
+    color: '#1A3366',
+    marginBottom: 8,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#C7C7CC',
-    borderRadius: 8,
-    padding: 15,
-    fontSize: 16,
+    borderColor: '#CCCCCC',
+    borderRadius: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    fontSize: 18,
+    color: '#333',
   },
-  // Info Box
+  rrnContainer: { flexDirection: 'row', alignItems: 'center' },
+  rrnDash: { marginHorizontal: 10, fontSize: 20, color: '#CCCCCC' },
+
   infoBox: {
     borderWidth: 1,
-    borderColor: '#007AFF',
-    backgroundColor: '#F0F8FF',
-    borderRadius: 12,
-    padding: 15,
+    borderColor: '#1A3366',
+    backgroundColor: '#F0FAFF',
+    borderRadius: 8,
+    padding: 16,
     marginTop: 20,
   },
   infoTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#000',
-    marginBottom: 10,
-  },
-  infoText: {
     fontSize: 14,
-    color: '#333',
-    lineHeight: 22,
+    fontWeight: '600',
+    color: '#1A3366',
+    marginBottom: 8,
   },
-  // Button
+  infoText: { fontSize: 12, lineHeight: 15, color: '#61616B' },
+
   button: {
-    backgroundColor: '#007AFF',
-    paddingVertical: 15,
-    borderRadius: 12,
+    backgroundColor: '#0064FF',
+    height: 67,
+    borderRadius: 8,
+    justifyContent: 'center',
     alignItems: 'center',
     marginTop: 20,
   },
+  buttonDisabled: { backgroundColor: '#A9A9A9' },
   buttonText: {
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 20,
+    fontWeight: '700',
   },
-  buttonDisabled: {
-    backgroundColor: '#A9A9A9',
-  },
-  // Footer
   footerText: {
     textAlign: 'center',
-    marginTop: 20,
-    color: '#8A8A8E',
+    marginTop: 24,
+    fontSize: 12,
+    color: '#808080',
   },
-  // Result Screen
+  footerLink: { textDecorationLine: 'underline' },
+
+  // ✅ 완료/실패 화면
+  //   - 완료(step 4): VerifyAccountScreen과 동일한 스타일
+  completeContainer: {
+    flex: 1,
+    backgroundColor: PRIMARY,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checkCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'white',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  checkMark: { fontSize: 40, color: PRIMARY },
+  completeText: { color: 'white', fontSize: 28, fontWeight: 'bold' },
+
+  //   - 실패(step 5): 기존 실패 카드 유지
   resultContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
+    backgroundColor: '#FFFFFF',
   },
-  resultIcon: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+  failIconContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 30,
+    backgroundColor: '#FF5858',
+    marginBottom: 40,
   },
   resultTitle: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 10,
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1A3366',
+    marginBottom: 16,
+    textAlign: 'center',
   },
   resultSubtitle: {
-    fontSize: 16,
-    color: '#666',
-    textAlign: 'center',
-    paddingHorizontal: 40,
-    marginBottom: 20,
-  },
-  errorCode: {
     fontSize: 14,
-    color: '#007AFF',
+    color: '#999999',
     textAlign: 'center',
-  }
+    marginBottom: 40,
+    paddingHorizontal: 20,
+  },
+  resultButton: { width: '100%', height: 52 },
 });
 
 export default VehicleRegistrationScreen;

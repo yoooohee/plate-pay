@@ -1,22 +1,25 @@
+// navigation/CustomTabBar.tsx
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Pressable,
   StyleSheet,
   Animated,
-  Dimensions,
   LayoutChangeEvent,
   Text,
+  useWindowDimensions,
+  Platform,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome5';
 import LinearGradient from 'react-native-linear-gradient';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-
-const { width } = Dimensions.get('window');
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Layout = { x: number; width: number };
 
-export default function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+export default function CustomTabBar({ state, navigation }: BottomTabBarProps) {
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const translateX = useRef(new Animated.Value(0)).current;
 
@@ -24,7 +27,7 @@ export default function CustomTabBar({ state, descriptors, navigation }: BottomT
     if (layouts.length === state.routes.length) {
       const activeLayout = layouts[state.index];
       Animated.spring(translateX, {
-        toValue: activeLayout.x,
+        toValue: activeLayout?.x ?? 0,
         stiffness: 120,
         damping: 15,
         mass: 1,
@@ -36,14 +39,14 @@ export default function CustomTabBar({ state, descriptors, navigation }: BottomT
   const handleLayout = (event: LayoutChangeEvent, index: number) => {
     const { x, width } = event.nativeEvent.layout;
     setLayouts(prev => {
-      const newLayouts = [...prev];
-      newLayouts[index] = { x, width };
-      return newLayouts;
+      const next = [...prev];
+      next[index] = { x, width };
+      return next;
     });
   };
 
   const getIconName = (routeName: string): string => {
-    const icons = {
+    const icons: Record<string, string> = {
       홈: 'home',
       제휴: 'handshake',
       거래내역: 'exchange-alt',
@@ -53,30 +56,45 @@ export default function CustomTabBar({ state, descriptors, navigation }: BottomT
     return icons[routeName] || 'question-circle';
   };
 
+  // ✅ 풀폭 + 안전영역 반영
+  const baseHeight = 60;
+  const bottomPad = Math.max(8, insets.bottom);  // 제스처바/3버튼바 여백
+  const containerHeight = baseHeight + bottomPad;
+
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        {
+          height: containerHeight,
+          paddingBottom: bottomPad,
+          // iOS만 살짝 블러 느낌의 그림자, 안드로이드는 elevation
+          shadowOpacity: Platform.OS === 'ios' ? 0.12 : 1,
+        },
+      ]}
+      pointerEvents="box-none"
+    >
       <View style={styles.tabsContainer}>
-        {/* 활성 탭을 따라 움직이는 인디케이터 */}
+        {/* 활성 탭 인디케이터 (상단 얇은 바 + 그라데이션 글로우) */}
         {layouts.length === state.routes.length && (
           <Animated.View
+            pointerEvents="none"
             style={[
               styles.indicator,
               { width: layouts[state.index]?.width, transform: [{ translateX }] },
             ]}
           >
-            {/* 파란색 빛 효과 (그라데이션) */}
             <LinearGradient
-              colors={['rgba(49, 130, 247, 0.4)', 'rgba(49, 130, 247, 0)']}
+              colors={['rgba(49,130,247,0.35)', 'rgba(49,130,247,0)']}
               style={styles.gradient}
             />
-            {/* 활성 탭 상단의 파란색 바 */}
             <View style={styles.topBar} />
           </Animated.View>
         )}
 
         {state.routes.map((route, index) => {
           const isFocused = state.index === index;
-          const color = isFocused ? '#3182F7' : '#AEAEB2';
+          const color = isFocused ? '#1D4ED8' : '#9CA3AF';
 
           const onPress = () => {
             const event = navigation.emit({
@@ -95,8 +113,9 @@ export default function CustomTabBar({ state, descriptors, navigation }: BottomT
               onPress={onPress}
               onLayout={e => handleLayout(e, index)}
               style={styles.tab}
+              android_ripple={{ color: 'rgba(0,0,0,0.06)' }}
             >
-              <Icon name={getIconName(route.name)} size={24} color={color} />
+              <Icon name={getIconName(route.name)} size={22} color={color} />
               <Text style={[styles.label, { color }]}>{route.name}</Text>
             </Pressable>
           );
@@ -107,19 +126,21 @@ export default function CustomTabBar({ state, descriptors, navigation }: BottomT
 }
 
 const styles = StyleSheet.create({
+  // ✅ 풀폭 고정 + 둥근모서리 제거
   container: {
     position: 'absolute',
-    bottom: 25,
-    left: width * 0.05,
-    width: width * 0.9,
-    height: 65,
-    borderRadius: 32.5,
-    backgroundColor: '#FFFFFF', // 흰색 배경
-    elevation: 10,
-    shadowColor: 'rgba(0, 0, 0, 0.1)', // 부드러운 그림자
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 1,
-    shadowRadius: 25,
+    left: 0,
+    right: 0,
+    bottom: 0,                  // 화면 맨 아래 붙이기
+    backgroundColor: '#FFFFFF', // 풀화이트 배경
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    borderTopWidth: StyleSheet.hairlineWidth, // 상단 헤어라인
+    borderTopColor: '#E5E7EB',
+    elevation: 12, // Android 그림자
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowRadius: 12,
   },
   tabsContainer: {
     flex: 1,
@@ -129,7 +150,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 1,
+    gap: 4,
   },
   indicator: {
     position: 'absolute',
@@ -139,18 +160,20 @@ const styles = StyleSheet.create({
   topBar: {
     position: 'absolute',
     top: 0,
-    height: '12%',
+    height: 3,          // 더 또렷한 상단 바
     width: '100%',
-    backgroundColor: '#3182F7', // 파란색 상단 바
+    backgroundColor: '#3B82F6',
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
   },
   gradient: {
     position: 'absolute',
-    top: '12%',
-    height: '88%',
+    top: 3,
+    height: 14,
     width: '100%',
   },
   label: {
-    fontSize: 12,
-    marginTop: 4,
+    fontSize: 11,
+    fontWeight: '700',
   },
 });

@@ -8,10 +8,10 @@ import {
   Animated,
   Alert,
 } from 'react-native';
-import { ScreenProps } from '../../../app/navigation/RootNavigator';
+import { AuthScreenProps } from '../navigation/AuthNavigator';
 import { SafeAreaView } from 'react-native-safe-area-context';
-// API 호출을 위한 axiosInstance와 사용자 정보를 가져오기 위한 authStore를 import 합니다.
-import axiosInstance from '../../../shared/api/axiosInstance';
+// axiosInstance 대신 updateMemberInfo를 import 합니다.
+import { updateMemberInfo } from '../../../shared/api/memberApi';
 import { useAuthStore } from '../../../shared/state/authStore';
 
 const PIN_LENGTH = 6;
@@ -36,9 +36,10 @@ const CustomKeypad = ({ onKeyPress }) => {
   );
 };
 
-export default function PinSetupScreen({ route, navigation }: ScreenProps<'PinSetup'>) {
+export default function PinSetupScreen({ route, navigation }: AuthScreenProps<'PinSetup'>) {
   // SignupScreen에서 전달받은 파라미터를 가져옵니다.
   const { name, nickname, phoneNum } = route.params;
+  const { setAuthData } = useAuthStore();
 
   const [step, setStep] = useState<Step>('enter');
   const [pin, setPin] = useState('');
@@ -80,23 +81,27 @@ export default function PinSetupScreen({ route, navigation }: ScreenProps<'PinSe
 
           if (!memberId) {
             Alert.alert("오류", "사용자 정보를 찾을 수 없어 로그인이 필요합니다.", [
-              { text: "확인", onPress: () => navigation.navigate('Login') }
+              { text: "확인", onPress: () => navigation.navigate('AuthHome') }
             ]);
             return;
           }
 
           try {
+            // 이전 화면의 정보와 현재 PIN 정보를 합쳐서 최종 payload 생성
             const payload = {
-              name,
-              nickname,
-              phoneNum,
-              payPwd: pin, // 방금 설정한 비밀번호
+              name: name,
+              nickname: nickname,
+              phoneNum: phoneNum,
+              payPwd: pin,
             };
             
-            // PUT API 호출
-            await axiosInstance.put(`/members/${memberId}`, payload);
+            // 모든 정보를 담아 API를 한 번만 호출합니다.
+            const updatedInfo = await updateMemberInfo(memberId, payload);
             
-            // API 호출 성공 시, 설정 완료 화면으로 이동
+            // API 호출 성공 시, 최신 정보와 함께 로그인 상태로 변경
+            setAuthData({ memberInfo: updatedInfo, isLoggedIn: true });
+            
+            // 설정 완료 UI로 이동
             setTimeout(() => setStep('complete'), 200);
 
           } catch (error) {
@@ -139,10 +144,8 @@ export default function PinSetupScreen({ route, navigation }: ScreenProps<'PinSe
 
   useEffect(() => {
     if (step === 'complete') {
-      setTimeout(() => {
-        // 설정 완료 후 메인 화면으로 이동
-        navigation.navigate('MainApp');
-      }, 1500);
+      // 이 부분은 비워둡니다. RootNavigator가 isLoggedIn 상태 변경을 감지하고
+      // 자동으로 메인 화면으로 전환할 것입니다.
     }
   }, [step, navigation]);
 
@@ -218,6 +221,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 24,
+    color:'#000'
   },
   errorText: {
     color: '#D9534F',
@@ -243,7 +247,7 @@ const styles = StyleSheet.create({
   pinDotActive: { borderColor: '#007AFF' },
   pinDotFilled: { borderColor: '#111' },
   pinDotError: { borderColor: '#D9534F' },
-  pinText: { fontSize: 24, fontWeight: 'bold' },
+  pinText: { fontSize: 24, fontWeight: 'bold',color:'#000' },
   button: {
     height: 52,
     backgroundColor: '#007AFF',

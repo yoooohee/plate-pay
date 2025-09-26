@@ -1,15 +1,23 @@
 package com.pcarchu.platepay.account.service;
 
-import com.pcarchu.platepay.account.domain.Account;
+import com.google.gson.JsonObject;
+import com.pcarchu.platepay.account.domain.entity.Account;
 import com.pcarchu.platepay.account.dto.AccountResponseDto;
-import com.pcarchu.platepay.account.repository.AccountRepository;
+import com.pcarchu.platepay.account.domain.repository.AccountRepository;
+import com.pcarchu.platepay.bank.domain.entity.Bank;
+import com.pcarchu.platepay.bank.domain.respository.BankRepository;
 import com.pcarchu.platepay.member.domain.entity.Member;
+import com.pcarchu.platepay.orderHistory.dto.OrderHistoryResponseDto;
+import com.pcarchu.platepay.util.SsafyUtil;
+
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 
@@ -19,6 +27,8 @@ import java.util.stream.Collectors;
 public class AccountServiceImpl implements AccountService {
 
     private final AccountRepository accountRepository;
+    private final SsafyUtil ssafyUtil;
+    private final BankRepository bankRepository;
 
     /**
      * 로그인한 사용자의 계좌 목록 조회
@@ -86,5 +96,81 @@ public class AccountServiceImpl implements AccountService {
 
         targetAccount.changeName(newName);
 
+    }
+
+    /**
+     * 계좌 등록 요청
+     */
+    public void registerAccountRequest(Member loginMember, String accountNo) {
+        int accountCount = accountRepository.countByMember_MemberUid(loginMember.getMemberUid());
+        if (accountCount >= 3) {
+            throw new IllegalStateException("계좌는 최대 3개까지만 등록할 수 있습니다.");
+        }
+
+        Optional<Account> existingAccount = accountRepository.findByMember_MemberUidAndAccountNo(loginMember.getMemberUid(), accountNo);
+        if (existingAccount.isPresent()) {
+            throw new IllegalArgumentException("이미 등록된 계좌입니다.");
+        }
+
+        JsonObject rec = ssafyUtil.inquireAccountHolder(loginMember.getUserKey(), accountNo);
+        if (rec == null) {
+            throw new IllegalArgumentException("계좌 정보를 불러오지 못했습니다.");
+        }
+
+        String holderName = rec.get("userName").getAsString();
+        String expected = loginMember.getEmail().split("@")[0];
+
+        if (holderName == null || !holderName.equals(expected)) {
+            throw new IllegalArgumentException("정보가 일치하지 않습니다. 계좌번호를 다시 확인해주세요.");
+        }
+
+        boolean transferOk = ssafyUtil.requestOneWonTransfer(loginMember.getUserKey(), accountNo);
+        if (!transferOk) {
+            throw new IllegalStateException("1원 송금 요청 실패");
+        }
+    }
+
+    /**
+     * 1원 검증 요청
+     */
+    public void verifyAccountRequest(Member loginMember, String accountNo, String authCode, String accountName) {
+        boolean verifyOk = ssafyUtil.verifyOneWonCode(loginMember.getUserKey(), accountNo, authCode);
+
+        if (!verifyOk) {
+            throw new IllegalArgumentException("인증번호 불일치");
+        }
+
+
+        JsonObject rec = ssafyUtil.inquireAccountHolder(loginMember.getUserKey(), accountNo);
+        if (rec == null) {
+            throw new IllegalArgumentException("계좌 정보를 불러오지 못했습니다.");
+        }
+
+        String bankCode = rec.get("bankCode").getAsString();
+
+        Bank bank = bankRepository.findByBankCode(bankCode)
+                .orElseThrow(() -> new IllegalArgumentException("은행 정보가 없습니다."));
+
+        boolean isMain = accountRepository.findAllByMember_MemberUid(loginMember.getMemberUid()).isEmpty();
+
+        Account account = Account.builder()
+                .member(loginMember)
+                .bank(bank)
+                .accountNo(accountNo)
+                .accountName(accountName)
+                .isMain(isMain)
+                .build();
+        accountRepository.save(account);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AccountResponseDto.StoreTypeUsage> getAccountUsageStats(Member loginMember, Long accountId) {
+        // 계좌 소유자 검증 + 존재 확인
+        // accountRepository.findByAccountUidAndMember_MemberUid(accountId, loginMember.getMemberUid())
+        //     .orElseThrow(() -> new EntityNotFoundException("해당 계좌가 존재하지 않거나, 접근 권한이 없습니다."));
+
+        // QueryDsl 통계 조회
+        return accountRepository.getTotalCostByStoreType(accountId);
     }
 }

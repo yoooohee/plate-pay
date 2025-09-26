@@ -1,40 +1,45 @@
 import React, { useRef, useState } from 'react';
 import { StyleSheet, View, ActivityIndicator } from 'react-native';
-import { WebView } from 'react-native-webview';
-import { ScreenProps } from '../../../app/navigation/RootNavigator';
+import { WebView, WebViewMessageEvent } from 'react-native-webview';
+import { AuthScreenProps } from '../navigation/AuthNavigator';
 import { useAuthStore } from '../../../shared/state/authStore';
 import { OAUTH_BASE_URL } from '../../../shared/api/api';
 import { SafeAreaView } from 'react-native-safe-area-context';
 // import BottomTabNavigator from '../../../app/navigation/BottomTabNavigator';
 
-const KakaoLoginScreen = ({ navigation }: ScreenProps<'KakaoLogin'>) => {
+const KakaoLoginScreen = ({ navigation }: AuthScreenProps<'KakaoLogin'>) => {
   const { setAuthData } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
   const webViewRef = useRef<WebView>(null);
-  const kakaoLoginUrl = `${OAUTH_BASE_URL}/oauth2/authorization/kakao`;
+  // URL에 랜덤 값을 추가하여 캐시를 무효화합니다.
+  const kakaoLoginUrl = `${OAUTH_BASE_URL}/oauth2/authorization/kakao?random=${Math.random()}`;
 
-  const handleMessage = (event: any) => {
+  const handleMessage = async (event: WebViewMessageEvent) => {
     setIsLoading(true);
     try {
+      console.log('KakaoLogin WebView message data:', event.nativeEvent.data);
       const response = JSON.parse(event.nativeEvent.data);
+      console.log('KakaoLogin parsed response:', JSON.stringify(response, null, 2));
 
       if (response.success === true && response.data.accessToken) {
-        setAuthData({
-          accessToken: response.data.accessToken,
-          refreshToken: response.data.refreshToken,
-          memberInfo: response.data.memberInfo,
-          isLoggedIn: true,
-        });
-
         // statusCode를 확인하여 분기 처리
-        if (response.statusCode === 201) {
-          // 201: 신규 사용자 -> 회원가입 화면으로 이동
-          navigation.replace('Signup', {
+        if (response.data.statusCode === 201) {
+          // 201: 신규 사용자 -> 토큰은 저장하되, isLoggedIn은 false로 유지
+          setAuthData({
+            accessToken: response.data.accessToken,
+            refreshToken: response.data.refreshToken,
             memberInfo: response.data.memberInfo,
+            isLoggedIn: false,
           });
+          navigation.replace('KakaoSignup', { memberInfo: response.data.memberInfo });
         } else {
-          // 200 (또는 기타): 기존 사용자 -> 홈 화면으로 이동
-          navigation.replace('MainApp');
+          // 200 (또는 기타): 기존 사용자 -> 모든 정보 저장 및 로그인 처리
+          setAuthData({
+            accessToken: response.data.accessToken,
+            refreshToken: response.data.refreshToken,
+            memberInfo: response.data.memberInfo,
+            isLoggedIn: true,
+          });
         }
       } else {
         // 로그인 실패 또는 예외 케이스 처리
@@ -100,8 +105,10 @@ const KakaoLoginScreen = ({ navigation }: ScreenProps<'KakaoLogin'>) => {
             <ActivityIndicator size="large" color="#007AFF" />
           </View>
         )}
-        incognito={true}
-        cacheEnabled={false}
+        // --- 아래 속성들을 추가/확인해주세요 ---
+        incognito={true} // 시크릿 모드
+        cacheEnabled={false} // 캐시 비활성화
+        sharedCookiesEnabled={false} // 쿠키 공유 비활성화
         injectedJavaScriptBeforeContentLoaded={
           injectedJavaScriptBeforeContentLoaded
         }

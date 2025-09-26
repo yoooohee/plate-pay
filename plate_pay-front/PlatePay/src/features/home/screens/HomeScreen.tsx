@@ -5,21 +5,18 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  TouchableOpacity,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { getPendingOrderHistory } from '../../../shared/api/orderApi';
-import { getMyCars } from '../../../shared/api/carApi';
-import { getAccounts } from '../../../shared/api/accountApi';
-import { PendingOrderHistory, Car, Account } from '../../../types/type';
+import { PendingOrderHistory } from '../../../types/type';
+import AppHeader from '../../../shared/ui/AppHeader';
 
 export default function HomeScreen() {
-  const [pendingOrder, setPendingOrder] = useState<PendingOrderHistory | null>(
-    null,
-  );
-  const [cars, setCars] = useState<Car[]>([]);
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  const navigation = useNavigation();
+  const [pendingOrder, setPendingOrder] = useState<PendingOrderHistory | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,29 +24,15 @@ export default function HomeScreen() {
     setLoading(true);
     setError(null);
     try {
-      const carsData = await getMyCars();
-      setCars(carsData);
-
-      const accountsData = await getAccounts();
-      setAccounts(accountsData);
-
-      const firstCar = carsData[0];
-      if (firstCar) {
-        try {
-          const pendingOrderData = await getPendingOrderHistory(
-            firstCar.plateNum,
-          );
-          setPendingOrder(pendingOrderData);
-        } catch (e) {
-          console.error('Failed to fetch pending order history:', e);
-          setPendingOrder(null); // 주문 내역 로딩 실패 시 null 처리
-        }
-      } else {
+      const pendingOrderData = await getPendingOrderHistory();
+      setPendingOrder(pendingOrderData);
+    } catch (e: any) {
+      if (e.response && e.response.status !== 200) {
         setPendingOrder(null);
+      } else {
+        console.error('Failed to fetch pending order history:', e);
+        setError('데이터를 불러오는 데 실패했습니다.');
       }
-    } catch (e) {
-      console.error('Failed to fetch car or account data:', e);
-      setError('데이터를 불러오는 데 실패했습니다.');
     } finally {
       setLoading(false);
     }
@@ -61,9 +44,8 @@ export default function HomeScreen() {
     }, []),
   );
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('ko-KR').format(amount) + '원';
-  };
+  const formatCurrency = (amount: number) =>
+    new Intl.NumberFormat('ko-KR').format(amount) + '원';
 
   const renderContent = () => {
     if (loading) {
@@ -76,78 +58,103 @@ export default function HomeScreen() {
       return <Text style={styles.errorText}>{error}</Text>;
     }
 
-    const mainCar = cars[0];
-    const mainAccount = accounts.find(acc => acc.main) || accounts[0];
+    const hasPendingOrder =
+      !!pendingOrder && !!pendingOrder.orders && pendingOrder.orders.length > 0;
 
     return (
       <>
-        {/* Orders Section */}
+        {/* ===== 주문 중 박스 ===== */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>주문 중</Text>
-          {!mainCar ? (
-            <View style={styles.card}>
-              <Text>차량을 먼저 등록해주세요.</Text>
-            </View>
-          ) : pendingOrder &&
-            pendingOrder.orders &&
-            pendingOrder.orders.length > 0 ? (
-            pendingOrder.orders.map(order => (
-              <View key={order.orderHistoryId} style={styles.card}>
-                <View>
-                  <Text style={styles.orderStore}>{order.storeName}</Text>
-                  <Text style={styles.orderTime}>
-                    {pendingOrder.parkingLotName}
-                  </Text>
-                </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={styles.orderPrice}>
-                    {formatCurrency(order.cost)}
-                  </Text>
-                  <Text style={styles.orderType}>상품구매</Text>
-                </View>
+          {hasPendingOrder ? (
+            <View style={styles.ordersBox}>
+              {/* 헤더: 좌측 제목 / 우측 주차장이름 */}
+              <View style={styles.ordersHeaderRow}>
+                <Text style={styles.ordersTitle}>주문 중</Text>
+                <Text style={styles.parkingName}>{pendingOrder!.parkingLotName}</Text>
               </View>
-            ))
+
+              {/* 주문 항목들 (필카드 스타일) */}
+              {pendingOrder!.orders.map(order => (
+                <TouchableOpacity
+                  key={order.orderHistoryId}
+                  activeOpacity={0.85}
+                  style={styles.orderItem}
+                  onPress={() => {
+                    // navigation.navigate('OrderDetail', { id: order.orderHistoryId });
+                  }}
+                >
+                  {/* minWidth:0 이 있어야 가로축에서 공간을 양보하며 ... 이 동작합니다 */}
+                  <View style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
+                    <Text
+                      style={styles.orderStore}
+                      numberOfLines={2}                 // ✅ 최대 2줄
+                      ellipsizeMode="tail"              // ✅ 넘치면 …
+                    >
+                      {order.storeName}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={styles.orderPrice}>{formatCurrency(order.cost)}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+
+              {/* 총액 푸터 */}
+              <View style={styles.totalRow}>
+                <Text style={styles.totalLabel}>총액</Text>
+                <Text style={styles.totalValue}>
+                  {formatCurrency(
+                    typeof pendingOrder!.totalCost === 'number'
+                      ? pendingOrder!.totalCost
+                      : pendingOrder!.orders.reduce((s, o) => s + (o?.cost || 0), 0)
+                  )}
+                </Text>
+              </View>
+            </View>
           ) : (
-            <View style={styles.card}>
-              <Text>주문 내역이 없습니다.</Text>
+            <View style={styles.ordersBox}>
+              <View style={styles.ordersHeaderRow}>
+                <Text style={styles.ordersTitle}>주문 중</Text>
+                <Text style={styles.parkingName}>—</Text>
+              </View>
+              <View style={[styles.orderItem, { justifyContent: 'center' }]}>
+                <Text style={styles.emptyText}>주문 내역이 없습니다.</Text>
+              </View>
             </View>
           )}
         </View>
 
-        {/* Account Section */}
+        {/* ===== 결제 계좌 ===== */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>결제 계좌</Text>
-          {mainAccount ? (
+          {pendingOrder ? (
             <View style={[styles.card, styles.rowBetween]}>
               <View style={styles.row}>
                 <View style={styles.bankIcon} />
                 <View>
-                  <Text style={styles.bankName}>{mainAccount.bankName}</Text>
-                  <Text style={styles.accountNumber}>
-                    {mainAccount.accountNo}
-                  </Text>
+                  <Text style={styles.bankName}>{pendingOrder.bankName}</Text>
+                  <Text style={styles.accountNumber}>{pendingOrder.accountNo}</Text>
                 </View>
               </View>
               <Icon name="chevron-forward" size={20} color="#8E8E93" />
             </View>
           ) : (
             <View style={styles.card}>
-              <Text>등록된 결제 계좌가 없습니다.</Text>
+              <Text style={styles.text}>진행중인 결제가 없어 표시할 계좌가 없습니다.</Text>
             </View>
           )}
         </View>
 
-        {/* Vehicle Section */}
+        {/* ===== 결제 차량 ===== */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>결제 차량</Text>
-          {mainCar ? (
+          {pendingOrder ? (
             <View style={[styles.card, styles.rowBetween]}>
-              <Text style={styles.carNumber}>{mainCar.plateNum}</Text>
-              <Text style={styles.carName}>{mainCar.carModel}</Text>
+              <Text style={styles.carNumber}>{pendingOrder.plateNum}</Text>
             </View>
           ) : (
             <View style={styles.card}>
-              <Text>등록된 차량이 없습니다.</Text>
+              <Text style={styles.text}>진행중인 결제가 없어 표시할 차량이 없습니다.</Text>
             </View>
           )}
         </View>
@@ -157,13 +164,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={{ width: 30 }} />
-        <Text style={styles.headerTitle}>홈</Text>
-        <Icon name="person-circle-outline" size={30} color="#333" />
-      </View>
-
+      <AppHeader title="홈" rightType="profile" rightNavigateTo="ProfileStack" />
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {renderContent()}
       </ScrollView>
@@ -171,23 +172,81 @@ export default function HomeScreen() {
   );
 }
 
+const CARD_BG = '#FFFFFF';
+const CHIP_BG = '#F3F4F6';
+const BORDER = '#E5E7EB';
+const TITLE = '#0F172A';
+const SUB = '#8E8E93';
+const PRICE = '#0B1020';
+const PRIMARY = '#0064FF';
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F9F9F9' },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    backgroundColor: 'white',
-    borderBottomWidth: 1,
-    borderBottomColor: '#EFEFEF',
-  },
-  headerTitle: { flex: 1, textAlign: 'center', fontSize: 22, fontWeight: 'bold' },
   scrollContent: { padding: 16 },
+
   section: { marginTop: 24 },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 12 },
+
+  /* ===== 주문 중 박스 ===== */
+  ordersBox: {
+    backgroundColor: CARD_BG,
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  ordersHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+    paddingLeft: 10,
+    paddingRight: 10,
+  },
+  ordersTitle: { fontSize: 16, fontWeight: '700', color: TITLE },
+  parkingName: { fontSize: 12, color: SUB },
+
+  orderItem: {
+    backgroundColor: CHIP_BG,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    marginHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    minHeight: 55,                 // ✅ 고정 높이 → 최소 높이
+  },
+  orderStore: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: TITLE,
+    lineHeight: 20,
+    flexShrink: 1,                 // ✅ 가로 공간 부족 시 줄임표 허용
+  },
+  orderPrice: { fontSize: 15, fontWeight: '700', color: PRICE },
+
+  /* 총액 푸터 */
+  totalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: 1,
+    borderTopColor: BORDER,
+    marginTop: 12,
+    paddingTop: 12,
+    paddingHorizontal: 10,
+  },
+  totalLabel: { fontSize: 14, fontWeight: '700', color: TITLE },
+  totalValue: { fontSize: 16, fontWeight: '800', color: PRICE },
+
+  emptyText: { color: SUB, fontSize: 13 },
+
+  /* ===== 공통 카드/섹션 ===== */
+  sectionTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 12, color: '#000' },
+  text: { fontSize: 14, color: '#555' },
+
   card: {
-    backgroundColor: 'white',
+    backgroundColor: CARD_BG,
     borderRadius: 12,
     padding: 16,
     flexDirection: 'row',
@@ -199,12 +258,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 3,
   },
-  orderStore: { fontSize: 16, fontWeight: 'bold', color: '#111' },
-  orderTime: { fontSize: 12, color: '#8E8E93', marginTop: 4 },
-  orderPrice: { fontSize: 16, fontWeight: 'bold' },
-  orderType: { fontSize: 12, color: '#8E8E93', marginTop: 4 },
+
   row: { flexDirection: 'row', alignItems: 'center' },
   rowBetween: { justifyContent: 'space-between' },
+
   bankIcon: {
     width: 36,
     height: 36,
@@ -212,14 +269,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#E0E0E0',
     marginRight: 12,
   },
-  bankName: { fontSize: 16, fontWeight: '500' },
-  accountNumber: { fontSize: 12, color: '#8E8E93', marginTop: 2 },
-  carNumber: { fontSize: 16, fontWeight: '500' },
-  carName: { fontSize: 16, color: '#555' },
-  errorText: {
-    textAlign: 'center',
-    marginTop: 20,
-    color: 'red',
-    fontSize: 16,
-  },
+  bankName: { fontSize: 16, fontWeight: '500', color: '#000' },
+  accountNumber: { fontSize: 12, color: SUB, marginTop: 5 },
+
+  carNumber: { fontSize: 16, fontWeight: '500', color: '#000' },
+
+  errorText: { textAlign: 'center', marginTop: 20, color: 'red', fontSize: 16 },
 });

@@ -1,6 +1,11 @@
 
 import axiosInstance from './axiosInstance';
-import { Car, ApiResponse, VehicleRegistrationRequest, VehicleRegistrationResponse } from '../../types/type';
+import {
+  Car,
+  ApiResponse,
+  VehicleRegistrationRequest,
+  VehicleRegistrationResponse,
+} from '../../types/type';
 
 export const getMyCars = async (): Promise<Car[]> => {
   try {
@@ -44,6 +49,23 @@ export const deleteCar = async (carId: number): Promise<void> => {
     await axiosInstance.delete(`/cars/${carId}`);
   } catch (error) {
     console.error(`Failed to delete car with ID ${carId}:`, error);
+    throw error;
+  }
+};
+
+export const updateCarNickname = async (
+  carId: number,
+  nickname: string,
+): Promise<Car> => {
+  try {
+    // Swagger에 따라 Request Body는 nickname 문자열만 보내도록 수정합니다.
+    const response = await axiosInstance.patch<ApiResponse<Car>>(
+      `/cars/${carId}`,
+      nickname,
+    );
+    return response.data.data;
+  } catch (error) {
+    console.error(`Failed to update nickname for car ${carId}:`, error);
     throw error;
   }
 };

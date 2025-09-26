@@ -5,6 +5,8 @@ import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.dto.MemberRequestDto;
 import com.pcarchu.platepay.member.dto.MemberResponseDto;
 import com.pcarchu.platepay.member.service.MemberService;
+import com.pcarchu.platepay.orderHistory.dto.OrderHistoryResponseDto;
+import com.pcarchu.platepay.orderHistory.service.OrderHistoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +21,8 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping(value = "/api/v1/members")
 public class MemberController {
     private final MemberService memberService;
+    private final OrderHistoryService orderHistoryService;
+
     private final ResponseDto responseDto;
 
     @Operation(summary = "회원 단일 조회", description = "회원 단일 조회를 진행합니다.")
@@ -69,6 +73,64 @@ public class MemberController {
         } catch (Exception e) {
             log.error("회원 탈퇴 중 예외 발생", e);
             return responseDto.fail("회원 탈퇴 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "회원 활성화 조회", description = "회원 활성화 여부를 조회합니다.")
+    @GetMapping("/activation")
+    public ResponseEntity<?> getIsActive(@AuthenticationPrincipal Member member) {
+        try {
+
+            return responseDto.success(MemberResponseDto.IsActiveInfo.builder()
+                            .isActive(member.getIsActive())
+                            .build());
+        } catch (Exception e) {
+            log.error("회원 활성화 조회 중 예외 발생", e);
+            return responseDto.fail("회원 활성화 조회 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "회원 활성화 토글", description = "회원 활성화를 토글합니다.")
+    @PatchMapping("/activation")
+    public ResponseEntity<?> toggleIsActive(@AuthenticationPrincipal Member member) {
+        try {
+            Boolean isActive = member.getIsActive();
+
+            if (isActive) {
+                // 활성화에서 비활성화로 변경되는 경우
+                // 주문중인 상품이 있으면 비활성화 불가능
+                OrderHistoryResponseDto.PaymentHistoryInfo info = orderHistoryService.getActiveUnpaidHistory(member);
+
+                if (info != null && !info.getOrders().isEmpty()) {
+                    return responseDto.fail("활성화 상태를 변경할 수 없습니다. 미결제 주문이 존재합니다.", HttpStatus.CONFLICT);
+                }
+            }
+
+            Member updatedMember = memberService.toggleIsActive(member).orElseThrow(
+                    () -> new RuntimeException("해당 유저가 없습니다.")
+            );
+
+            return responseDto.success(MemberResponseDto.IsActiveInfo.builder()
+                    .isActive(updatedMember.getIsActive())
+                    .build());
+        } catch (Exception e) {
+            log.error("회원 활성화 토글 중 예외 발생", e);
+            return responseDto.fail("회원 활성화 토글 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "결제 비밀번호 입력 검증", description = "키오스크에서 결제 비밀번호를 입력했을 때 맞는지 검증합니다.")
+    @PostMapping("/password-validation")
+    public ResponseEntity<?> validatePayPassword(@RequestBody MemberRequestDto.ValidatePayPassword validatePayPassword) {
+        try {
+            Boolean res = memberService.validatePassword(validatePayPassword);
+
+            return responseDto.success(MemberResponseDto.PWDValidationInfo.builder()
+                            .result(res)
+                            .build());
+        } catch (Exception e) {
+            log.error("결제 비밀번호 입력 검증 중 예외 발생", e);
+            return responseDto.fail("결제 비밀번호 입력 검증 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }

@@ -1,6 +1,6 @@
 package com.pcarchu.platepay.common.service.token;
 
-import com.pcarchu.platepay.common.domain.token.RefreshToken;
+import com.pcarchu.platepay.token.domain.entity.RefreshToken;
 
 import java.util.Optional;
 
