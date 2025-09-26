@@ -23,7 +23,7 @@ public class CarRepositoryImpl implements CarRepository {
 
 	@Override
 	public Optional<Car> findByUid(Long uid) {
-		return carRepositoryJpa.findByIdAndStatusIsTrue(uid);
+		return carRepositoryJpa.findByCarUidAndStatusIsTrue(uid);
 	}
 
 	@Override
