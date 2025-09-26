@@ -186,7 +186,7 @@ public class MemberController {
 
     @Operation(summary = "얼굴 인식 등록", description = "결제할 때 사용할 얼굴 인식을 등록합니다.")
     @PostMapping(value = "/face-upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> uploadFace(@AuthenticationPrincipal Member member, @RequestParam("file") MultipartFile faceimg) {
+    public ResponseEntity<?> uploadFace(@AuthenticationPrincipal Member member, @RequestPart("file") MultipartFile faceimg) {
         try {
             log.info("[uploadFace] faceimg = {}", faceimg);
             Boolean res = memberService.uploadFace(member, faceimg);
