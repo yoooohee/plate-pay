@@ -95,10 +95,12 @@ public class AccountController {
     @GetMapping("/{accountId}/stats")
     public ResponseEntity<?> getAccountStats(
         @AuthenticationPrincipal Member loginMember,
-        @PathVariable Long accountId) {
+        @PathVariable Long accountId,
+        @RequestParam int year,
+        @RequestParam int month) {
         try {
             // 서비스 호출
-            List<AccountResponseDto.StoreTypeUsage> stats = accountService.getAccountUsageStats(loginMember,accountId);
+            List<AccountResponseDto.StoreTypeUsage> stats = accountService.getAccountUsageStats(loginMember,accountId,year,month);
             return responseDto.success(stats, "계좌별 통계 조회 성공", HttpStatus.OK);
         } catch (EntityNotFoundException e) {
             return responseDto.fail(e.getMessage(), HttpStatus.NOT_FOUND);
