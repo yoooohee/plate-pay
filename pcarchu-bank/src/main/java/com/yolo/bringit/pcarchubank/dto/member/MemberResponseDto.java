@@ -14,7 +14,6 @@ public class MemberResponseDto {
         private String nickname;
         private String email;
         private String phoneNum;
-        private String loginType;
-        private Boolean isActive;
+        private String userKey;
     }
 }

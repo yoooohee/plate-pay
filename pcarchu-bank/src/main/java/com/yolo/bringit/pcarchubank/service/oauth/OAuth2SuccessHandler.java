@@ -44,8 +44,8 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                 .nickname(member.getNickname())
                 .email(member.getEmail())
                 .phoneNum(member.getPhoneNum())
-                .loginType(member.getLoginType())
-                .isActive(member.getIsActive())
+                .userKey(member.getUserKey())
+                .userKey(member.getUserKey())
                 .build());
 
         if (tokenInfo == null) {

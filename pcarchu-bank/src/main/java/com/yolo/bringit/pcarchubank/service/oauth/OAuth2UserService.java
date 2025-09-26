@@ -1,10 +1,13 @@
 package com.yolo.bringit.pcarchubank.service.oauth;
 
 import com.yolo.bringit.pcarchubank.domain.Member;
+import com.yolo.bringit.pcarchubank.dto.member.MemberResponseDto;
 import com.yolo.bringit.pcarchubank.repository.member.MemberRepository;
 import com.yolo.bringit.pcarchubank.security.dto.CustomOAuth2User;
+import com.yolo.bringit.pcarchubank.util.BankUtil;
 import com.yolo.bringit.pcarchubank.util.SsafyUtil;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
@@ -18,11 +21,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OAuth2UserService extends DefaultOAuth2UserService  {
     private final MemberRepository memberRepository;
     private final SsafyUtil ssafyUtil;
+    private final BankUtil bankUtil;
 
     @Override
     public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
@@ -78,28 +83,28 @@ public class OAuth2UserService extends DefaultOAuth2UserService  {
         String safeRegistrationId = registrationId;
         String safeEmail = email;
 
-        Optional<Member> member = memberRepository.findByEmail(email);
+        MemberResponseDto.MemberInfo memberInfo = bankUtil.getMemberByEmail(email);
 
-        if (member.isEmpty()) { // 회원가입
-            Map resMap = ssafyUtil.createAccount(email);
+        log.info("[OAuth2UserService] Bank에서 조회된 MemberInfo = {}", memberInfo.getEmail());
 
-            if (resMap == null) {
-                resMap = ssafyUtil.searchAccount(email);
-
-                String userKey = resMap != null ? (String) resMap.get("userKey") : null;
-            } else {
-                // todo
-            }
-
-        }
+        Member member = Member.builder()
+                .name(memberInfo.getName())
+                .nickname(memberInfo.getNickname())
+                .email(memberInfo.getEmail())
+                .phoneNum(memberInfo.getPhoneNum())
+                .loginType(safeRegistrationId)
+                .isActive(true)
+                .userKey(memberInfo.getUserKey())
+                .roles(List.of("ROLE_USER"))
+                .build();
 
         List<GrantedAuthority> authorities = AuthorityUtils.createAuthorityList("ROLE_USER");
 
         Map<String, Object> mergedAttributes = new HashMap<>(raw);
         mergedAttributes.put("normalized", normalized);
-        mergedAttributes.put("loginType", registrationId);
+        mergedAttributes.put("userKey", memberInfo.getUserKey());
 
-        return new CustomOAuth2User(authorities, mergedAttributes, nameAttributeKey, member.get());
+        return new CustomOAuth2User(authorities, mergedAttributes, nameAttributeKey, member);
     }
 
     private String strOrNull(Object o) {

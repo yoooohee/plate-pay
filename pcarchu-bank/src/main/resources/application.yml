@@ -61,3 +61,7 @@ ssafy:
   api:
     key: ${SSAFY_FINANCIAL_KEY}
     url: https://finopenapi.ssafy.io
+
+platepay:
+  api:
+    url: http://j13c108.p.ssafy.io:8080

@@ -1,8 +1,10 @@
 package com.yolo.bringit.pcarchubank.security.filter;
 
 import com.yolo.bringit.pcarchubank.domain.Member;
+import com.yolo.bringit.pcarchubank.dto.member.MemberResponseDto;
 import com.yolo.bringit.pcarchubank.repository.member.MemberRepository;
 import com.yolo.bringit.pcarchubank.security.provider.TokenProvider;
+import com.yolo.bringit.pcarchubank.util.BankUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -22,6 +24,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.List;
 
 @Slf4j
 @Component
@@ -29,6 +32,7 @@ import java.util.Arrays;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final MemberRepository memberRepository;
     private final TokenProvider tokenProvider;
+    private final BankUtil bankUtil;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
@@ -38,7 +42,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (StringUtils.hasText(token) && !token.equalsIgnoreCase("null")) {
                 if (tokenProvider.validateToken(token)) {
                     String email = tokenProvider.validateAndGetEmail(token);
-                    Member member = memberRepository.findByEmail(email).orElse(null);
+                    MemberResponseDto.MemberInfo memberInfo = bankUtil.getMemberByEmail(email);
+
+                    Member member = Member.builder()
+                            .name(memberInfo.getName())
+                            .nickname(memberInfo.getNickname())
+                            .email(memberInfo.getEmail())
+                            .phoneNum(memberInfo.getPhoneNum())
+                            .isActive(true)
+                            .userKey(memberInfo.getUserKey())
+                            .roles(List.of("ROLE_USER"))
+                            .build();
+
                     if (member != null) {
                         UsernamePasswordAuthenticationToken auth =
                                 new UsernamePasswordAuthenticationToken(

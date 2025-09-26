@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 public class BankResponseDto {
 
     @Builder
@@ -36,4 +38,16 @@ public class BankResponseDto {
         private String transactionAfterBalance;
         private String transactionSummary;
     }
+
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PlatepayResponse<T> {
+        private int state;
+        private String result;
+        private String message;
+        private T data;
+        private List<String> error;
+    }
+
 }

@@ -4,12 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.yolo.bringit.pcarchubank.dto.member.MemberResponseDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.*;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponents;
@@ -30,6 +29,8 @@ public class BankUtil {
     private String ssafyUrl;
     @Value("${ssafy.api.key}")
     private String key;
+    @Value("${platepay.api.url}")
+    private String platepayUrl;
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final DateTimeFormatter DATE8 = DateTimeFormatter.ofPattern("yyyyMMdd");
@@ -232,4 +233,38 @@ public class BankUtil {
         return Collections.emptyList();
     }
 
+    public MemberResponseDto.MemberInfo getMemberByEmail(String email) {
+        RestTemplate restTemplate = new RestTemplate();
+        try {
+            UriComponents uri = UriComponentsBuilder
+                    .fromHttpUrl(platepayUrl + "/api/v1/members/bank")
+                    .queryParam("email", email)
+                    .build()
+                    .encode();
+
+            ResponseEntity<BankResponseDto.PlatepayResponse<MemberResponseDto.MemberInfo>> response =
+                    restTemplate.exchange(
+                            uri.toUri(),
+                            HttpMethod.GET,
+                            null,
+                            new ParameterizedTypeReference<BankResponseDto.PlatepayResponse<MemberResponseDto.MemberInfo>>() {}
+                    );
+
+
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                BankResponseDto.PlatepayResponse<MemberResponseDto.MemberInfo> body = response.getBody();
+
+                if (body.getData() != null) {
+                    return body.getData();
+                } else {
+                    throw new RuntimeException("platepay 응답에 data가 없습니다.");
+                }
+            } else {
+                throw new RuntimeException("platepay 응답 실패 - status: " + response.getStatusCode());
+            }
+        } catch (Exception e) {
+            log.error("getMemberByEmail error: {}", e.getMessage());
+            throw new RuntimeException("platepay 회원 조회 실패", e);
+        }
+    }
 }
