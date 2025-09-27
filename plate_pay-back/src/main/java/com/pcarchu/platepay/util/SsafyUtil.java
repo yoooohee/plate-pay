@@ -56,7 +56,6 @@ public class SsafyUtil {
         return header;
     }
 
-
     public Map<String, String> createAccount(String userId) {
         try {
             RestTemplate restTemplate = new RestTemplate();

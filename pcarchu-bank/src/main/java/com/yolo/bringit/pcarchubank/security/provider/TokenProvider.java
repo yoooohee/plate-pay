@@ -1,6 +1,6 @@
 package com.yolo.bringit.pcarchubank.security.provider;
 
-import com.yolo.bringit.pcarchubank.domain.Member;
+import com.yolo.bringit.pcarchubank.dto.member.MemberResponseDto;
 import com.yolo.bringit.pcarchubank.dto.token.TokenResponseDto;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -31,7 +31,7 @@ public class TokenProvider {
         long now = (new Date()).getTime();
         Date accessTokenExpiresIn = new Date(now + ACCESS_TOKEN_EXPIRE_TIME);
 
-        Member member = (Member) authentication.getPrincipal();
+        MemberResponseDto.MemberInfo member = (MemberResponseDto.MemberInfo) authentication.getPrincipal();
 
         String accessToken = Jwts.builder()
                 .signWith(SignatureAlgorithm.HS512, key)
@@ -57,11 +57,11 @@ public class TokenProvider {
                 .build();
     }
 
-    public TokenResponseDto.TokenInfo generateOAuthTokens(Member member) {
+    public TokenResponseDto.TokenInfo generateOAuthTokens(MemberResponseDto.MemberInfo member) {
 
         long now = (new Date()).getTime();
 
-        String authorities = String.join(",", member.getRoles());
+        String authorities = "ROLE_USER";
         Date accessTokenExpiresIn = new Date(now + ACCESS_TOKEN_EXPIRE_TIME);
 
         String accessToken = Jwts.builder()
@@ -88,10 +88,8 @@ public class TokenProvider {
                 .build();
     }
 
-    public String generateAccessToken(Member member) {
-        String authorities = member.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .collect(Collectors.joining(","));
+    public String generateAccessToken(MemberResponseDto.MemberInfo member) {
+        String authorities = "ROLE_USER";
 
         long now = (new Date()).getTime();
         Date accessTokenExpiresIn = new Date(now + ACCESS_TOKEN_EXPIRE_TIME);

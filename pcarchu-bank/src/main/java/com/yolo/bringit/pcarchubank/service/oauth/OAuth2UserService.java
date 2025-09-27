@@ -1,8 +1,6 @@
 package com.yolo.bringit.pcarchubank.service.oauth;
 
-import com.yolo.bringit.pcarchubank.domain.Member;
 import com.yolo.bringit.pcarchubank.dto.member.MemberResponseDto;
-import com.yolo.bringit.pcarchubank.repository.member.MemberRepository;
 import com.yolo.bringit.pcarchubank.security.dto.CustomOAuth2User;
 import com.yolo.bringit.pcarchubank.util.BankUtil;
 import com.yolo.bringit.pcarchubank.util.SsafyUtil;
@@ -19,13 +17,11 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class OAuth2UserService extends DefaultOAuth2UserService  {
-    private final MemberRepository memberRepository;
     private final SsafyUtil ssafyUtil;
     private final BankUtil bankUtil;
 
@@ -87,15 +83,12 @@ public class OAuth2UserService extends DefaultOAuth2UserService  {
 
         log.info("[OAuth2UserService] Bank에서 조회된 MemberInfo = {}", memberInfo.getEmail());
 
-        Member member = Member.builder()
+        MemberResponseDto.MemberInfo member = MemberResponseDto.MemberInfo.builder()
                 .name(memberInfo.getName())
                 .nickname(memberInfo.getNickname())
                 .email(memberInfo.getEmail())
                 .phoneNum(memberInfo.getPhoneNum())
-                .loginType(safeRegistrationId)
-                .isActive(true)
                 .userKey(memberInfo.getUserKey())
-                .roles(List.of("ROLE_USER"))
                 .build();
 
         List<GrantedAuthority> authorities = AuthorityUtils.createAuthorityList("ROLE_USER");
