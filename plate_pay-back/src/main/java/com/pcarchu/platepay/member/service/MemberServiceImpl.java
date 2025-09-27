@@ -95,7 +95,7 @@ public class MemberServiceImpl implements MemberService {
                 () -> new RuntimeException("차량이 존재하지 않습니다.")
         );
 
-        log.info("비밀 번호 검증");
+        log.info("비밀 번호 검증 {} : {}", validatePayPassword.getPassword(), car.getMember().getPayPwd());
         if (passwordEncoder.matches(validatePayPassword.getPassword(), car.getMember().getPayPwd())) {
             return true;
         }
