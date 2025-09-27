@@ -158,6 +158,7 @@ public class MemberController {
     @PostMapping("/password-validation")
     public ResponseEntity<?> validatePayPassword(@RequestBody MemberRequestDto.ValidatePayPassword validatePayPassword) {
         try {
+            log.info("비밀번호 검증 시작");
             Boolean res = memberService.validatePassword(validatePayPassword);
 
             return responseDto.success(MemberResponseDto.PWDValidationInfo.builder()

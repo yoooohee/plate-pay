@@ -85,14 +85,17 @@ public class MemberServiceImpl implements MemberService {
     @Transactional
     public Boolean validatePassword(MemberRequestDto.ValidatePayPassword validatePayPassword) {
         // storeId를 이용해 1차 검증
+        log.info("유효 매장 검증");
         storeRepository.findById(validatePayPassword.getStoreId()).orElseThrow(
                 () -> new RuntimeException("해당 제휴 매장이 존재하지 않습니다.")
         );
 
+        log.info("유효 차량 검증");
         Car car = carRepository.findByPlateNum(validatePayPassword.getPlateNum()).orElseThrow(
                 () -> new RuntimeException("차량이 존재하지 않습니다.")
         );
 
+        log.info("비밀 번호 검증");
         if (passwordEncoder.matches(validatePayPassword.getPassword(), car.getMember().getPayPwd())) {
             return true;
         }
