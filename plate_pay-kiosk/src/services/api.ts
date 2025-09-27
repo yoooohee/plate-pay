@@ -44,6 +44,7 @@ export const searchCarsByLastDigits = async (
     lastDigits: string,
     parkingLotId: number = 1
 ): Promise<CarSearchResponse> => {
+  console.log(`[API CALL] searchCarsByLastDigits 호출됨. lastDigits: ${lastDigits}, parkingLotId: ${parkingLotId}`);
   try {
     const response = await fetch(
         `${API_BASE_URL}/api/v1/plate-pays/${parkingLotId}/${encodeURIComponent(lastDigits)}`,
@@ -60,7 +61,8 @@ export const searchCarsByLastDigits = async (
     }
 
     const raw = await response.json();
-    console.log("[searchCarsByLastDigits] raw response:", raw);
+    // [개선] JSON.stringify를 사용해 객체 내용을 상세하게 출력
+    console.log("[API RESPONSE] searchCarsByLastDigits 결과:", JSON.stringify(raw, null, 2));
 
     // 변환 로직: state=200 & result="success" → success=true 로 매핑
     return {
@@ -74,7 +76,7 @@ export const searchCarsByLastDigits = async (
       message: raw.message,
     };
   } catch (error) {
-    console.error('차량 검색 API 오류:', error);
+    console.error('[API ERROR] searchCarsByLastDigits 오류:', error);
 
     // 개발용 목업 데이터 (실제 API 연결 전까지 사용)
     return {
@@ -96,6 +98,11 @@ export const orderMenu = async (
     cost: number,
     storeId: number = 1
 ): Promise<PaymentResponse> => {
+  const requestBody = { password, cost, storeId };
+
+  console.log(`[API CALL] orderMenu 호출됨. plateNum: ${plateNum}`);
+  console.log(`  > Request Body:`, JSON.stringify(requestBody, null, 2));
+
   try {
     const response = await fetch(
         `${API_BASE_URL}/api/v1/plate-pays/${encodeURIComponent(plateNum)}`, // ← 인코딩 중요!
@@ -105,7 +112,7 @@ export const orderMenu = async (
             'Content-Type': 'application/json',
             'Accept': 'application/json',
           },
-          body: JSON.stringify({ password, cost, storeId }),
+          body: JSON.stringify(requestBody),
         }
     );
 
@@ -114,13 +121,14 @@ export const orderMenu = async (
       let msg = `HTTP error! status: ${response.status}`;
       try {
         const errBody = await response.json();
+        console.error('[API ERROR] orderMenu 에러 응답:', JSON.stringify(errBody, null, 2));
         if (errBody?.message) msg = errBody.message;
       } catch {}
       return { success: false, message: msg };
     }
 
     const raw = await response.json();
-    console.log('[orderMenu] raw:', raw);
+    console.log('[API RESPONSE] orderMenu 결과 (Raw):', JSON.stringify(raw, null, 2));
 
     // 백엔드 케이스 A) ResponseDto 포맷: { state, result, message, data, error }
     if (raw && typeof raw === 'object' && 'state' in raw) {
@@ -149,7 +157,7 @@ export const orderMenu = async (
       errorCode: raw?.errorCode,
     };
   } catch (error) {
-    console.error('결제 API 오류:', error);
+    console.error('[API ERROR] orderMenu 오류:', error);
     return {
       success: false,
       message: '결제 처리 중 오류가 발생했습니다.',

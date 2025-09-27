@@ -23,6 +23,16 @@ const FaceRecognition = () => {
 
   // origin/AI/IOT 브랜치의 백엔드 통신 로직을 가져옵니다.
   const sendFaceToAPI = useCallback(async (imageData: string) => {
+    const orderDetails = { 
+      storeId: 1, 
+      carNumber: state.carNumber, 
+      cost: totalAmount 
+    };
+    
+    console.log(`[API CALL] sendFaceToAPI 호출됨.`);
+    console.log(`  > 전송될 이미지 데이터 길이:`, imageData.length);
+    console.log(`  > 전송될 주문 정보 (orderMenuRequest):`, JSON.stringify(orderDetails, null, 2));
+
     try {
       const byteString = atob(imageData.split(',')[1]);
       const mimeString = imageData.split(',')[0].split(':')[1].split(';')[0];
@@ -37,7 +47,7 @@ const FaceRecognition = () => {
       formData.append(
         "orderMenuRequest",
         new Blob(
-          [JSON.stringify({ storeId: 1, carNumber: state.carNumber, cost: totalAmount })],
+          [JSON.stringify(orderDetails)],
           { type: "application/json" }
         )
       );
@@ -47,9 +57,10 @@ const FaceRecognition = () => {
         { method: "POST", body: formData }
       );
       const result = await response.json();
+      console.log(`[API RESPONSE] sendFaceToAPI 결과: status=${response.status}, ok=${response.ok}, body=`, result);
       return response.ok && result === true;
     } catch (error) {
-      console.error("API 호출 오류:", error);
+      console.error("[API ERROR] sendFaceToAPI 오류:", error);
       return false;
     }
   }, [state.carNumber, totalAmount]);
