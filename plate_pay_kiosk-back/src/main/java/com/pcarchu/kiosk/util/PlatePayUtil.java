@@ -122,8 +122,19 @@ public class PlatePayUtil {
             ResponseEntity<String> response = restTemplate.postForEntity(uri.toUri(), requestEntity, String.class);
 
             log.info("[compareFace] 응답 상태코드 = {}", response.getStatusCode());
+            log.info("[compareFace] 응답 바디 = {}", response.getBody());
 
-            return response.getStatusCode().is2xxSuccessful();
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                ObjectMapper mapper = new ObjectMapper();
+                JsonNode root = mapper.readTree(response.getBody());
+
+                boolean result = root.path("data").path("result").asBoolean(false);
+                log.info("[compareFace] data.result 값 = {}", result);
+
+                return result;
+            } else {
+                return false;
+            }
         } catch (Exception e) {
             log.error("compareFace error: {}", e.getMessage(), e);
             return false;
