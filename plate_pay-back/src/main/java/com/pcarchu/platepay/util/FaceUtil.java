@@ -133,9 +133,15 @@ public class FaceUtil {
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 Map<String, Object> result = response.getBody();
-                Object match = result.get("match");
-                log.info("[compareFace] match 값 = {}", match);
-                return (Boolean) match;
+
+                // 응답 로그 확인
+                log.info("[compareFace] result map = {}", result);
+
+                // 서버에서 내려주는 키 이름에 맞게 가져오기
+                Object samePerson = result.get("is_same_person");
+                log.info("[compareFace] is_same_person 값 = {}", samePerson);
+
+                return samePerson != null && Boolean.parseBoolean(samePerson.toString());
             } else {
                 log.error("compareFace failed: status={}, body={}",
                         response.getStatusCode(), response.getBody());
