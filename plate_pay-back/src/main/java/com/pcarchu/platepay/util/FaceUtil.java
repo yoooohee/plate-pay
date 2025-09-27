@@ -77,6 +77,7 @@ public class FaceUtil {
         try {
             RestTemplate restTemplate = new RestTemplate();
 
+            // 파일 파트 헤더 생성
             HttpHeaders fileHeaders = new HttpHeaders();
             String ct = (image.getContentType() != null) ? image.getContentType() : MediaType.APPLICATION_OCTET_STREAM_VALUE;
             fileHeaders.setContentType(MediaType.parseMediaType(ct));
@@ -93,12 +94,21 @@ public class FaceUtil {
                     return (image.getOriginalFilename() != null) ? image.getOriginalFilename() : "upload";
                 }
             };
+
             HttpEntity<Resource> filePart = new HttpEntity<>(fileResource, fileHeaders);
 
+            log.info("[compareFace] 업로드 파일 이름 = {}", fileResource.getFilename());
+            log.info("[compareFace] 업로드 파일 Content-Type = {}", ct);
+            log.info("[compareFace] 업로드 파일 크기(byte) = {}", image.getSize());
+
+            // base64 파트
             HttpHeaders base64Headers = new HttpHeaders();
             base64Headers.setContentType(MediaType.TEXT_PLAIN);
             HttpEntity<String> base64Part = new HttpEntity<>(base64, base64Headers);
 
+            log.info("[compareFace] Base64 문자열 길이 = {}", (base64 != null ? base64.length() : 0));
+
+            // 전체 multipart body
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
             body.add("file", filePart);
             body.add("base64_text", base64Part);
@@ -108,16 +118,24 @@ public class FaceUtil {
 
             HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 
+            log.info("[compareFace] 요청 URL = {}", faceUrl + "/api/v1/face/compare");
+            log.info("[compareFace] 요청 Content-Type = {}", headers.getContentType());
+
+            // API 호출
             ResponseEntity<Map> response = restTemplate.postForEntity(
                     faceUrl + "/api/v1/face/compare",
                     requestEntity,
                     Map.class
             );
 
+            log.info("[compareFace] 응답 상태코드 = {}", response.getStatusCode());
+            log.info("[compareFace] 응답 바디 = {}", response.getBody());
+
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 Map<String, Object> result = response.getBody();
-                // 서버 응답에서 boolean result 가져오기 (예시)
-                return (Boolean) result.get("match");
+                Object match = result.get("match");
+                log.info("[compareFace] match 값 = {}", match);
+                return (Boolean) match;
             } else {
                 log.error("compareFace failed: status={}, body={}",
                         response.getStatusCode(), response.getBody());
@@ -129,4 +147,5 @@ public class FaceUtil {
             return false;
         }
     }
+
 }

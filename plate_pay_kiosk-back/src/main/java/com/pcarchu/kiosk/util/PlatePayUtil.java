@@ -15,6 +15,8 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -75,10 +77,16 @@ public class PlatePayUtil {
             ResponseEntity<String> response = restTemplate.postForEntity(uri.toUri(), httpEntity, String.class);
 
             log.info("[validatePayPassword] 응답 상태코드 = {}", response.getStatusCode());
+            log.info("[validatePayPassword] 응답 바디 = {}", response.getBody());
 
-            return response.getStatusCode().is2xxSuccessful();
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                ObjectMapper mapper = new ObjectMapper();
+                JsonNode root = mapper.readTree(response.getBody());
+                return root.path("data").path("result").asBoolean(false); // result 없으면 기본 false
+            }
+            return false;
         } catch (Exception e) {
-            log.error("validatePayPassword error: {}", e.getMessage());
+            log.error("validatePayPassword error: {}", e.getMessage(), e);
             return false;
         }
     }

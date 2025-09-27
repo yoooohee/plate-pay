@@ -133,10 +133,12 @@ public class MemberServiceImpl implements MemberService {
     @Transactional
     public Boolean validateFace(MemberRequestDto.ValidateFace validateFace, MultipartFile compface) {
 
+        log.info("제휴 매장 확인");
         storeRepository.findById(validateFace.getStoreId()).orElseThrow(
                 () -> new RuntimeException("해당 제휴 매장이 존재하지 않습니다.")
         );
 
+        log.info("차량 확인 = {}",  validateFace.getPlateNum());
         Car car = carRepository.findByPlateNum(validateFace.getPlateNum()).orElseThrow(
                 () -> new RuntimeException("차량이 존재하지 않습니다.")
         );
@@ -146,6 +148,7 @@ public class MemberServiceImpl implements MemberService {
             throw new RuntimeException("해당 차량 소유자의 얼굴 데이터가 존재하지 않습니다.");
         }
 
+        log.info("얼굴 비교 시작");
         // faceImg 꺼내서 비교
         String base64 = member.getFaceImg();
         Boolean match = faceUtil.compareFace(compface, base64);
