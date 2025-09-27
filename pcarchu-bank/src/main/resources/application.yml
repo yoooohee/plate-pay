@@ -64,4 +64,4 @@ ssafy:
 
 platepay:
   api:
-    url: https://j13c108.p.ssafy.io:8080
+    url: https://j13c108.p.ssafy.io

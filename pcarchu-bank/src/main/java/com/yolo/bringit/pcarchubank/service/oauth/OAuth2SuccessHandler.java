@@ -2,7 +2,6 @@ package com.yolo.bringit.pcarchubank.service.oauth;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.yolo.bringit.pcarchubank.domain.Member;
 import com.yolo.bringit.pcarchubank.dto.member.MemberResponseDto;
 import com.yolo.bringit.pcarchubank.dto.token.TokenResponseDto;
 import com.yolo.bringit.pcarchubank.security.dto.CustomOAuth2User;
@@ -11,6 +10,7 @@ import io.micrometer.common.util.StringUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
@@ -21,6 +21,9 @@ import java.io.IOException;
 @Component
 @RequiredArgsConstructor
 public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
+    @Value("${OAUTH_REDIRECT_HOST}")
+    private String host;
+
     private final TokenProvider tokenProvider;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -34,7 +37,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                                         HttpServletResponse response,
                                         Authentication authentication) throws IOException {
         CustomOAuth2User customUser = (CustomOAuth2User) authentication.getPrincipal();
-        Member member = customUser.getMember();
+        MemberResponseDto.MemberInfo member = customUser.getMember();
 
         TokenResponseDto.TokenInfo tokenInfo = tokenProvider.generateOAuthTokens(member);
 
@@ -72,6 +75,6 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         ResponseCookie cookie = builder.build();
         response.addHeader("Set-Cookie", cookie.toString());
 
-        response.sendRedirect("http://43.200.176.59:8080/banks/accounts");
+        response.sendRedirect(host + ":8080/banks/accounts");
     }
 }

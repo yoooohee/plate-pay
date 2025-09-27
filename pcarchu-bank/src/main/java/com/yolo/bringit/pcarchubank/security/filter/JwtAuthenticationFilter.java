@@ -1,8 +1,6 @@
 package com.yolo.bringit.pcarchubank.security.filter;
 
-import com.yolo.bringit.pcarchubank.domain.Member;
 import com.yolo.bringit.pcarchubank.dto.member.MemberResponseDto;
-import com.yolo.bringit.pcarchubank.repository.member.MemberRepository;
 import com.yolo.bringit.pcarchubank.security.provider.TokenProvider;
 import com.yolo.bringit.pcarchubank.util.BankUtil;
 import jakarta.servlet.FilterChain;
@@ -12,8 +10,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -23,6 +21,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 
@@ -30,7 +29,9 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
-    private final MemberRepository memberRepository;
+    @Value("${OAUTH_REDIRECT_HOST}")
+    private String host;
+
     private final TokenProvider tokenProvider;
     private final BankUtil bankUtil;
 
@@ -44,14 +45,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     String email = tokenProvider.validateAndGetEmail(token);
                     MemberResponseDto.MemberInfo memberInfo = bankUtil.getMemberByEmail(email);
 
-                    Member member = Member.builder()
+                    MemberResponseDto.MemberInfo member = MemberResponseDto.MemberInfo.builder()
                             .name(memberInfo.getName())
                             .nickname(memberInfo.getNickname())
                             .email(memberInfo.getEmail())
                             .phoneNum(memberInfo.getPhoneNum())
-                            .isActive(true)
                             .userKey(memberInfo.getUserKey())
-                            .roles(List.of("ROLE_USER"))
                             .build();
 
                     if (member != null) {
@@ -59,20 +58,38 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                 new UsernamePasswordAuthenticationToken(
                                         member,
                                         null,
-                                        member.getAuthorities()
+                                        null
                                 );
                         auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                         SecurityContext context = SecurityContextHolder.createEmptyContext();
                         context.setAuthentication(auth);
                         SecurityContextHolder.setContext(context);
                     } else {
+                        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from("access_token", "")
+                                .maxAge(Duration.ZERO)
+                                .path("/")
+                                .httpOnly(true);
+
+                        ResponseCookie atkCookie = builder.build();
+                        response.addHeader("Set-Cookie", atkCookie.toString());
+
+                        response.sendRedirect(host + ":8080/auths/login");
                         // 사용자 없음: 401 처리(선택)
-                        unauthorized(response, "User not found");
+                        // unauthorized(response, "User not found");
                         return;
                     }
                 } else {
+                    ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from("access_token", "")
+                            .maxAge(Duration.ZERO)
+                            .path("/")
+                            .httpOnly(true);
+
+                    ResponseCookie atkCookie = builder.build();
+                    response.addHeader("Set-Cookie", atkCookie.toString());
+
+                    response.sendRedirect(host + ":8080/auths/login");
                     // 사용자 없음: 401 처리(선택)
-                    unauthorized(response, "User not found");
+                    // unauthorized(response, "User not found");
                     return;
                 }
             }

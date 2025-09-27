@@ -1,6 +1,6 @@
 package com.yolo.bringit.pcarchubank.controller;
 
-import com.yolo.bringit.pcarchubank.domain.Member;
+import com.yolo.bringit.pcarchubank.dto.member.MemberResponseDto;
 import com.yolo.bringit.pcarchubank.service.BankService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,14 +16,14 @@ public class BankController {
     private final BankService bankService;
 
     @GetMapping("/accounts")
-    public String viewAccounts(@AuthenticationPrincipal Member loginMember, Model model) {
+    public String viewAccounts(@AuthenticationPrincipal MemberResponseDto.MemberInfo loginMember, Model model) {
         model.addAttribute("accounts", bankService.getAccounts(loginMember.getUserKey()));
         model.addAttribute("memberName", loginMember.getName());
         return "bank/accounts"; // templates/bank/accounts.html
     }
 
     @GetMapping("/histories/{accountNo}")
-    public String viewHistories(@AuthenticationPrincipal Member loginMember,
+    public String viewHistories(@AuthenticationPrincipal MemberResponseDto.MemberInfo loginMember,
                                 @PathVariable String accountNo,
                                 Model model) {
         model.addAttribute("histories", bankService.getHistories(loginMember.getUserKey(), accountNo));
@@ -37,7 +37,7 @@ public class BankController {
     }
 
     @PostMapping("/create")
-    public String createAccount(@AuthenticationPrincipal Member loginMember) {
+    public String createAccount(@AuthenticationPrincipal MemberResponseDto.MemberInfo loginMember) {
         bankService.createAccount(loginMember.getUserKey());
         return "redirect:/banks/accounts";
     }
