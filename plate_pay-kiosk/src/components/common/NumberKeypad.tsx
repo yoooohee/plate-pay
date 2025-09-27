@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import styles from './NumberKeypad.module.css'; // CSS 모듈 import
 
 interface NumberKeypadProps {
   onNumberClick: (number: string) => void;
@@ -22,17 +23,15 @@ export default function NumberKeypad({
   useEffect(() => {
     const numbers = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
     if (randomize) {
-      // Fisher-Yates shuffle algorithm for better randomization
       for (let i = numbers.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
       }
     }
-    // Create 3x4 grid layout
     const newKeys = [
         ...numbers.slice(0, 9),
-        '←', // Backspace
-        numbers[9], // 0
+        '←',
+        numbers[9],
         submitLabel
     ];
     setKeys(newKeys);
@@ -49,21 +48,23 @@ export default function NumberKeypad({
     }
   };
 
+  // CSS 모듈 클래스 이름을 반환하도록 수정
   const getSpecialKeyClass = (key: string) => {
-    if (key === submitLabel) return 'keypad-submit-button';
-    if (key === '←') return 'keypad-action-button';
-    return 'keypad-button';
+    if (key === submitLabel) return styles.keypadSubmitButton;
+    if (key === '←') return styles.keypadActionButton;
+    return styles.keypadButton;
   }
 
   return (
-    <div className="number-keypad">
-      <div className="keypad-grid">
+    // 전역 클래스 이름 대신 CSS 모듈 스타일 적용
+    <div className={styles.numberKeypad}>
+      <div className={styles.keypadGrid}>
         {keys.map((key, index) => (
           <button
             key={index}
             onClick={() => key && handleKeyClick(key)}
             disabled={key === submitLabel && isSubmitDisabled}
-            className={key ? getSpecialKeyClass(key) : 'keypad-empty'}
+            className={key ? getSpecialKeyClass(key) : styles.keypadEmpty}
           >
             {key}
           </button>
