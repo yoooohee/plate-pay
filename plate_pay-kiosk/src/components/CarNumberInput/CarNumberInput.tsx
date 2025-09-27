@@ -76,9 +76,9 @@ export default function CarNumberInput() {
           onNumberClick={handleNumberClick}
           onBackspace={handleBackspace}
           onSubmit={handleSubmit}
-          submitLabel={state.isLoadingCars ? "검색중..." : "다음"}
-          maxLength={4}
-          currentValue={carNumber}
+          submitLabel={state.isLoadingCars ? "검색중..." : "입력"}
+          isSubmitDisabled={carNumber.length !== 4 || state.isLoadingCars}
+          randomize={false}
         />
 
         <div className="car-number-summary">
@@ -87,7 +87,7 @@ export default function CarNumberInput() {
             <span className="total-amount">{getTotalAmount().toLocaleString()}원</span>
           </div>
         </div>
-
+        
         <div className="car-number-actions">
           <button
             className="action-button back-button"

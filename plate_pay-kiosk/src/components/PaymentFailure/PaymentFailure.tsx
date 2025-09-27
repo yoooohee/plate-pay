@@ -1,83 +1,46 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useApp } from '../../contexts/AppContext';
+import styles from './PaymentFailure.module.css';
 
-interface PaymentFailureProps {
-  errorMessage?: string;
-}
-
-export default function PaymentFailure({ errorMessage }: PaymentFailureProps) {
+const PaymentFailure = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { state } = useApp();
 
-  const finalErrorMessage = errorMessage || location.state?.errorMessage || "결제에 실패했습니다.";
+  // 이전 페이지에서 전달된 state에서 에러 메시지를 가져옵니다.
+  // 메시지가 없으면 기본 메시지를 사용합니다.
+  const errorMessage = location.state?.message || '알 수 없는 오류로 결제에 실패했습니다.';
 
-  const getTotalAmount = () => {
-    return state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
-  };
-
-  const handleRetry = () => {
-    navigate('/payment-password');
-  };
-
-  const handleGoHome = () => {
-    navigate('/');
-  };
-
-  const handleChangePayment = () => {
-    navigate('/payment-method');
+  const handleConfirm = () => {
+    // 실패 원인에 따라 적절한 페이지로 이동 (예시 로직)
+    // 실제로는 더 복잡한 로직이 필요할 수 있습니다.
+    if (errorMessage.includes('비밀번호')) {
+      navigate('/payment-password');
+    } else {
+      navigate('/payment-method');
+    }
   };
 
   return (
-    <div className="payment-failure">
-      <div className="payment-failure-modal">
-        <div className="failure-content">
-          <div className="failure-icon">❌</div>
+    <div className={styles.modalOverlay}>
+      <div className={styles.modalContent}>
+        <svg className={styles.icon} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
 
-          <h2 className="failure-title">결제 실패</h2>
+        <h2 className={styles.title}>결제 실패</h2>
 
-          <p className="failure-message">
-            {finalErrorMessage}
-          </p>
+        <p className={styles.message}>
+          {errorMessage}
+        </p>
 
-          <div className="failure-details">
-            <div className="detail-row">
-              <span>결제 차량</span>
-              <span>{state.carNumber}</span>
-            </div>
-            <div className="detail-row">
-              <span>결제 금액</span>
-              <span className="amount">{getTotalAmount().toLocaleString()}원</span>
-            </div>
-            <div className="detail-row">
-              <span>실패 시간</span>
-              <span>{new Date().toLocaleString()}</span>
-            </div>
-          </div>
-
-          <div className="failure-actions">
-            <button
-              className="failure-button retry-button"
-              onClick={handleRetry}
-            >
-              다시 시도
-            </button>
-            <button
-              className="failure-button change-button"
-              onClick={handleChangePayment}
-            >
-              결제 방법 변경
-            </button>
-            <button
-              className="failure-button home-button"
-              onClick={handleGoHome}
-            >
-              메인 화면으로
-            </button>
-          </div>
+        <div className={styles.actions}>
+          <button onClick={handleConfirm} className={styles.confirmBtn}>
+            확인
+          </button>
         </div>
       </div>
     </div>
   );
-}
+};
+
+export default PaymentFailure;

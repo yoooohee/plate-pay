@@ -1,80 +1,56 @@
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
+import ProgressBar from '../common/ProgressBar';
+import styles from './PaymentSuccess.module.css';
 
-export default function PaymentSuccess() {
+const PaymentSuccess = () => {
+  const { clearCart } = useApp();
   const navigate = useNavigate();
-  const { state, clearCart } = useApp();
+  const location = useLocation();
 
-  const getTotalAmount = () => {
-    return state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
-  };
+  const isCarPay = location.state?.isCarPay || false;
 
-  // 5초 후 자동으로 메인 화면으로 이동
   useEffect(() => {
     const timer = setTimeout(() => {
       clearCart();
       navigate('/');
-    }, 5000);
+    }, 5000); // 5초 후 메인으로 이동
 
     return () => clearTimeout(timer);
   }, [navigate, clearCart]);
 
-  const handleGoHome = () => {
+  const handleComplete = () => {
     clearCart();
     navigate('/');
   };
 
   return (
-    <div className="payment-success">
-      <div className="payment-success-modal">
-        <div className="success-content">
-          <div className="success-icon">✅</div>
+    <div className={styles.modalOverlay}>
+      <div className={styles.modalContent}>
+        {/* 결제 방식과 상관없이 항상 ProgressBar를 표시합니다. */}
+        <ProgressBar currentStep={'payment-complete'} />
 
-          <h2 className="success-title">결제 완료!</h2>
+        <svg className={styles.icon} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
 
-          <p className="success-message">
-            결제가 성공적으로 완료되었습니다.
+        <h2 className={styles.title}>주문 완료!!</h2>
+
+        {isCarPay && (
+          <p className={styles.message}>
+            출차 시 주차비와 함께 결제됩니다.
           </p>
+        )}
 
-          <div className="success-details">
-            <div className="detail-row">
-              <span>결제 차량</span>
-              <span>{state.carNumber}</span>
-            </div>
-            <div className="detail-row">
-              <span>결제 금액</span>
-              <span className="amount">{getTotalAmount().toLocaleString()}원</span>
-            </div>
-            <div className="detail-row">
-              <span>결제 시간</span>
-              <span>{new Date().toLocaleString()}</span>
-            </div>
-          </div>
-
-          <div className="success-items">
-            <h3>주문 내역</h3>
-            {state.cart.map((item) => (
-              <div key={item.product.id} className="success-item">
-                <span>{item.product.name}</span>
-                <span>{item.quantity}개</span>
-                <span>{(item.product.price * item.quantity).toLocaleString()}원</span>
-              </div>
-            ))}
-          </div>
-
-          <p className="auto-redirect">
-            5초 후 자동으로 메인 화면으로 이동합니다.
-          </p>
-
-          <button
-            className="success-button"
-            onClick={handleGoHome}
-          >
-            메인 화면으로
+        <div className={styles.actions}>
+          <button onClick={handleComplete} className={styles.confirmBtn}>
+            완료
           </button>
         </div>
       </div>
     </div>
   );
-}
+};
+
+export default PaymentSuccess;

@@ -2,76 +2,73 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import ProgressBar from '../common/ProgressBar';
+import styles from './CarSelection.module.css'; // CSS 모듈 import
 
-export default function CarSelection() {
+// const carPaySteps = ['결제수단', '차량번호', '차량선택', '인증', '완료']; // 이 줄은 더 이상 필요 없습니다.
+
+const CarSelection = () => {
   const navigate = useNavigate();
   const { state, setCarNumber } = useApp();
-  const [selectedCar, setSelectedCar] = useState<string>('');
+  const [selectedPlate, setSelectedPlate] = useState<string>('');
 
-  const getTotalAmount = () => {
-    return state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
-  };
+  const totalAmount = state.cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
 
-  const handleCarSelect = (carNumber: string) => {
-    setSelectedCar(carNumber);
-    setCarNumber(carNumber);
+  const handleCarSelect = (plateNumber: string) => {
+    setSelectedPlate(plateNumber);
   };
 
   const handleSubmit = () => {
-    if (selectedCar) {
+    if (selectedPlate) {
+      setCarNumber(selectedPlate); // AppContext에 선택된 차량 번호 저장
       navigate('/auth-method');
     }
   };
 
   return (
-    <div className="car-selection">
-      <div className="car-selection-modal">
-        <ProgressBar currentStep="payment-method" />
+    <div className={styles.modalOverlay}>
+      <div className={styles.modalContent}>
+        {/* 
+          ProgressBar가 'payment-method' 단계에 해당한다고 가정하고 수정합니다.
+          이 부분은 현재 ProgressBar의 한계로 인한 임시방편입니다.
+        */}
+        <ProgressBar currentStep={'payment-method'} />
 
-        <h2 className="selection-title">본인 차량을 선택해주세요</h2>
+        <h2 className={styles.title}>본인 차량을 선택해주세요</h2>
 
-        <div className="car-number-header">
-          <span>차량번호</span>
-        </div>
-
-        <div className="car-list">
+        <div className={styles.carList}>
           {state.availableCars.length > 0 ? (
             state.availableCars.map((car) => (
               <button
                 key={car.id}
-                className={`car-item ${selectedCar === car.plateNumber ? 'selected' : ''}`}
+                className={`${styles.carItem} ${selectedPlate === car.plateNumber ? styles.selected : ''}`}
                 onClick={() => handleCarSelect(car.plateNumber)}
               >
-                <div className="car-plate-number">{car.plateNumber}</div>
-                {car.model && <div className="car-model">{car.model}</div>}
-                {car.color && <div className="car-color">{car.color}</div>}
+                {car.plateNumber}
               </button>
             ))
           ) : (
-            <div className="no-cars-message">
+            <div className={styles.noCarsMessage}>
               등록된 차량이 없습니다.
             </div>
           )}
         </div>
 
-        <div className="car-selection-summary">
-          <div className="summary-row">
-            <span>총 결제금액</span>
-            <span className="total-amount">{getTotalAmount().toLocaleString()}원</span>
-          </div>
+        <div className={styles.summary}>
+          <span className={styles.summaryLabel}>총 결제금액</span>
+          <span className={styles.summaryValue}>{totalAmount.toLocaleString()}원</span>
         </div>
 
-        <div className="car-selection-actions">
+        <div className={styles.actions}>
           <button
-            className="action-button back-button"
+            className={`${styles.actionButton} ${styles.backBtn}`}
             onClick={() => navigate('/car-number-input')}
           >
             이전
           </button>
           <button
-            className="action-button submit-button"
+            className={`${styles.actionButton} ${styles.submitBtn}`}
             onClick={handleSubmit}
-            disabled={!selectedCar}
+            disabled={!selectedPlate}
           >
             다음
           </button>
@@ -79,4 +76,6 @@ export default function CarSelection() {
       </div>
     </div>
   );
-}
+};
+
+export default CarSelection;

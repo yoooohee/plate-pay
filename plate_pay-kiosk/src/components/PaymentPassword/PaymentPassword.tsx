@@ -85,8 +85,7 @@ export default function PaymentPassword() {
           onBackspace={handleBackspace}
           onSubmit={handleSubmit}
           submitLabel={isProcessing ? "결제 중..." : "입력"}
-          maxLength={6}
-          currentValue={password}
+          isSubmitDisabled={password.length !== 6 || isProcessing}
           randomize={true}
         />
 
