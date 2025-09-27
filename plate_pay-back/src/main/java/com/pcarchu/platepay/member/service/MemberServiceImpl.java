@@ -97,6 +97,7 @@ public class MemberServiceImpl implements MemberService {
 
         log.info("비밀 번호 검증 {} : {}", validatePayPassword.getPassword(), car.getMember().getPayPwd());
         if (passwordEncoder.matches(validatePayPassword.getPassword(), car.getMember().getPayPwd())) {
+            log.info("비밀번호 검증 성공");
             return true;
         }
 
