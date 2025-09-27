@@ -8,7 +8,7 @@ const PaymentFailure = () => {
 
   // 이전 페이지에서 전달된 state에서 에러 메시지를 가져옵니다.
   // 메시지가 없으면 기본 메시지를 사용합니다.
-  const errorMessage = location.state?.message || '알 수 없는 오류로 결제에 실패했습니다.';
+  const errorMessage = location.state?.message || '비밀번호 인증에 실패하였습니다.';
 
   const handleConfirm = () => {
     // 실패 원인에 따라 적절한 페이지로 이동 (예시 로직)
