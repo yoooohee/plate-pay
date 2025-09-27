@@ -72,6 +72,6 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         ResponseCookie cookie = builder.build();
         response.addHeader("Set-Cookie", cookie.toString());
 
-        response.sendRedirect("http://localhost:8080/banks/accounts");
+        response.sendRedirect("http://43.200.176.59:8080/banks/accounts");
     }
 }
