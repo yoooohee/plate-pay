@@ -225,6 +225,7 @@ spring:
 
 server:
   port: ${SPRING_PORT}
+  forward-headers-strategy: framework
 
 # JWT
 jwt:
@@ -253,7 +254,9 @@ logging:
     org.hibernate.type.descriptor.sql: WARN
     org.elasticsearch.client: DEBUG
     org.springframework.data.elasticsearch.client.WIRE: TRACE
-    org.springframework.security: DEBUG
+    org.springframework.security.web.access: DEBUG
+    org.springframework.security.access: DEBUG
+    org.springframework.security.authentication: DEBUG
 
 management:
   endpoints:
