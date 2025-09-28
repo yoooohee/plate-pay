@@ -31,6 +31,13 @@ spring:
         time_zone: Asia/Seoul
     show-sql: true
 
+  # MULTIPART
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 200MB
+      max-request-size: 215MB
+
   # email
   mail:
     host: smtp.gmail.com
