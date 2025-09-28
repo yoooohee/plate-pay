@@ -94,7 +94,8 @@ public class SecurityConfig {
                 "http://localhost:*",
                 "http://127.0.0.1:*",
                 "http://j13c108.p.ssafy.io:*",
-                "https://j13c108.p.ssafy.io:*"
+                "https://j13c108.p.ssafy.io:*",
+                "https://juchajang-8cud.vercel.app"
         ));
         configuration.setAllowCredentials(false);
         configuration.setAllowedOrigins(Arrays.asList(frontUrl));
