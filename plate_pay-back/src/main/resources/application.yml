@@ -253,6 +253,7 @@ logging:
     org.hibernate.type.descriptor.sql: WARN
     org.elasticsearch.client: DEBUG
     org.springframework.data.elasticsearch.client.WIRE: TRACE
+    org.springframework.security: DEBUG
 
 management:
   endpoints:
