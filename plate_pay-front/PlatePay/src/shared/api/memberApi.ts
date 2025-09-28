@@ -15,8 +15,8 @@ export const getMemberInfo = async (memberUid: number): Promise<MemberInfo> => {
   return response.data;
 };
 
-export const deleteMember = async (memberUid: number): Promise<void> => {
-  await axiosInstance.delete(`/members/${memberUid}`);
+export const deleteMember = async (): Promise<void> => {
+  await axiosInstance.delete(`/members`);
 };
 
 export const updateMemberInfo = async (
