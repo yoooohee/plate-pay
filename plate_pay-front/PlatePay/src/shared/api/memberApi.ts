@@ -90,7 +90,7 @@ export const uploadFaceImage = async (imageUri: string): Promise<{ compressedUri
         800, // 더 작은 크기 (600 → 800으로 증가)
         800,
         'JPEG',
-        65, // 더 낮은 품질 (40 → 65로 향상)
+        65, // 더 낮은 품질 (40 → 65로 향상).
         0,
         undefined,
         false,
