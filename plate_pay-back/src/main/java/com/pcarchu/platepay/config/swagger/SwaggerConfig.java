@@ -37,7 +37,7 @@ public class SwaggerConfig {
             .schemaRequirement("BearerAuth", securityScheme)
             .servers(List.of(
                 new Server()
-                    .url("https://j13c108.p.ssafy.io")
+                    .url("http://localhost:8080")
                     .description("Production server")
             ));
 
