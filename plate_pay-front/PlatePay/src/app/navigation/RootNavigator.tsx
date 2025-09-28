@@ -29,11 +29,11 @@ const theme = {
 export default function RootNavigator() {
   const { isLoggedIn, clearAuthData } = useAuthStore();
 
-  // 앱이 시작될 때마다 인증 정보를 초기화하는 로직 추가
-  useEffect(() => {
-    console.log('[Auth] Clearing all authentication data for testing.');
-    clearAuthData();
-  }, []);
+  // // 앱이 시작될 때마다 인증 정보를 초기화하는 로직 추가
+  // useEffect(() => {
+  //   console.log('[Auth] Clearing all authentication data for testing.');
+  //   clearAuthData();
+  // }, []);
 
   return (
     <NavigationContainer theme={theme}>

@@ -93,7 +93,6 @@ const KakaoLoginScreen = ({ navigation }: AuthScreenProps<'KakaoLogin'>) => {
         ref={webViewRef}
         source={{ uri: kakaoLoginUrl }}
         onMessage={handleMessage}
-        // 페이지 로딩 시마다 스크립트 주입
         injectedJavaScript={scriptToInject}
         onError={syntheticEvent => {
           const { nativeEvent } = syntheticEvent;

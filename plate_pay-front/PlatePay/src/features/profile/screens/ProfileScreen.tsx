@@ -50,13 +50,16 @@ const ProfileScreen = () => {
           text: '탈퇴',
           style: 'destructive',
           onPress: async () => {
-            try {
-              await deleteMember(memberInfo.memberUid);
-              clearAuthData();
-              Alert.alert('성공', '회원 탈퇴가 완료되었습니다.');
-            } catch (error) {
-              console.error('[API ERROR] Failed to delete member:', error);
-              Alert.alert('오류', '회원 탈퇴에 실패했습니다.');
+            if (memberInfo) {
+              try {
+                await deleteMember();
+                Alert.alert('탈퇴 완료', '회원 탈퇴가 완료되었습니다.');
+                clearAuthData();
+                // 로그인 화면으로 이동하는 로직이 필요하다면 여기에 추가
+              } catch (error) {
+                console.error('[API ERROR] Failed to delete member:', error);
+                Alert.alert('오류', '회원 탈퇴에 실패했습니다.');
+              }
             }
           },
         },
