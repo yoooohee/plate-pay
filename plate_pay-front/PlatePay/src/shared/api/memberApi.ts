@@ -50,3 +50,20 @@ export const updateMemberInfo = async (
   // 즉시 반환하여 호출한 쪽에서 스토어를 업데이트하게 합니다.
   return combinedData;
 };
+
+/**
+ * 결제 비밀번호가 올바른지 검증합니다.
+ * @param password 검증할 결제 비밀번호
+ * @returns 비밀번호가 일치하면 true, 그렇지 않으면 false를 반환합니다.
+ */
+export const validatePassword = async (password: string): Promise<boolean> => {
+  try {
+    const response = await axiosInstance.post<{ result: boolean }>('/members/pwd-validation', {
+      password: password,
+    });
+    return response.data.result;
+  } catch (error) {
+    console.error('[API ERROR] 비밀번호 검증 실패:', error);
+    return false;
+  }
+};
