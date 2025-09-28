@@ -1,3 +1,4 @@
+// src/features/profile/screens/ProfileScreen.tsx
 import React from 'react';
 import {
   View,
@@ -7,11 +8,13 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { useAuthStore } from '../../../shared/state/authStore';
 import { deleteMember } from '../../../shared/api/memberApi';
 import { logout } from '../../../shared/api/authApi';
-import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+
+const SIDE_WIDTH = 36;
 
 const ProfileScreen = () => {
   const { memberInfo, clearAuthData } = useAuthStore();
@@ -47,11 +50,12 @@ const ProfileScreen = () => {
           text: '탈퇴',
           style: 'destructive',
           onPress: async () => {
-            if (memberInfo?.memberUid) {
+            if (memberInfo) {
               try {
-                await deleteMember(memberInfo.memberUid);
+                await deleteMember();
+                Alert.alert('탈퇴 완료', '회원 탈퇴가 완료되었습니다.');
                 clearAuthData();
-                Alert.alert('성공', '회원 탈퇴가 완료되었습니다.');
+                // 로그인 화면으로 이동하는 로직이 필요하다면 여기에 추가
               } catch (error) {
                 console.error('[API ERROR] Failed to delete member:', error);
                 Alert.alert('오류', '회원 탈퇴에 실패했습니다.');
@@ -65,36 +69,17 @@ const ProfileScreen = () => {
   };
 
   const menuItems = [
-    {
-      label: '닉네임',
-      value: memberInfo?.nickname,
-      screen: 'EditNickname',
-      params: {userInfo: memberInfo},
-    },
-    {
-      label: '연락처',
-      value: memberInfo?.phoneNum,
-      screen: 'EditPhone',
-      params: {userInfo: memberInfo},
-    },
-    {
-      label: '결제 비밀번호',
-      value: '******',
-      screen: 'EditPassword',
-      params: {userInfo: memberInfo},
-    },
-    {
-      label: '2차 인증',
-      value: '얼굴 인식',
-      screen: 'FaceRecognition',
-      params: {},
-    },
+    { label: '닉네임', value: memberInfo?.nickname, screen: 'EditNickname', params: { userInfo: memberInfo } },
+    { label: '연락처', value: memberInfo?.phoneNum, screen: 'EditPhone', params: { userInfo: memberInfo } },
+    { label: '결제 비밀번호', value: '******', screen: 'EditPassword', params: { userInfo: memberInfo } },
+    { label: '2차 인증', value: '얼굴 인식', screen: 'FaceRecognition', params: {} },
   ];
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        {/* ✅ 헤더: 왼쪽 '<' 뒤로가기, 가운데 타이틀, 오른쪽 자리맞춤 */}
+
+        {/* 헤더 */}
         <View style={styles.headerRow}>
           <TouchableOpacity
             style={styles.headerSide}
@@ -110,6 +95,7 @@ const ProfileScreen = () => {
           <View style={styles.headerSide} />
         </View>
 
+        {/* 정보 목록 */}
         <View style={styles.infoContainer}>
           {menuItems.map((item, index) => (
             <TouchableOpacity
@@ -126,6 +112,7 @@ const ProfileScreen = () => {
           ))}
         </View>
 
+        {/* 버튼들 */}
         <View style={styles.buttonContainer}>
           <TouchableOpacity style={styles.button} onPress={handleLogout}>
             <Text style={styles.buttonTextAction}>로그아웃</Text>
@@ -140,13 +127,11 @@ const ProfileScreen = () => {
   );
 };
 
-const SIDE_WIDTH = 36;
-
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#FFFFFF' },
   container: { flex: 1, paddingHorizontal: 40 },
 
-  // ✅ 새 헤더 스타일
+  // 헤더
   headerRow: {
     height: 56,
     flexDirection: 'row',
@@ -170,9 +155,12 @@ const styles = StyleSheet.create({
     color: '#000000',
   },
 
+  // 리스트
   infoContainer: { marginTop: 20 },
   infoRow: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingVertical: 20,
   },
   label: { fontSize: 15, fontWeight: '600', color: '#AFAFAF' },
@@ -180,13 +168,18 @@ const styles = StyleSheet.create({
   value: { fontSize: 15, fontWeight: '600', color: '#000000', marginRight: 15 },
   arrow: { fontSize: 15, fontWeight: '600', color: '#000000' },
 
+  // 버튼
   buttonContainer: { marginTop: 30 },
   button: {
-    backgroundColor: '#F7F7F7', borderRadius: 15, paddingVertical: 12,
-    marginVertical: 5, paddingHorizontal: 20,
+    backgroundColor: '#F7F7F7',
+    borderRadius: 15,
+    paddingVertical: 12,
+    marginVertical: 5,
+    paddingHorizontal: 20,
   },
   buttonTextAction: { color: '#EA0000', fontSize: 13 },
 
+  // 로딩
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 });
 

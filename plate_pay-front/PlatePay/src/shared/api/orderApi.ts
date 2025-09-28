@@ -6,5 +6,5 @@ export const getPendingOrderHistory = async (): Promise<PendingOrderHistory> => 
   console.log('--- API Call: getPendingOrderHistory ---');
   const response = await axiosInstance.get('/order-histories/pending');
   console.log('--- API Response: getPendingOrderHistory ---', response.data);
-  return response.data.data;
+  return response.data;
 };

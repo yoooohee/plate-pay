@@ -6,22 +6,49 @@ import { AuthScreenProps } from '../navigation/AuthNavigator';
 import { useAuthStore } from '../../../shared/state/authStore';
 import { OAUTH_BASE_URL } from '../../../shared/api/api';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import CookieManager from '@react-native-cookies/cookies';
+import { useFocusEffect } from '@react-navigation/native';
 
 const MOBILE_UA =
   'Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
 
+const buildLoginUrl = () =>
+  `${OAUTH_BASE_URL}/oauth2/authorization/ssafy?random=${Math.random()}`;
+
 const SsafyLoginScreen = ({ navigation }: AuthScreenProps<'SsafyLogin'>) => {
   const { setAuthData } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
-  const webViewRef = useRef<WebView>(null);
 
-  const ssafyLoginUrl = `${OAUTH_BASE_URL}/oauth2/authorization/ssafy?random=${Math.random()}`;
+  // 세션 정리/리마운트를 위한 상태들
+  const [sessionReady, setSessionReady] = useState(false);
+  const [webKey, setWebKey] = useState(0);
+  const [loginUrl, setLoginUrl] = useState(buildLoginUrl());
 
+  const webViewRef = useRef<WebView | null>(null);
+
+  // 화면 진입 시: 모든 쿠키 제거 + WebView 리마운트 + URL 재생성
+  useFocusEffect(
+    React.useCallback(() => {
+      let alive = true;
+      (async () => {
+        try {
+          await CookieManager.clearAll(true); // 모든 도메인 쿠키 삭제
+        } catch {}
+        if (!alive) return;
+        setWebKey(k => k + 1);        // WebView 언마운트/마운트
+        setLoginUrl(buildLoginUrl()); // 캐시무효 파라미터 포함 새 URL
+        setSessionReady(true);
+      })();
+      return () => { alive = false; };
+    }, []),
+  );
+
+  // 서버가 JSON을 페이지로 내려보낼 때 잡아서 처리
   const handleMessage = async (event: WebViewMessageEvent) => {
     setIsLoading(true);
     try {
       const response = JSON.parse(event.nativeEvent.data);
-      if (response.success === true && response.data.accessToken) {
+      if (response.success === true && response.data?.accessToken) {
         if (response.data.statusCode === 201) {
           setAuthData({
             accessToken: response.data.accessToken,
@@ -46,19 +73,36 @@ const SsafyLoginScreen = ({ navigation }: AuthScreenProps<'SsafyLogin'>) => {
     }
   };
 
-  // 1) 뷰포트 + 기본 반응형 CSS 주입 (로드 전에)
-  const injectedJavaScriptBeforeContentLoaded = `
+  // 모든 페이지 로딩 완료 시마다 실행될 스크립트
+  const scriptToInject = `
     (function() {
       try {
-        // 기존 viewport 제거 후 재설정
-        var metas = document.querySelectorAll('meta[name="viewport"]');
-        metas.forEach(m => m.parentNode && m.parentNode.removeChild(m));
-        var meta = document.createElement('meta');
-        meta.setAttribute('name', 'viewport');
-        meta.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+        // 모든 종류의 세션/로컬 스토리지 비우기
+        localStorage.clear();
+        sessionStorage.clear();
+
+        // 뷰포트 설정
+        const meta = document.createElement('meta');
+        meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
         document.head.appendChild(meta);
 
-        // 기본 반응형 스타일 (클래스 몰라도 적용되게 범용 셀렉터)
+        // ★★★ JSON 응답 페이지 깜빡임 방지 로직 추가 ★★★
+        const observer = new MutationObserver(function(mutations, me) {
+          const body = document.querySelector('body');
+          if (body) {
+            const pre = body.querySelector('pre');
+            if (pre && pre.innerText.trim().startsWith('{')) {
+              body.style.display = 'none';
+            }
+            me.disconnect();
+          }
+        });
+        observer.observe(document.documentElement, {
+          childList: true,
+          subtree: true
+        });
+
+        // ★ 반응형 CSS 주입 (두 번째 코드의 CSS)
         var style = document.createElement('style');
         style.innerHTML = \`
           html, body { width:100% !important; max-width:100% !important; overflow-x:hidden !important; }
@@ -89,80 +133,118 @@ const SsafyLoginScreen = ({ navigation }: AuthScreenProps<'SsafyLogin'>) => {
     })();
   `;
 
-  // 2) 로드 후: 고정폭 요소를 강제로 반응형으로 보정 + JSON 응답 감지
+  // (로드 후) 스토리지 정리 + 레이아웃 보정 + JSON 응답 감지 (두 번째 코드의 보정 로직 합침)
   const injectedAfterLoad = `
     (function() {
       try {
-        var deviceWidth = Math.max(360, Math.min(window.innerWidth || 360, 1080));
-
-        // 폭이 장치보다 큰 요소를 100%로 교정
-        function normalizeWidths() {
-          var all = document.querySelectorAll('body *');
-          for (var i = 0; i < all.length; i++) {
-            var el = all[i];
-            // 스크롤 컨테이너 제외
-            if (el.tagName === 'HTML' || el.tagName === 'BODY') continue;
-            var rect = el.getBoundingClientRect();
-            if (rect.width > deviceWidth) {
-              el.style.maxWidth = '100%';
-              el.style.width = '100%';
-              el.style.overflowX = 'auto';
-            }
-          }
-        }
-
-        // 테이블/코드블럭 보호
-        function wrapWideBlocks() {
-          var blocks = document.querySelectorAll('table, pre, code');
-          blocks.forEach(function(el){
-            var rect = el.getBoundingClientRect();
-            if (rect.width > deviceWidth) {
-              el.style.display = 'block';
-              el.style.overflowX = 'auto';
-              el.style.width = '100%';
-              el.style.maxWidth = '100%';
-            }
-          });
-        }
-
-        // 초기 1회 적용
-        normalizeWidths();
-        wrapWideBlocks();
-
-        // 동적으로 변하는 레이아웃 대응 (SPA/리다이렉트/탭 이동)
-        var ro = new (window.ResizeObserver || function(cb){ return { observe: function(){}, disconnect:function(){} }; })(function(){ 
-          normalizeWidths(); wrapWideBlocks();
-        });
-        ro.observe(document.documentElement);
-
-        // DOM 변경에도 재적용
-        var mo = new MutationObserver(function() {
-          normalizeWidths(); wrapWideBlocks();
-        });
-        mo.observe(document.documentElement, { childList:true, subtree:true, attributes:true });
-
-        // 혹시나 남는 가로 스크롤이 있으면 최후의 수단으로 스케일링
-        setTimeout(function(){
-          var contentWidth = Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0);
-          if (contentWidth > deviceWidth * 1.02) { // 살짝 여유
-            var scale = deviceWidth / contentWidth;
-            var meta = document.querySelector('meta[name="viewport"]') || (function(){
-              var m = document.createElement('meta');
-              m.setAttribute('name', 'viewport');
-              document.head.appendChild(m);
-              return m;
-            })();
-            meta.setAttribute('content', 'width=' + contentWidth + ', initial-scale=' + scale + ', minimum-scale=' + scale + ', maximum-scale=' + Math.max(1, scale) + ', viewport-fit=cover');
-          }
-        }, 150);
-
-        // ====== 로그인 성공 JSON 응답 감지 ======
+        // --- 해당 origin의 스토리지/캐시/서비스워커 정리 ---
+        try { localStorage.clear(); } catch(e) {}
+        try { sessionStorage.clear(); } catch(e) {}
         try {
-          const pre = document.querySelector('pre');
-          const content = pre ? pre.textContent : document.body.innerText;
-          JSON.parse(content);
-          document.body.style.display = 'none';
-          window.ReactNativeWebView.postMessage(content);
+          if (indexedDB && indexedDB.databases) {
+            indexedDB.databases().then(function(dbs){
+              try { (dbs || []).forEach(function(db){
+                if (db && db.name) { try { indexedDB.deleteDatabase(db.name); } catch(e) {} }
+              }); } catch(e){}
+            });
+          }
+        } catch(e){}
+        try {
+          if (caches && caches.keys) {
+            caches.keys().then(function(keys){
+              keys.forEach(function(k){ caches.delete(k); });
+            });
+          }
+        } catch(e){}
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            navigator.serviceWorker.getRegistrations().then(function(regs){
+              regs.forEach(function(r){ r.unregister(); });
+            });
+          }
+        } catch(e){}
+
+        // --- 레이아웃 보정(두 번째 코드) ---
+        try {
+          var deviceWidth = Math.max(360, Math.min(window.innerWidth || 360, 1080));
+
+          function normalizeWidths() {
+            var all = document.querySelectorAll('body *');
+            for (var i = 0; i < all.length; i++) {
+              var el = all[i];
+              if (el.tagName === 'HTML' || el.tagName === 'BODY') continue;
+              var rect = el.getBoundingClientRect();
+              if (rect.width > deviceWidth) {
+                el.style.maxWidth = '100%';
+                el.style.width = '100%';
+                el.style.overflowX = 'auto';
+              }
+            }
+          }
+
+          function wrapWideBlocks() {
+            var blocks = document.querySelectorAll('table, pre, code');
+            blocks.forEach(function(el){
+              var rect = el.getBoundingClientRect();
+              if (rect.width > deviceWidth) {
+                el.style.display = 'block';
+                el.style.overflowX = 'auto';
+                el.style.width = '100%';
+                el.style.maxWidth = '100%';
+              }
+            });
+          }
+
+          normalizeWidths();
+          wrapWideBlocks();
+
+          var ro = new (window.ResizeObserver || function(){ return { observe: function(){}, disconnect:function(){} }; })(function(){
+            normalizeWidths(); wrapWideBlocks();
+          });
+          ro.observe(document.documentElement);
+
+          var mo = new MutationObserver(function() {
+            normalizeWidths(); wrapWideBlocks();
+          });
+          mo.observe(document.documentElement, { childList:true, subtree:true, attributes:true });
+
+          setTimeout(function(){
+            var contentWidth = Math.max(
+              document.documentElement.scrollWidth,
+              document.body ? document.body.scrollWidth : 0
+            );
+            if (contentWidth > deviceWidth * 1.02) {
+              var scale = deviceWidth / contentWidth;
+              var meta = document.querySelector('meta[name="viewport"]');
+              if (!meta) {
+                meta = document.createElement('meta');
+                meta.setAttribute('name', 'viewport');
+                document.head.appendChild(meta);
+              }
+              meta.setAttribute('content',
+                'width=' + contentWidth +
+                ', initial-scale=' + scale +
+                ', minimum-scale=' + scale +
+                ', maximum-scale=' + Math.max(1, scale) +
+                ', viewport-fit=cover'
+              );
+            }
+          }, 150);
+        } catch(e) {}
+
+        // --- 서버가 JSON을 페이지로 내려주면 잡아 RN으로 전달 ---
+        try {
+          var raw = '';
+          var pre = document.querySelector('pre');
+          if (pre && pre.textContent) raw = pre.textContent.trim();
+          else if (document.body && document.body.innerText) raw = document.body.innerText.trim();
+          if (/^[\\[{]/.test(raw) && raw.length < 200000) {
+            var obj = JSON.parse(raw);
+            if (obj && (obj.success === true || obj.accessToken || (obj.data && obj.data.accessToken))) {
+              document.body.style.display = 'none';
+              window.ReactNativeWebView.postMessage(JSON.stringify(obj));
+            }
+          }
         } catch (_) {}
       } catch (e) {}
       true;
@@ -176,32 +258,51 @@ const SsafyLoginScreen = ({ navigation }: AuthScreenProps<'SsafyLogin'>) => {
           <ActivityIndicator size="large" color="#007AFF" />
         </View>
       )}
-      <WebView
-        ref={webViewRef}
-        source={{ uri: ssafyLoginUrl }}
-        userAgent={MOBILE_UA}
-        javaScriptEnabled
-        domStorageEnabled
-        setSupportMultipleWindows={false}
-        incognito
-        cacheEnabled={false}
-        sharedCookiesEnabled={false}
-        injectedJavaScriptBeforeContentLoaded={injectedJavaScriptBeforeContentLoaded}
-        injectedJavaScript={injectedAfterLoad}
-        startInLoadingState
-        renderLoading={() => (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#007AFF" />
-          </View>
-        )}
-        onMessage={handleMessage}
-        onError={(e) => console.error('WebView 에러:', e.nativeEvent)}
-        textZoom={100}
-        setBuiltInZoomControls={true}     // (선택) 핀치줌 허용
-        setDisplayZoomControls={false}    // 확대/축소 버튼 숨김
-        overScrollMode="never"
-        {...({} as any)}
-      />
+
+      {sessionReady ? (
+        <WebView
+          key={webKey}
+          ref={webViewRef}
+          source={{ uri: loginUrl }}
+          userAgent={MOBILE_UA}
+
+          // ✅ 세션/쿠키/캐시 관련
+          incognito
+          sharedCookiesEnabled={false}
+          thirdPartyCookiesEnabled={false}
+          cacheEnabled={false}
+          cacheMode="LOAD_NO_CACHE"
+
+          javaScriptEnabled
+          domStorageEnabled
+          setSupportMultipleWindows={false}
+          javaScriptCanOpenWindowsAutomatically={false}
+          originWhitelist={['*']}
+
+          startInLoadingState
+          renderLoading={() => (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#007AFF" />
+            </View>
+          )}
+
+          injectedJavaScriptBeforeContentLoaded={scriptToInject}
+          injectedJavaScript={injectedAfterLoad}
+
+          onMessage={handleMessage}
+          onError={(e) => console.error('WebView onError:', e.nativeEvent)}
+          onHttpError={(e) => console.error('WebView onHttpError:', e.nativeEvent)}
+          onNavigationStateChange={(nav) => {
+            if (__DEV__) console.log('[WV NAV]', nav.url);
+          }}
+          textZoom={100}
+          overScrollMode="never"
+        />
+      ) : (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#007AFF" />
+        </View>
+      )}
     </SafeAreaView>
   );
 };

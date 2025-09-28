@@ -184,7 +184,7 @@ export const getAccountStats = async (
   const params: Record<string, any> = {};
   if (opts?.year) params.year = opts.year;
   if (opts?.month) params.month = opts.month;
-
+  console.log('계좌별 통계 조회 요청, accountId:', accountId, 'params:', params, opts);
   const res = await axiosInstance.get<ApiResponse<AccountStat[]>>(
     `/accounts/${accountId}/stats`,
     { params },

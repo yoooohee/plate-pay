@@ -1,15 +1,15 @@
-import React, { useMemo, useRef, useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 type RouteParams = {
   accountDisplay: string;
   onVerified?: () => void;
-  // 선택: 서버/상위에서 검증 함수 주면 사용 (동기/비동기 모두 지원)
   validateCode?: (code: string) => boolean | Promise<boolean>;
 };
 
 const PRIMARY = '#0064FF';
+const DISABLED = '#A5B4FC';
 const MAX_LEN = 4;
 
 export default function VerifyAccountScreen() {
@@ -17,37 +17,41 @@ export default function VerifyAccountScreen() {
   const route = useRoute<any>();
   const { accountDisplay, onVerified, validateCode } = (route.params ?? {}) as RouteParams;
 
-  const [values, setValues] = useState<string[]>(Array(MAX_LEN).fill(''));
-  const [focusedIndex, setFocusedIndex] = useState(0);
+  // ✅ 단일 문자열로만 입력 제어 (숨은 TextInput 한 개)
+  const [code, setCode] = useState('');
   const [complete, setComplete] = useState(false);
-  const [error, setError] = useState<string | null>(null); // ❗실패 라벨 제어
-  const inputs = useRef<Array<TextInput | null>>([]);
+  const [error, setError] = useState<string | null>(null);
+  const hiddenRef = useRef<TextInput>(null);
 
-  const canSubmit = useMemo(() => values.every(v => v.length === 1), [values]);
+  // 보이는 4칸에 표시할 문자 배열
+  const chars = useMemo(
+    () => Array.from({ length: MAX_LEN }, (_, i) => code[i] ?? ''),
+    [code]
+  );
+  const isFilled = code.length === MAX_LEN;
+
+  useEffect(() => {
+    if (__DEV__) console.log('[VerifyAccount][A]', { code, isFilled });
+  }, [code, isFilled]);
 
   // 완료 화면 보여주고 자동 복귀
   useEffect(() => {
     if (complete) {
       onVerified?.();
-      const timer = setTimeout(() => {
+      const t = setTimeout(() => {
         if (nav.canGoBack()) nav.pop(2);
       }, 1500);
-      return () => clearTimeout(timer);
+      return () => clearTimeout(t);
     }
   }, [complete, nav, onVerified]);
 
   const handleBack = () => nav.goBack();
 
-  // 현재 코드 문자열
-  const getCode = () => values.join('');
+  // 숫자만 허용 + 최대 4자리
+  const sanitize = (t: string) => t.replace(/[^0-9]/g, '').slice(0, MAX_LEN);
 
-  // 코드 검증
   const verify = async () => {
-    const code = getCode();
-    if (!validateCode) {
-      // 데모/기본: 4자리면 성공으로 처리
-      return code.length === MAX_LEN;
-    }
+    if (!validateCode) return code.length === MAX_LEN; // 데모 기본
     try {
       const res = await Promise.resolve(validateCode(code));
       return !!res;
@@ -57,54 +61,15 @@ export default function VerifyAccountScreen() {
   };
 
   const handleSubmit = async () => {
-    if (!canSubmit) return;
+    if (!isFilled) return;
     setError(null);
     const ok = await verify();
     if (ok) {
       setComplete(true);
     } else {
-      // 실패 처리: 입력 초기화 + 에러 라벨 노출 + 포커스 리셋
-      setValues(Array(MAX_LEN).fill(''));
-      setFocusedIndex(0);
-      // 살짝 딜레이 후 포커스(리렌더 타이밍 보정)
-      requestAnimationFrame(() => inputs.current[0]?.focus());
+      setCode('');
       setError('인증번호가 올바르지 않습니다. 다시 입력해 주세요.');
-    }
-  };
-
-  // 텍스트 변경
-  const onChangeAt = (index: number, text: string) => {
-    const filtered = text.replace(/[^0-9]/g, '');
-    const next = [...values];
-    next[index] = filtered.charAt(0) || '';
-    setValues(next);
-    setError(null); // 입력 중 에러 라벨 숨김
-
-    if (filtered && index < MAX_LEN - 1) {
-      inputs.current[index + 1]?.focus();
-      setFocusedIndex(index + 1);
-    }
-
-    if (next.every(v => v.length === 1)) {
-      // 자동 제출 (버튼은 유지)
-      setTimeout(handleSubmit, 50);
-    }
-  };
-
-  // 백스페이스 처리
-  const onKeyPressAt = (index: number, e: any) => {
-    if (e.nativeEvent.key === 'Backspace') {
-      if (values[index]) {
-        const next = [...values];
-        next[index] = '';
-        setValues(next);
-      } else if (index > 0) {
-        inputs.current[index - 1]?.focus();
-        setFocusedIndex(index - 1);
-        const next = [...values];
-        next[index - 1] = '';
-        setValues(next);
-      }
+      requestAnimationFrame(() => hiddenRef.current?.focus());
     }
   };
 
@@ -122,7 +87,7 @@ export default function VerifyAccountScreen() {
 
   return (
     <View style={s.container}>
-      {/* WalletScreen 스타일 헤더 */}
+      {/* 헤더 */}
       <View style={s.header}>
         <Pressable style={s.iconBtn} onPress={handleBack} hitSlop={8}>
           <Text style={s.icon}>{'<'}</Text>
@@ -141,41 +106,45 @@ export default function VerifyAccountScreen() {
           </Text>
         </View>
 
-        <View style={s.otpWrap}>
-          {Array.from({ length: MAX_LEN }).map((_, i) => (
-            <TextInput
-              key={i}
-              ref={ref => (inputs.current[i] = ref)}
-              value={values[i]}
-              onChangeText={t => onChangeAt(i, t)}
-              onKeyPress={e => onKeyPressAt(i, e)}
-              onFocus={() => setFocusedIndex(i)}
-              keyboardType="number-pad"
-              {...(Platform.OS !== 'web' ? { inputMode: 'numeric' as any } : {})}
-              maxLength={1}
-              style={[
-                s.otpInput,
-                (focusedIndex === i || values[i]) && s.otpInputActive, // 포커스/입력된 칸 파랑 테두리
-                error && s.otpInputError, // 에러 시 보더 강조(옵션)
-              ]}
-              textAlign="center"
-              autoFocus={i === 0}
-              caretHidden
-            />
-          ))}
-        </View>
+        {/* ✅ 숨은 단일 입력: 여기서만 실제 입력을 받음 */}
+        <TextInput
+          ref={hiddenRef}
+          value={code}
+          onChangeText={t => setCode(sanitize(t))}
+          keyboardType="number-pad"
+          {...(Platform.OS !== 'web' ? { inputMode: 'numeric' as any } : {})}
+          autoFocus
+          onSubmitEditing={isFilled ? handleSubmit : undefined}
+          returnKeyType={isFilled ? 'done' : 'next'}
+          blurOnSubmit={false}
+          style={s.hiddenInput}
+          accessibilityLabel="인증번호 입력"
+        />
 
-        {/* 실패 라벨 */}
+        {/* ✅ 보이는 4칸: 상태만 표시, 탭하면 숨은 입력에 포커스 */}
+        <Pressable onPress={() => hiddenRef.current?.focus()} style={s.otpWrap}>
+          {chars.map((ch, i) => {
+            const active = i === code.length || !!ch; // 현재 입력 위치/채워진 칸 하이라이트
+            return (
+              <View key={i} style={[s.otpBox, active && s.otpBoxActive]}>
+                <Text style={s.otpChar}>{ch}</Text>
+              </View>
+            );
+          })}
+        </Pressable>
+
         {!!error && <Text style={s.errorText}>{error}</Text>}
       </View>
 
-      {/* 하단 인증 버튼 복원 */}
+      {/* 하단 인증 버튼 */}
       <View style={s.footer}>
         <Pressable
-          style={[s.submitBtn, canSubmit ? s.submitBtnEnabled : s.submitBtnDisabled]}
-          disabled={!canSubmit}
           onPress={handleSubmit}
+          disabled={!isFilled}
+          style={[s.submitBtn, { backgroundColor: isFilled ? PRIMARY : DISABLED }]}
           android_ripple={{ color: 'rgba(255,255,255,0.25)' }}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !isFilled }}
         >
           <Text style={s.submitText}>인증</Text>
         </Pressable>
@@ -214,39 +183,42 @@ const s = StyleSheet.create({
   },
   accountText: { fontSize: 14, color: '#111827', fontWeight: '700' },
 
+  // 🔒 숨은 입력(접근 가능하지만 화면에서 보이지 않게)
+  hiddenInput: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
+  },
+
+  // OTP 표시 박스
   otpWrap: {
     marginTop: 28,
     flexDirection: 'row',
+    // RN 버전에 따라 gap 미지원이면 아래 두 줄로 대체:
+    // justifyContent: 'space-between',
+    // width: 56 * 4 + 18 * 3,
     gap: 18,
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
   },
-  otpInput: {
+  otpBox: {
     width: 56,
     height: 56,
     borderRadius: 14,
     borderWidth: 2,
     borderColor: '#E5E7EB',
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#111',
-  },
-  otpInputActive: { borderColor: PRIMARY },
-  otpInputError: {}, // 필요하면 에러 시 색/쉐도우 추가 가능
-
-  // 실패 라벨
-  errorText: { marginTop: 10, color: '#EF4444', fontWeight: '600', fontSize: 12 },
-
-  footer: { paddingHorizontal: 24, paddingBottom: 24, paddingTop: 10 },
-  submitBtn: {
-    height: 56,
-    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  submitBtnEnabled: { backgroundColor: PRIMARY },
-  submitBtnDisabled: { backgroundColor: '#A5B4FC' },
+  otpBoxActive: { borderColor: PRIMARY },
+  otpChar: { fontSize: 20, fontWeight: '700', color: '#111' },
+
+  errorText: { marginTop: 10, color: '#EF4444', fontWeight: '600', fontSize: 12 },
+
+  footer: { paddingHorizontal: 24, paddingBottom: 24, paddingTop: 10 },
+  submitBtn: { height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   submitText: { color: '#FFF', fontWeight: '800', fontSize: 16 },
 
   // 등록 완료 화면

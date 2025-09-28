@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Dimensions,
   ActivityIndicator,
   Alert,
+  Keyboard,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome5';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -18,6 +19,9 @@ import {
 } from '../../../shared/api/carApi';
 import { VehicleRegistrationRequest } from '../../../types/type';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAuthStore } from '../../../shared/state/authStore';
+
+const PRIMARY = '#0064FF';
 
 const StepIndicator = ({ currentStep }: { currentStep: number }) => {
   return (
@@ -69,41 +73,90 @@ const InfoBox = () => (
 );
 
 const VehicleRegistrationScreen = ({ navigation }) => {
+  // [수정] 무한 루프를 방지하기 위해 객체가 아닌, 필요한 '이름' 데이터만 직접 선택합니다.
+  const memberNameFromStore = useAuthStore(state => state.memberInfo?.name);
+
   const [step, setStep] = useState(1);
-  const [plateNumber, setPlateNumber] = useState('');
-  const [nickname, setNickname] = useState('');
-  const [name, setName] = useState('');
-  const [rrn, setRrn] = useState('');
-  const [rrnBack, setRrnBack] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  const [plateNumber, setPlateNumber] = useState('');
+  const [nickname, setNickname] = useState('');
+  // [수정] 초기값은 빈 문자열로 시작합니다.
+  const [ownerName, setOwnerName] = useState('');
+  const [rrn1, setRrn1] = useState('');
+  const [rrn2, setRrn2] = useState('');
+
+  // === 입력 필드 Ref ===
+  const nicknameRef = useRef<TextInput>(null);
+  const ownerNameRef = useRef<TextInput>(null);
+  const rrn1Ref = useRef<TextInput>(null);
+  const rrn2Ref = useRef<TextInput>(null);
+
+  // === 입력 유효성 검사 (useMemo로 실시간 계산) ===
+  const isStep1Valid = useMemo(() => {
+    return plateNumber.trim().length > 0 && nickname.trim().length > 0;
+  }, [plateNumber, nickname]);
+
+  const isStep2Valid = useMemo(() => {
+    return (
+      ownerName.trim().length > 0 &&
+      rrn1.trim().length === 6 &&
+      rrn2.trim().length === 7 // 주민번호 뒷자리는 7자리
+    );
+  }, [ownerName, rrn1, rrn2]);
+
+  // [추가] useEffect를 사용해 스토어에서 로드된 사용자 이름을 안전하게 한 번만 설정합니다.
+  useEffect(() => {
+    // 스토어에서 가져온 이름이 있을 경우, ownerName 상태를 업데이트합니다.
+    if (memberNameFromStore) {
+      setOwnerName(memberNameFromStore);
+    }
+  }, [memberNameFromStore]); // 이 useEffect는 memberNameFromStore 값이 변경될 때만 실행됩니다.
+
+
+  // 완료 화면에서 자동 복귀
+  useEffect(() => {
+    if (step === 4) {
+      const t = setTimeout(() => navigation.popToTop(), 1500);
+      return () => clearTimeout(t);
+    }
+  }, [step, navigation]);
+  
+  // === 공백 제거 핸들러 ===
+  const handlePlateNumberChange = (text: string) => setPlateNumber(text.replace(/\s/g, ''));
+  const handleNicknameChange = (text: string) => setNickname(text.replace(/\s/g, ''));
+  const handleOwnerNameChange = (text: string) => setOwnerName(text.replace(/\s/g, ''));
+  
+  // === 주민번호 앞자리 핸들러 (6자리 채우면 자동 포커스 이동) ===
+  const handleRrn1Change = (text: string) => {
+    const cleaned = text.replace(/\s/g, '');
+    setRrn1(cleaned);
+    if (cleaned.length === 6) {
+      rrn2Ref.current?.focus();
+    }
+  };
+  const handleRrn2Change = (text: string) => setRrn2(text.replace(/\s/g, ''));
+
+
   const handleNext = async () => {
+    Keyboard.dismiss();
     if (step === 1) {
-      if (!plateNumber || !nickname) {
-        Alert.alert('입력 오류', '차량 번호와 닉네임을 모두 입력해주세요.');
-        return;
-      }
+      if (!isStep1Valid) return; // 버튼이 활성화된 상태에서만 동작
       setStep(2);
     } else if (step === 2) {
-      if (!name || !rrn || !rrnBack) {
-        Alert.alert('입력 오류', '이름과 주민등록번호를 모두 입력해주세요.');
-        return;
-      }
+      if (!isStep2Valid) return;
       setIsLoading(true);
       try {
         const registrationData: VehicleRegistrationRequest = {
-          name: name,
+          name: ownerName,
           nickname: nickname,
           plateNum: plateNumber,
-          ssn: `${rrn}${rrnBack}`,
+          ssn: `${rrn1}${rrn2}`,
         };
         await startVehicleRegistration(registrationData);
         setStep(3);
       } catch (error) {
-        Alert.alert(
-          '오류',
-          '차량 소유주 확인에 실패했습니다. 입력 정보를 확인해주세요.',
-        );
+        Alert.alert('오류', '차량 소유주 확인에 실패했습니다. 입력 정보를 확인해주세요.');
         setStep(5);
       } finally {
         setIsLoading(false);
@@ -149,19 +202,24 @@ const VehicleRegistrationScreen = ({ navigation }) => {
                 <TextInput
                   style={styles.input}
                   value={plateNumber}
-                  onChangeText={setPlateNumber}
+                  onChangeText={handlePlateNumberChange}
                   placeholder="12가3456"
                   placeholderTextColor="#999999"
+                  returnKeyType="next"
+                  onSubmitEditing={() => nicknameRef.current?.focus()}
+                  blurOnSubmit={false}
                 />
               </View>
               <View style={[styles.inputGroup, { marginBottom: 0 }]}>
                 <Text style={styles.label}>차량 닉네임 (별칭)</Text>
                 <TextInput
+                  ref={nicknameRef}
                   style={styles.input}
                   value={nickname}
-                  onChangeText={setNickname}
+                  onChangeText={handleNicknameChange}
                   placeholder="예: 아빠차, 파란 아반떼"
                   placeholderTextColor="#999999"
+                  returnKeyType="done"
                 />
               </View>
             </View>
@@ -176,28 +234,35 @@ const VehicleRegistrationScreen = ({ navigation }) => {
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>이름</Text>
                 <TextInput
+                  ref={ownerNameRef}
                   style={styles.input}
-                  value={name}
-                  onChangeText={setName}
+                  value={ownerName}
+                  onChangeText={handleOwnerNameChange}
                   placeholder="홍길동"
                   placeholderTextColor="#999999"
+                  returnKeyType="next"
+                  onSubmitEditing={() => rrn1Ref.current?.focus()}
+                  blurOnSubmit={false}
                 />
               </View>
               <View style={[styles.inputGroup, { marginBottom: 0 }]}>
                 <Text style={styles.label}>주민등록번호</Text>
                 <View style={styles.rrnContainer}>
                   <TextInput
+                    ref={rrn1Ref}
                     style={[styles.input, { flex: 1 }]}
-                    value={rrn}
-                    onChangeText={setRrn}
+                    value={rrn1}
+                    onChangeText={handleRrn1Change}
                     keyboardType="number-pad"
                     maxLength={6}
+                    returnKeyType="next"
                   />
                   <Text style={styles.rrnDash}>-</Text>
                   <TextInput
+                    ref={rrn2Ref}
                     style={[styles.input, { flex: 1 }]}
-                    value={rrnBack}
-                    onChangeText={setRrnBack}
+                    value={rrn2}
+                    onChangeText={handleRrn2Change}
                     keyboardType="number-pad"
                     maxLength={7}
                     secureTextEntry
@@ -219,21 +284,13 @@ const VehicleRegistrationScreen = ({ navigation }) => {
           </>
         );
       case 4:
+        // ✅ VerifyAccountScreen의 완료 화면과 동일한 UI
         return (
-          <View style={styles.resultContainer}>
-            <View style={[styles.resultIconContainer, styles.successIcon]}>
-              <Text style={styles.successCheck}>✓</Text>
+          <View style={styles.completeContainer}>
+            <View style={styles.checkCircle}>
+              <Text style={styles.checkMark}>✓</Text>
             </View>
-            <Text style={styles.resultTitle}>인증이 완료되었어요!</Text>
-            <Text style={styles.resultSubtitle}>
-              이제 등록된 차량으로 서비스를 이용할 수 있습니다.
-            </Text>
-            <TouchableOpacity
-              style={[styles.button, styles.resultButton]}
-              onPress={() => navigation.popToTop()}
-            >
-              <Text style={styles.buttonText}>확인</Text>
-            </TouchableOpacity>
+            <Text style={styles.completeText}>등록 완료!</Text>
           </View>
         );
       case 5:
@@ -264,11 +321,19 @@ const VehicleRegistrationScreen = ({ navigation }) => {
     return '다음';
   };
 
+  // === 버튼 활성화 상태 결정 ===
+  const isButtonDisabled = () => {
+    if (isLoading) return true;
+    if (step === 1 && !isStep1Valid) return true;
+    if (step === 2 && !isStep2Valid) return true;
+    return false;
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       {step < 4 && <Header />}
       {step <= 3 ? (
-        <ScrollView contentContainerStyle={styles.container}>
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <View style={styles.contentWrapper}>
             <View>
               <StepIndicator currentStep={step} />
@@ -277,15 +342,11 @@ const VehicleRegistrationScreen = ({ navigation }) => {
             <View>
               {step < 3 && <InfoBox />}
               <TouchableOpacity
-                style={[styles.button, isLoading && styles.buttonDisabled]}
+                style={[styles.button, isButtonDisabled() && styles.buttonDisabled]}
                 onPress={step === 3 ? handleFinalRegistration : handleNext}
-                disabled={isLoading}
+                disabled={isButtonDisabled()}
               >
-                {isLoading ? (
-                  <ActivityIndicator color="#FFF" />
-                ) : (
-                  <Text style={styles.buttonText}>{getButtonText()}</Text>
-                )}
+                {isLoading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.buttonText}>{getButtonText()}</Text>}
               </TouchableOpacity>
               <Text style={styles.footerText}>
                 차량 번호 입력에 어려움이 있으신가요?{' '}
@@ -325,6 +386,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1A3366',
   },
+
+  // step indicator
   stepIndicatorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -359,6 +422,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#D9D9D9',
   },
   stepConnectorActive: { backgroundColor: '#648FDB' },
+
   title: {
     textAlign: 'center',
     fontSize: 24,
@@ -397,6 +461,7 @@ const styles = StyleSheet.create({
   },
   rrnContainer: { flexDirection: 'row', alignItems: 'center' },
   rrnDash: { marginHorizontal: 10, fontSize: 20, color: '#CCCCCC' },
+
   infoBox: {
     borderWidth: 1,
     borderColor: '#1A3366',
@@ -412,6 +477,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   infoText: { fontSize: 12, lineHeight: 15, color: '#61616B' },
+
   button: {
     backgroundColor: '#0064FF',
     height: 67,
@@ -433,29 +499,34 @@ const styles = StyleSheet.create({
     color: '#808080',
   },
   footerLink: { textDecorationLine: 'underline' },
+
+  // ✅ 완료/실패 화면
+  //   - 완료(step 4): VerifyAccountScreen과 동일한 스타일
+  completeContainer: {
+    flex: 1,
+    backgroundColor: PRIMARY,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checkCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'white',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  checkMark: { fontSize: 40, color: PRIMARY },
+  completeText: { color: 'white', fontSize: 28, fontWeight: 'bold' },
+
+  //   - 실패(step 5): 기존 실패 카드 유지
   resultContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
     backgroundColor: '#FFFFFF',
-  },
-  resultIconContainer: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  successIcon: {
-    borderWidth: 8,
-    borderColor: '#6A56B8',
-  },
-  successCheck: {
-    color: '#6A56B8',
-    fontSize: 72,
-    fontWeight: '700',
   },
   failIconContainer: {
     width: 80,
@@ -480,10 +551,7 @@ const styles = StyleSheet.create({
     marginBottom: 40,
     paddingHorizontal: 20,
   },
-  resultButton: {
-    width: '100%',
-    height: 52,
-  },
+  resultButton: { width: '100%', height: 52 },
 });
 
 export default VehicleRegistrationScreen;

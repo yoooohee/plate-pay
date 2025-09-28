@@ -229,6 +229,7 @@ export default function PartnershipScreen() {
       if (tab === 'shop') {
         const res = await searchShops(curLat, curLon, type, kw, SIZE, 0);
         const rows = mapShopResults(res);
+        console.log('shop rows', rows);
         setShopItems(rows);
         cacheRef.current.set(key, rows);
       } else {
@@ -295,6 +296,7 @@ export default function PartnershipScreen() {
           setMyLoc({ lat: latitude, lng: longitude })
         }
         onMarkerClick={() => {}}
+        clustering={{ minLevel: 4, averageCenter: true }}
       />
 
       {/* 초기 리스트 vs 검색 탭 */}
@@ -396,7 +398,7 @@ function mapShopResults(res: any): ShopRow[] {
     closeTime: it.closeTime ?? it.closingTime ?? undefined,
     hours: it.hours ?? it.openingHours ?? undefined,
     tag: it.storeType ?? it.category ?? undefined,
-    thumb: it.thumb ?? it.imageUrl ?? it.thumbnailUrl ?? undefined,
+    thumb: it.storeUrl ?? it.imageUrl ?? it.thumbnailUrl ?? undefined,
     phone: it.storePhoneNum ?? it.tel ?? undefined,
   }));
 }

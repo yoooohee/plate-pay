@@ -18,8 +18,8 @@ export const getMemberInfo = async (memberUid: number): Promise<MemberInfo> => {
   return response.data;
 };
 
-export const deleteMember = async (memberUid: number): Promise<void> => {
-  await axiosInstance.delete(`/members/${memberUid}`);
+export const deleteMember = async (): Promise<void> => {
+  await axiosInstance.delete(`/members`);
 };
 
 export const updateMemberInfo = async (
@@ -52,40 +52,6 @@ export const updateMemberInfo = async (
   // 서버에 다시 물어보지 않고, 우리가 방금 만든 최신 상태를
   // 즉시 반환하여 호출한 쪽에서 스토어를 업데이트하게 합니다.
   return combinedData;
-};
-
-// 이미지 압축 함수
-const compressImage = async (imageUri: string, quality: number = 0.7, maxWidth: number = 800): Promise<Blob> => {
-  return new Promise((resolve, reject) => {
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    const img = new Image();
-
-    img.onload = () => {
-      // 이미지 크기 계산 (비율 유지하면서 maxWidth로 제한)
-      const ratio = Math.min(maxWidth / img.width, maxWidth / img.height);
-      const width = img.width * ratio;
-      const height = img.height * ratio;
-
-      canvas.width = width;
-      canvas.height = height;
-
-      // 이미지 그리기
-      ctx?.drawImage(img, 0, 0, width, height);
-
-      // Blob으로 변환 (JPEG, 품질 조정)
-      canvas.toBlob((blob) => {
-        if (blob) {
-          resolve(blob);
-        } else {
-          reject(new Error('이미지 압축에 실패했습니다.'));
-        }
-      }, 'image/jpeg', quality);
-    };
-
-    img.onerror = () => reject(new Error('이미지 로드에 실패했습니다.'));
-    img.src = imageUri;
-  });
 };
 
 // 얼굴 인식 등록 API - 강력한 이미지 압축 적용
@@ -199,5 +165,22 @@ export const uploadFaceImage = async (imageUri: string): Promise<void> => {
     } else {
       throw new Error(error.message || '얼굴 등록에 실패했습니다.');
     }
+  }
+};
+
+/**
+ * 결제 비밀번호가 올바른지 검증합니다.
+ * @param password 검증할 결제 비밀번호
+ * @returns 비밀번호가 일치하면 true, 그렇지 않으면 false를 반환합니다.
+ */
+export const validatePassword = async (password: string): Promise<boolean> => {
+  try {
+    const response = await axiosInstance.post<{ result: boolean }>('/members/pwd-validation', {
+      password: password,
+    });
+    return response.data.result;
+  } catch (error) {
+    console.error('[API ERROR] 비밀번호 검증 실패:', error);
+    return false;
   }
 };

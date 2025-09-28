@@ -5,14 +5,39 @@ import { AuthScreenProps } from '../navigation/AuthNavigator';
 import { useAuthStore } from '../../../shared/state/authStore';
 import { OAUTH_BASE_URL } from '../../../shared/api/api';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import CookieManager from '@react-native-cookies/cookies';
+import { useFocusEffect } from '@react-navigation/native';
 // import BottomTabNavigator from '../../../app/navigation/BottomTabNavigator';
+
+const buildLoginUrl = () =>
+  `${OAUTH_BASE_URL}/oauth2/authorization/kakao?random=${Math.random()}`;
 
 const KakaoLoginScreen = ({ navigation }: AuthScreenProps<'KakaoLogin'>) => {
   const { setAuthData } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
   const webViewRef = useRef<WebView>(null);
   // URL에 랜덤 값을 추가하여 캐시를 무효화합니다.
-  const kakaoLoginUrl = `${OAUTH_BASE_URL}/oauth2/authorization/kakao?random=${Math.random()}`;
+  const [sessionReady, setSessionReady] = useState(false);
+  const [webKey, setWebKey] = useState(0);
+  const [loginUrl, setLoginUrl] = useState(buildLoginUrl());
+
+  useFocusEffect(
+    React.useCallback(() => {
+      let alive = true;
+      (async () => {
+        try {
+          await CookieManager.clearAll(true); // 모든 도메인 쿠키 삭제
+        } catch {}
+        if (!alive) return;
+        setWebKey(k => k + 1); // WebView 언마운트/마운트
+        setLoginUrl(buildLoginUrl()); // 캐시무효 파라미터 포함 새 URL
+        setSessionReady(true);
+      })();
+      return () => {
+        alive = false;
+      };
+    }, []),
+  );
 
   const handleMessage = async (event: WebViewMessageEvent) => {
     setIsLoading(true);
@@ -73,12 +98,36 @@ const KakaoLoginScreen = ({ navigation }: AuthScreenProps<'KakaoLogin'>) => {
     })();
   `;
 
-  // 화면 비율 등을 맞추기 위한 스크립트
+  // 화면 비율 등을 맞추기 위한 스크립트 + 세션/스토리지 클리어
   const injectedJavaScriptBeforeContentLoaded = `
+    // 모든 종류의 세션/로컬 스토리지 비우기
+    localStorage.clear();
+    sessionStorage.clear();
+
+    // 뷰포트 설정
     const meta = document.createElement('meta');
     meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
     meta.setAttribute('name', 'viewport');
     document.getElementsByTagName('head')[0].appendChild(meta);
+
+    // JSON 응답 페이지 깜빡임 방지: DOM 로딩을 감지하여 body를 즉시 숨김
+    const observer = new MutationObserver(function(mutations, me) {
+      const body = document.querySelector('body');
+      if (body) {
+        const pre = body.querySelector('pre');
+        // body 내부에 pre 태그가 있고, 그 내용이 JSON 형태일 가능성이 높으면 숨김
+        if (pre && pre.innerText.trim().startsWith('{')) {
+          body.style.display = 'none';
+        }
+        me.disconnect(); // 관찰 중지
+      }
+    });
+
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true
+    });
+
     true;
   `;
 
@@ -89,30 +138,36 @@ const KakaoLoginScreen = ({ navigation }: AuthScreenProps<'KakaoLogin'>) => {
           <ActivityIndicator size="large" color="#007AFF" />
         </View>
       )}
-      <WebView
-        ref={webViewRef}
-        source={{ uri: kakaoLoginUrl }}
-        onMessage={handleMessage}
-        // 페이지 로딩 시마다 스크립트 주입
-        injectedJavaScript={scriptToInject}
-        onError={syntheticEvent => {
-          const { nativeEvent } = syntheticEvent;
-          console.error('WebView 에러:', nativeEvent);
-        }}
-        startInLoadingState={true}
-        renderLoading={() => (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#007AFF" />
-          </View>
-        )}
-        // --- 아래 속성들을 추가/확인해주세요 ---
-        incognito={true} // 시크릿 모드
-        cacheEnabled={false} // 캐시 비활성화
-        sharedCookiesEnabled={false} // 쿠키 공유 비활성화
-        injectedJavaScriptBeforeContentLoaded={
-          injectedJavaScriptBeforeContentLoaded
-        }
-      />
+      {sessionReady ? (
+        <WebView
+          key={webKey}
+          ref={webViewRef}
+          source={{ uri: loginUrl }}
+          onMessage={handleMessage}
+          injectedJavaScript={scriptToInject}
+          onError={syntheticEvent => {
+            const { nativeEvent } = syntheticEvent;
+            console.error('WebView 에러:', nativeEvent);
+          }}
+          startInLoadingState={true}
+          renderLoading={() => (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#007AFF" />
+            </View>
+          )}
+          // --- 아래 속성들을 추가/확인해주세요 ---
+          incognito={true} // 시크릿 모드
+          cacheEnabled={false} // 캐시 비활성화
+          sharedCookiesEnabled={false} // 쿠키 공유 비활성화
+          injectedJavaScriptBeforeContentLoaded={
+            injectedJavaScriptBeforeContentLoaded
+          }
+        />
+      ) : (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#007AFF" />
+        </View>
+      )}
     </SafeAreaView>
   );
 };
