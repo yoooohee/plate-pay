@@ -375,7 +375,7 @@ export default function WalletScreen() {
       <View style={styles.container}>
         {/* 상단 헤더 (고정) */}
         <AppHeader
-          title="Wallet"
+          title="지갑"
           rightType="profile"
           rightNavigateTo="ProfileStack"
           style={styles.header}
