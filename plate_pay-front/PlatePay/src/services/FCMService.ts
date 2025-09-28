@@ -210,7 +210,7 @@ class FCMService {
       console.log("🔥 FCM: Token length:", token.length);
       console.log("🔥 FCM: Token preview:", token.substring(0, 50) + "...");
 
-      const url = "http://j13c108.p.ssafy.io:8080/api/v1/fcms";
+      const url = "https://j13c108.p.ssafy.io/api/v1/fcms";
       const payload = { token };
 
       console.log("🔥 FCM: Request URL:", url);
