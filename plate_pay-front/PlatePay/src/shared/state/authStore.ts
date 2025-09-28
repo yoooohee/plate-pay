@@ -45,34 +45,32 @@ export const useAuthStore = create<AuthState>()(set => ({
         newState.isLoggedIn = false;
       }
 
-      // FCM 토큰 전송 로직: 최초 로그인 시에만 실행 (토큰 재발급 시에는 실행하지 않음)
-      if (newState.accessToken && newState.memberInfo && !state.fcmTokenRegistered && newState.isLoggedIn) {
-        console.log('🔥 AUTH: ===============================');
-        console.log('🔥 AUTH: First login detected! Starting FCM token process...');
-        console.log('🔥 AUTH: Member info:', JSON.stringify(newState.memberInfo, null, 2));
-        console.log('🔥 AUTH: Is logged in:', newState.isLoggedIn);
+      // FCM 토큰 전송 로직: 최초 로그인 시에만 실행 (매우 엄격한 조건)
+      const isFirstLogin = (
+        // 이전에 로그인 상태가 아니었고
+        !state.isLoggedIn &&
+        // 현재 로그인 상태가 되고
+        newState.isLoggedIn &&
+        // 토큰과 회원정보가 모두 있고
+        newState.accessToken &&
+        newState.memberInfo &&
+        // FCM 토큰이 아직 등록되지 않은 경우
+        !state.fcmTokenRegistered
+      );
 
+      if (isFirstLogin) {
         FCMService.getCurrentToken()
           .then(async (token) => {
             if (token) {
-              console.log('🔥 AUTH: FCM token obtained, sending to server...');
               const result = await FCMService.sendTokenToServer(token);
               if (result.success) {
-                console.log('🔥 AUTH: ✅ FCM token registration completed successfully!');
                 // FCM 토큰 등록 성공을 표시
                 set(currentState => ({ ...currentState, fcmTokenRegistered: true }));
-              } else {
-                console.log('🔥 AUTH: ❌ FCM token registration failed:', result.error);
               }
-            } else {
-              console.log('🔥 AUTH: ⚠️ No FCM token available to send');
             }
           })
           .catch(error => {
-            console.log('🔥 AUTH: ❌ Failed to get FCM token after login:', error);
-          })
-          .finally(() => {
-            console.log('🔥 AUTH: ===============================');
+            // FCM 토큰 처리 중 오류 발생시 조용히 처리
           });
       }
       // 4. 위 모든 경우에 해당하지 않으면 (예: memberInfo만 업데이트),
