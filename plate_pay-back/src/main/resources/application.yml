@@ -100,12 +100,12 @@ ssafy:
 # OCR
 ocr:
   api:
-    url: http://j13c108.p.ssafy.io:8000
+    url: https://j13c108.p.ssafy.io:8000
 
 # FACE
 face:
   api:
-    url: http://j13c108.p.ssafy.io:8100
+    url: https://j13c108.p.ssafy.io:8100
 
 # CODEF
 codef:
