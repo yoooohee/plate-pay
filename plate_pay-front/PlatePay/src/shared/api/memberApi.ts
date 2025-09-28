@@ -55,7 +55,7 @@ export const updateMemberInfo = async (
 };
 
 // 얼굴 인식 등록 API - 강력한 이미지 압축 적용
-export const uploadFaceImage = async (imageUri: string): Promise<void> => {
+export const uploadFaceImage = async (imageUri: string): Promise<{ compressedUri: string }> => {
   console.log('[API CALL] uploadFaceImage');
   console.log('[DEBUG] Original image URI:', imageUri);
 
@@ -66,10 +66,10 @@ export const uploadFaceImage = async (imageUri: string): Promise<void> => {
 
     const compressedImage = await ImageResizer.createResizedImage(
       imageUri,
-      800, // 최대 너비
-      800, // 최대 높이
+      1024, // 최대 너비 (800 → 1024로 증가)
+      1024, // 최대 높이 (800 → 1024로 증가)
       'JPEG', // 포맷
-      60, // 품질 (0-100, 낮을수록 작은 파일)
+      75, // 품질 (60 → 75로 향상)
       0, // 회전
       undefined, // outputPath
       false, // keepMeta
@@ -82,15 +82,15 @@ export const uploadFaceImage = async (imageUri: string): Promise<void> => {
       size: compressedImage.size,
     });
 
-    // 만약 여전히 500KB보다 크면 품질을 더 낮춘다
-    if (compressedImage.size && compressedImage.size > 500000) {
+    // 만약 여전히 700KB보다 크면 품질을 조금 낮춘다 (500KB → 700KB로 완화)
+    if (compressedImage.size && compressedImage.size > 700000) {
       console.log('[DEBUG] Still too large, compressing more...');
       const secondCompression = await ImageResizer.createResizedImage(
         compressedImageUri,
-        600, // 더 작은 크기
-        600,
+        800, // 더 작은 크기 (600 → 800으로 증가)
+        800,
         'JPEG',
-        40, // 더 낮은 품질
+        65, // 더 낮은 품질 (40 → 65로 향상)
         0,
         undefined,
         false,
@@ -149,6 +149,7 @@ export const uploadFaceImage = async (imageUri: string): Promise<void> => {
       // 백엔드 응답 구조에 맞춰 성공/실패 확인
       if (responseData?.state === 200 && responseData?.result === 'success') {
         console.log('[DEBUG] Face upload successful:', responseData.message);
+        return { compressedUri: compressedImageUri };
       } else {
         throw new Error(responseData?.message || '얼굴 등록에 실패했습니다.');
       }

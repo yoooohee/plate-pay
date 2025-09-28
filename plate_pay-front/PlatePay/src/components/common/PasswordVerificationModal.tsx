@@ -216,6 +216,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     backgroundColor: '#F8F8F8',
+    color: '#000000',
   },
   passwordInputFilled: {
     borderColor: '#007AFF',
