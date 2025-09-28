@@ -88,7 +88,7 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         FcmRequestDto.SendNoti sendNoti = FcmRequestDto.SendNoti.builder()
                 .token(rtk.getFcmToken())
                 .title("입차 완료")
-                .body("입차하셨습니다!!!")
+                .body(parkingLot.getParkingLotName() + "에 입차하셨습니다!")
                 .build();
 
         fcmService.sendMessage(sendNoti);
@@ -171,7 +171,7 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         FcmRequestDto.SendNoti sendNoti = FcmRequestDto.SendNoti.builder()
                 .token(rtk.getFcmToken())
                 .title("출차 완료")
-                .body("출차하셨습니다!!!")
+                .body(parkingLot.getParkingLotName() + "에 출차하셨습니다!")
                 .build();
 
         fcmService.sendMessage(sendNoti);

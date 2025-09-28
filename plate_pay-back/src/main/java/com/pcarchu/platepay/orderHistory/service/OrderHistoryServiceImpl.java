@@ -118,7 +118,7 @@ public class OrderHistoryServiceImpl implements OrderHistoryService{
             FcmRequestDto.SendNoti sendNoti = FcmRequestDto.SendNoti.builder()
                     .token(rtk.getFcmToken())
                     .title("주문 완료")
-                    .body("주문 완료하였습니다!!!")
+                    .body(store.getStoreName() + "에서 " + orderHistory.getCost() + "원을 결제하였습니다.")
                     .build();
 
             fcmService.sendMessage(sendNoti);
