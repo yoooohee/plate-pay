@@ -8,6 +8,7 @@ import com.pcarchu.platepay.fcm.dto.FcmRequestDto;
 import com.pcarchu.platepay.fcm.service.FcmService;
 import com.pcarchu.platepay.inOutHistory.domain.entity.InOutHistory;
 import com.pcarchu.platepay.inOutHistory.domain.repository.InOutHistoryRepository;
+import com.pcarchu.platepay.orderHistory.domain.entity.OrderHistory;
 import com.pcarchu.platepay.orderHistory.dto.OrderHistoryRequestDto;
 import com.pcarchu.platepay.orderHistory.service.OrderHistoryService;
 import com.pcarchu.platepay.parkingLot.domain.entity.ParkingLot;
@@ -88,7 +89,7 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         FcmRequestDto.SendNoti sendNoti = FcmRequestDto.SendNoti.builder()
                 .token(rtk.getFcmToken())
                 .title("입차 완료")
-                .body("입차하셨습니다!!!")
+                .body(parkingLot.getParkingLotName() + "에 입차하셨습니다!")
                 .build();
 
         fcmService.sendMessage(sendNoti);
@@ -127,6 +128,10 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
 
         // 최종 결제
         // todo querydsl로 최적화하기
+        int totalOrderCost = inOutHistory.getOrderHistories().stream()
+                .mapToInt(OrderHistory::getCost)
+                .sum();
+
         inOutHistory.getOrderHistories().stream().forEach(orderHistory -> {
             String storeName = orderHistory.getStore().getStoreName();
             JsonObject rec = ssafyUtil.updateDemandDepositAccountWithdrawal(car.getMember().getUserKey(), inOutHistory.getAccount().getAccountNo(), orderHistory.getCost(), storeName);
@@ -170,8 +175,8 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         // 이벤트 발송
         FcmRequestDto.SendNoti sendNoti = FcmRequestDto.SendNoti.builder()
                 .token(rtk.getFcmToken())
-                .title("출차 완료")
-                .body("출차하셨습니다!!!")
+                .title("출차 결제 완료")
+                .body(parkingLot.getParkingLotName() + "에서 " + (totalOrderCost + totalCost) + "원 결제되었습니다.")
                 .build();
 
         fcmService.sendMessage(sendNoti);

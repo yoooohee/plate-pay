@@ -41,7 +41,6 @@ public class SwaggerConfig {
                     .description("Production server")
             ));
 
-
         // return new OpenAPI()
         //         .info(new Info().title("PlatePay Service API")
         //                 .description("PlatePay Service API Documentation")
