@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,11 +6,13 @@ import {
   TouchableOpacity,
   Alert,
   Dimensions,
+  Image,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Camera, useCameraDevices, useCameraPermission } from 'react-native-vision-camera';
+import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
 import PasswordVerificationModal from '../../../components/common/PasswordVerificationModal';
+import { uploadFaceImage } from '../../../shared/api/memberApi';
 
 const { width, height } = Dimensions.get('window');
 
@@ -19,11 +21,16 @@ const FaceRecognitionScreen = () => {
   const [isRecognizing, setIsRecognizing] = useState(false);
   const [recognitionStep, setRecognitionStep] = useState<'ready' | 'detecting' | 'validating' | 'success' | 'failed'>('ready');
   const [attemptCount, setAttemptCount] = useState(0);
-  const [guidanceMessage, setGuidanceMessage] = useState('얼굴을 프레임에 맞춰주세요');
+  const [guidanceMessage, setGuidanceMessage] = useState('정면을 바라보고 얼굴을 프레임에 맞춰주세요');
   const [showPasswordModal, setShowPasswordModal] = useState(true);
   const [isPasswordVerified, setIsPasswordVerified] = useState(false);
-  const devices = useCameraDevices();
-  const device = devices.find((d: any) => d.position === 'front');
+  const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
+  const [compressedPhoto, setCompressedPhoto] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const [isAutoDetecting, setIsAutoDetecting] = useState(false);
+  const autoDetectInterval = useRef<NodeJS.Timeout | null>(null);
+  const camera = React.useRef<Camera>(null);
+  const device = useCameraDevice('front');
   const { hasPermission, requestPermission } = useCameraPermission();
 
   const maxAttempts = 3;
@@ -34,29 +41,103 @@ const FaceRecognitionScreen = () => {
     }
   }, [hasPermission, requestPermission]);
 
+  // 비밀번호 인증 후 자동 감지 시작
+  useEffect(() => {
+    if (isPasswordVerified && !showPreview && !isRecognizing && attemptCount < maxAttempts) {
+      startAutoDetection();
+    } else {
+      stopAutoDetection();
+    }
+
+    return () => stopAutoDetection();
+  }, [isPasswordVerified, showPreview, isRecognizing, attemptCount]);
+
+  // 자동 얼굴 감지 시작
+  const startAutoDetection = () => {
+    if (isAutoDetecting) return;
+
+    setIsAutoDetecting(true);
+    setGuidanceMessage('얼굴을 자동으로 감지하고 있습니다...');
+
+    // 초당 3번 (333ms마다) 감지
+    autoDetectInterval.current = setInterval(() => {
+      attemptFaceDetection();
+    }, 333);
+  };
+
+  // 자동 감지 중지
+  const stopAutoDetection = () => {
+    if (autoDetectInterval.current) {
+      clearInterval(autoDetectInterval.current);
+      autoDetectInterval.current = null;
+    }
+    setIsAutoDetecting(false);
+  };
+
+  // 자동 얼굴 감지 시도
+  const attemptFaceDetection = async () => {
+    if (!device || !camera.current || isRecognizing || attemptCount >= maxAttempts) return;
+
+    try {
+      // 조용히 사진 촬영 (UI 업데이트 없이)
+      const photo = await camera.current.takePhoto({
+        qualityPrioritization: 'speed',
+        flash: 'off',
+        enableAutoRedEyeReduction: false,
+        skipMetadata: true,
+        enableShutterSound: false,
+      });
+
+      if (photo && photo.path) {
+        const imageUri = `file://${photo.path}`;
+        console.log('[AUTO-DETECT] 사진 촬영 완료, API 호출 중...');
+
+        // 바로 API 호출 (UI 업데이트 없이)
+        try {
+          const result = await uploadFaceImage(imageUri);
+
+          // 성공! 자동 감지 중지하고 결과 표시
+          stopAutoDetection();
+          setCapturedPhoto(imageUri);
+          setCompressedPhoto(result.compressedUri);
+          setShowPreview(true);
+          handleRecognitionSuccess();
+
+        } catch (apiError: any) {
+          console.log('[AUTO-DETECT] API 실패, 계속 시도 중:', apiError.message);
+          // 실패해도 계속 시도 (에러 UI 표시 안함)
+        }
+      }
+    } catch (error) {
+      console.log('[AUTO-DETECT] 촬영 실패, 계속 시도 중:', error);
+      // 촬영 실패해도 계속 시도
+    }
+  };
+
   const takePhoto = async () => {
-    if (!device || isRecognizing || attemptCount >= maxAttempts) return;
+    if (!device || !camera.current || isRecognizing || attemptCount >= maxAttempts) return;
 
     try {
       setIsRecognizing(true);
       setRecognitionStep('detecting');
       setGuidanceMessage('사진을 촬영하는 중...');
 
-      // 실제 사진 촬영
-      const photo = await device.takePhoto({
-        quality: 85,
-        skipMetadata: true,
+      // 실제 사진 촬영 (강한 압축 옵션 적용)
+      const photo = await camera.current.takePhoto({
+        qualityPrioritization: 'speed', // 'quality' 대신 'speed'로 변경하여 파일 크기 줄임
+        flash: 'off',
+        enableAutoRedEyeReduction: false,
+        skipMetadata: true, // 메타데이터 제거로 파일 크기 감소
+        enableShutterSound: false, // 셔터 사운드 비활성화
       });
 
       // 사진이 제대로 촬영되었는지 확인
       if (photo && photo.path) {
-        setRecognitionStep('validating');
-        setGuidanceMessage('얼굴을 인증하는 중...');
-
-        // 실제 환경에서는 여기서 얼굴 인식 API 호출
-        setTimeout(() => {
-          handleRecognitionSuccess();
-        }, 2000);
+        const imageUri = `file://${photo.path}`;
+        setCapturedPhoto(imageUri);
+        setShowPreview(true);
+        setIsRecognizing(false);
+        setGuidanceMessage('촬영된 사진을 확인하세요');
       } else {
         handleRecognitionFailure('사진 촬영에 실패했습니다.');
       }
@@ -66,20 +147,69 @@ const FaceRecognitionScreen = () => {
     }
   };
 
+  // 사진 확인 (업로드 진행)
+  const confirmPhoto = async () => {
+    if (!capturedPhoto) return;
+
+    try {
+      setIsRecognizing(true);
+      setShowPreview(false);
+      setRecognitionStep('validating');
+      setGuidanceMessage('얼굴을 등록하는 중...');
+
+      // 실제 얼굴 인식 등록 API 호출
+      const result = await uploadFaceImage(capturedPhoto);
+
+      // 압축된 이미지를 미리보기용으로 저장
+      setCompressedPhoto(result.compressedUri);
+
+      handleRecognitionSuccess();
+    } catch (apiError: any) {
+      console.error('Face upload API error:', apiError);
+
+      // 에러가 발생해도 압축된 이미지를 임시로 생성해서 확인 가능하도록
+      try {
+        // 임시로 압축 결과를 확인하기 위해 실제 압축만 수행
+        const ImageResizer = require('react-native-image-resizer');
+        const tempCompressed = await ImageResizer.createResizedImage(
+          capturedPhoto,
+          1024,
+          1024,
+          'JPEG',
+          75,
+          0,
+          undefined,
+          false,
+        );
+        setCompressedPhoto(tempCompressed.uri);
+        console.log('[DEBUG] 압축된 이미지 확인용:', tempCompressed.size, 'bytes');
+      } catch (e) {
+        console.log('[DEBUG] 압축 미리보기 실패');
+      }
+
+      // Network Error나 연결 문제인 경우 로그아웃하지 않고 에러 메시지만 표시
+      if (apiError.message?.includes('Network Error') || !apiError.response) {
+        handleRecognitionFailure('네트워크 연결을 확인해주세요. 다시 시도해주세요.');
+      } else if (apiError.response?.status === 401) {
+        handleRecognitionFailure('인증에 문제가 있습니다. 다시 시도해주세요.');
+      } else {
+        handleRecognitionFailure('얼굴 등록에 실패했습니다. 다시 시도해주세요.');
+      }
+    }
+  };
+
+  // 사진 재촬영
+  const retakePhoto = () => {
+    setCapturedPhoto(null);
+    setCompressedPhoto(null);
+    setShowPreview(false);
+    setRecognitionStep('ready');
+    setGuidanceMessage('정면을 바라보고 얼굴을 프레임에 맞춰주세요');
+  };
+
   const handleRecognitionSuccess = () => {
     setRecognitionStep('success');
-    setGuidanceMessage('인증 성공!');
-
-    Alert.alert(
-      '인증 성공',
-      '얼굴 인증이 성공적으로 완료되었습니다.',
-      [
-        {
-          text: '확인',
-          onPress: () => navigation.goBack(),
-        },
-      ],
-    );
+    setGuidanceMessage('등록 성공! 등록된 이미지를 확인해보세요.');
   };
 
   const handleRecognitionFailure = (message: string) => {
@@ -102,7 +232,7 @@ const FaceRecognitionScreen = () => {
         );
       } else {
         setRecognitionStep('ready');
-        setGuidanceMessage('얼굴을 프레임에 맞춘 후 버튼을 눌러주세요');
+        setGuidanceMessage('정면을 바라보고 얼굴을 프레임에 맞춰주세요');
       }
     }, 2000);
   };
@@ -154,36 +284,56 @@ const FaceRecognitionScreen = () => {
       <View style={styles.container}>
         <Text style={styles.header}>2차 인증 - 얼굴 인식</Text>
         <Text style={styles.subtitle}>
-          화면에 얼굴을 맞춰주세요
+          밝은 곳에서 정면을 바라보고{'\n'}얼굴 전체가 잘 보이도록 촬영해주세요
         </Text>
 
         <View style={styles.cameraContainer}>
-          <Camera
-            style={styles.camera}
-            device={device}
-            isActive={isPasswordVerified}
-          />
+          {showPreview && capturedPhoto ? (
+            // 미리보기 화면
+            <>
+              <View style={styles.imagePreviewContainer}>
+                {compressedPhoto && (
+                  <View style={styles.imageSection}>
+                    <Text style={styles.imageLabel}>등록된 이미지</Text>
+                    <Image source={{ uri: compressedPhoto }} style={styles.previewImage} />
+                  </View>
+                )}
+              </View>
+              <View style={styles.overlay}>
+                <View style={styles.previewButtons}>
+                  <TouchableOpacity
+                    style={[styles.previewButton, styles.retakeButton]}
+                    onPress={retakePhoto}
+                  >
+                    <Text style={styles.retakeButtonText}>다시 촬영</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.previewButton, styles.confirmButton]}
+                    onPress={() => navigation.goBack()}
+                  >
+                    <Text style={styles.confirmButtonText}>
+                      확인
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </>
+          ) : (
+            // 카메라 화면
+            <>
+              <Camera
+                ref={camera}
+                style={styles.camera}
+                device={device}
+                isActive={isPasswordVerified && !showPreview}
+                photo={true}
+              />
 
-          <View style={styles.overlay}>
-            <View style={styles.faceFrame} />
-            <TouchableOpacity
-              style={[
-                styles.captureButton,
-                (!isPasswordVerified || isRecognizing || attemptCount >= maxAttempts) && styles.captureButtonDisabled
-              ]}
-              onPress={takePhoto}
-              disabled={!isPasswordVerified || isRecognizing || attemptCount >= maxAttempts}
-            >
-              <Text style={styles.captureButtonText}>
-                {!isPasswordVerified ? '인증 대기' :
-                 recognitionStep === 'detecting' ? '촬영 중...' :
-                 recognitionStep === 'validating' ? '인증 중...' :
-                 recognitionStep === 'success' ? '성공!' :
-                 attemptCount >= maxAttempts ? '시도 초과' :
-                 '사진 촬영'}
-              </Text>
-            </TouchableOpacity>
-          </View>
+              <View style={styles.overlay}>
+                <View style={styles.faceFrame} />
+              </View>
+            </>
+          )}
         </View>
 
         <View style={styles.statusContainer}>
@@ -323,6 +473,61 @@ const styles = StyleSheet.create({
     color: '#666666',
     marginTop: 5,
     textAlign: 'center',
+  },
+  previewButtons: {
+    position: 'absolute',
+    bottom: 30,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingHorizontal: 20,
+  },
+  previewButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 25,
+    minWidth: 100,
+    alignItems: 'center',
+  },
+  retakeButton: {
+    backgroundColor: '#F0F0F0',
+  },
+  confirmButton: {
+    backgroundColor: '#007AFF',
+  },
+  retakeButtonText: {
+    color: '#333333',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  confirmButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  imagePreviewContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    padding: 10,
+  },
+  imageSection: {
+    flex: 1,
+    alignItems: 'center',
+    marginHorizontal: 5,
+  },
+  imageLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#000',
+    marginBottom: 5,
+    textAlign: 'center',
+  },
+  previewImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: 10,
+    resizeMode: 'cover',
   },
 });
 

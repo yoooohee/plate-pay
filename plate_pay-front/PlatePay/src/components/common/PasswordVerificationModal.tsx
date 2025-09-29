@@ -8,6 +8,7 @@ import {
   Modal,
   Alert,
 } from 'react-native';
+import { validatePassword } from '../../shared/api/memberApi';
 
 interface PasswordVerificationModalProps {
   visible: boolean;
@@ -67,12 +68,8 @@ const PasswordVerificationModal = ({
     setIsVerifying(true);
 
     try {
-      // TODO: 실제 비밀번호 검증 API 호출
-      // 임시로 2초 대기 후 성공 처리
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      // 임시 검증 로직 (나중에 실제 API로 교체)
-      const isValid = finalPassword === '123456'; // 임시 비밀번호
+      // 실제 서버 비밀번호 검증 API 호출
+      const isValid = await validatePassword(finalPassword);
 
       if (isValid) {
         onVerifySuccess();
@@ -83,7 +80,10 @@ const PasswordVerificationModal = ({
         inputRefs.current[0]?.focus();
       }
     } catch (error) {
+      console.error('Password validation error:', error);
       Alert.alert('오류', '인증 중 오류가 발생했습니다.');
+      setPassword('');
+      inputRefs.current[0]?.focus();
     } finally {
       setIsVerifying(false);
     }
@@ -216,6 +216,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     backgroundColor: '#F8F8F8',
+    color: '#000000',
   },
   passwordInputFilled: {
     borderColor: '#007AFF',

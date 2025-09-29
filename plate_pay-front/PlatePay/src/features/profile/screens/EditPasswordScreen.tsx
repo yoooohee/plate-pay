@@ -6,24 +6,39 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
-import {useNavigation, useRoute} from '@react-navigation/native';
-import {updateMemberInfo, UpdateMemberData} from '../../../shared/api/memberApi';
-import {useAuthStore, MemberInfo} from '../../../shared/state/authStore';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { validatePassword } from '../../../shared/api/memberApi';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const EditPasswordScreen = () => {
   const navigation = useNavigation();
-  const route = useRoute(); // route 추가
+  const route = useRoute();
   const [currentPassword, setCurrentPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleNext = () => {
-    if (currentPassword.length < 6) {
+  const handleNext = async () => {
+    if (currentPassword.length !== 6) {
       Alert.alert('오류', '기존 결제 비밀번호 6자리를 입력해주세요.');
       return;
     }
-    // @ts-ignore
-    navigation.navigate('SetNewPassword' as never, { userInfo: route.params?.userInfo } as never);
+
+    setIsLoading(true);
+    try {
+      const isValid = await validatePassword(currentPassword);
+      if (isValid) {
+        // @ts-ignore
+        navigation.navigate('SetNewPassword' as never, { userInfo: route.params?.userInfo } as never);
+      } else {
+        Alert.alert('인증 실패', '비밀번호가 일치하지 않습니다.');
+        setCurrentPassword('');
+      }
+    } catch (error) {
+      Alert.alert('오류', '비밀번호 확인 중 오류가 발생했습니다.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -43,10 +58,18 @@ const EditPasswordScreen = () => {
           keyboardType="number-pad"
           secureTextEntry
           maxLength={6}
+          editable={!isLoading}
         />
 
-        <TouchableOpacity style={styles.button} onPress={handleNext}>
-          <Text style={styles.buttonText}>다음</Text>
+        <TouchableOpacity
+          style={[styles.button, isLoading && styles.buttonDisabled]}
+          onPress={handleNext}
+          disabled={isLoading}>
+          {isLoading ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.buttonText}>다음</Text>
+          )}
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -90,7 +113,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     textAlign: 'center',
     letterSpacing: 10,
-    color: '#000', 
+    color: '#000',
   },
   button: {
     position: 'absolute',
@@ -101,6 +124,9 @@ const styles = StyleSheet.create({
     height: 45,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  buttonDisabled: {
+    backgroundColor: '#A0A0A0',
   },
   buttonText: {
     color: '#FFFFFF',

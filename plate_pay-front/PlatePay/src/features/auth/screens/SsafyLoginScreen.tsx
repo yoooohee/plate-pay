@@ -73,17 +73,34 @@ const SsafyLoginScreen = ({ navigation }: AuthScreenProps<'SsafyLogin'>) => {
     }
   };
 
-  // (로드 전) 뷰포트 + 반응형 CSS (두 번째 코드의 스타일 포함)
-  const injectedJavaScriptBeforeContentLoaded = `
+  // 모든 페이지 로딩 완료 시마다 실행될 스크립트
+  const scriptToInject = `
     (function() {
       try {
-        // 기존 viewport 제거 후 재설정
-        var metas = document.querySelectorAll('meta[name="viewport"]');
-        metas.forEach(function(m){ if(m.parentNode) m.parentNode.removeChild(m); });
-        var meta = document.createElement('meta');
-        meta.setAttribute('name', 'viewport');
-        meta.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+        // 모든 종류의 세션/로컬 스토리지 비우기
+        localStorage.clear();
+        sessionStorage.clear();
+
+        // 뷰포트 설정
+        const meta = document.createElement('meta');
+        meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
         document.head.appendChild(meta);
+
+        // ★★★ JSON 응답 페이지 깜빡임 방지 로직 추가 ★★★
+        const observer = new MutationObserver(function(mutations, me) {
+          const body = document.querySelector('body');
+          if (body) {
+            const pre = body.querySelector('pre');
+            if (pre && pre.innerText.trim().startsWith('{')) {
+              body.style.display = 'none';
+            }
+            me.disconnect();
+          }
+        });
+        observer.observe(document.documentElement, {
+          childList: true,
+          subtree: true
+        });
 
         // ★ 반응형 CSS 주입 (두 번째 코드의 CSS)
         var style = document.createElement('style');
@@ -269,7 +286,7 @@ const SsafyLoginScreen = ({ navigation }: AuthScreenProps<'SsafyLogin'>) => {
             </View>
           )}
 
-          injectedJavaScriptBeforeContentLoaded={injectedJavaScriptBeforeContentLoaded}
+          injectedJavaScriptBeforeContentLoaded={scriptToInject}
           injectedJavaScript={injectedAfterLoad}
 
           onMessage={handleMessage}

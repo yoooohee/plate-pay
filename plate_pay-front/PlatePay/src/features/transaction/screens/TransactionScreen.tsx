@@ -19,6 +19,7 @@ import {
   type LastWeekOrderHistory,
 } from '../api/transaction';
 import AppHeader from '../../../shared/ui/AppHeader';
+import { useAuthStore } from '../../../shared/state/authStore';
 type SectionRow = {
   id: string;
   store: string;
@@ -60,6 +61,7 @@ const maskAccount = (no?: string) => {
 
 export default function TransactionScreen() {
   const navigation = useNavigation();
+  const { accessToken, isLoggedIn, memberInfo } = useAuthStore();
   const [sections, setSections] = useState<Section[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -116,23 +118,41 @@ export default function TransactionScreen() {
   );
 
   const load = useCallback(async () => {
+    console.log('🚀 [Transaction] 거래 내역 로딩 시작');
+    console.log('  - 로그인 상태:', isLoggedIn);
+    console.log('  - 액세스 토큰 존재:', !!accessToken);
+    console.log('  - 회원 정보:', memberInfo?.memberUid);
+
     setLoading(true);
     setError(null);
+
+    // 인증 상태 체크
+    if (!isLoggedIn || !accessToken) {
+      console.error('❌ [Transaction] 인증 정보 없음');
+      setError('로그인이 필요합니다.');
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await getLastWeekOrderHistories();
+      console.log('📊 [Transaction] 데이터 변환 시작, 원본 데이터 개수:', res.length);
       const secs = buildSections(res);
+      console.log('📋 [Transaction] 섹션 생성 완료:', secs.length, '개 섹션');
       setSections(secs);
     } catch (e: any) {
-      console.error(
-        '최근 일주일 거래 조회 실패:',
-        e?.response?.data ?? e?.message ?? e,
-      );
+      console.error('❌ [Transaction] 거래 조회 실패:');
+      console.error('  - Error:', e);
+      console.error('  - Response status:', e?.response?.status);
+      console.error('  - Response data:', e?.response?.data);
+      console.error('  - Message:', e?.message);
+
       setError('거래 내역을 불러오지 못했습니다.');
       setSections([]);
     } finally {
       setLoading(false);
     }
-  }, [buildSections]);
+  }, [buildSections, isLoggedIn, accessToken, memberInfo]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

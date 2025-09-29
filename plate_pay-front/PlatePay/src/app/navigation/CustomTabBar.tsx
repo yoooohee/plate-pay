@@ -128,10 +128,6 @@ export default function CustomTabBar({ state, navigation }: BottomTabBarProps) {
 const styles = StyleSheet.create({
   // ✅ 풀폭 고정 + 둥근모서리 제거
   container: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,                  // 화면 맨 아래 붙이기
     backgroundColor: '#FFFFFF', // 풀화이트 배경
     borderTopLeftRadius: 0,
     borderTopRightRadius: 0,
