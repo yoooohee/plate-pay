@@ -22,6 +22,12 @@ axiosInstance.interceptors.request.use(
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
 
+    // FormData인 경우 Content-Type을 제거하여 axios가 자동으로 multipart/form-data 설정하도록 함
+    if (config.data instanceof FormData) {
+      console.log('Axios Interceptor: FormData detected, removing Content-Type');
+      delete config.headers['Content-Type'];
+    }
+
     console.log('Axios Interceptor: Final Headers:', config.headers);
     return config;
   },
