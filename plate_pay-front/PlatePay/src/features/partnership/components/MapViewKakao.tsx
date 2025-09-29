@@ -560,7 +560,7 @@ const MapViewKakao = React.forwardRef<MapViewKakaoHandle, Props>(({
         try {
           const data = JSON.parse(evt.nativeEvent.data || '{}');
           if (__DEV__) console.log('[WV]', data);
-
+          console.log('[KakaoMap]', data);
           if (data?.type === 'ready') {
             onReady?.();
             // ready 시점에 마지막 markers 보장 주입
