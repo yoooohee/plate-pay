@@ -158,7 +158,7 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         } else {
             // 주차비 정보 업데이트
             orderHistoryService.addOrderHistory(OrderHistoryRequestDto.AddOrderHistoryRequestDto.builder()
-                            .storeId(null)
+                            .storeId(1000L)
                             .plateNum(plateNo)
                             .cost(totalCost)
                             .build());
