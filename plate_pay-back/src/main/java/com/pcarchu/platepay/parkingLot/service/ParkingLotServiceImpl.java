@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class ParkingLotServiceImpl {
+public class ParkingLotServiceImpl implements ParkingLotService{
 
 	private final ParkingLotRepository parkingLotRepository;
 

@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface AccountRepositoryJpa extends JpaRepository<Account, Long> {
-    List<Account> findAllByMember_MemberUid(Long memberId);
-    Optional<Account> findByAccountUidAndMember_MemberUid(Long accountId, Long memberId);
-    Optional<Account> findByMember_MemberUidAndAccountNo(Long memberId, String accountNo);
-    int countByMember_MemberUid(Long memberId);
-    Optional<Account> findByMember_MemberUidAndIsMainTrue(Long memberId);
+    List<Account> findAllByMember_MemberUidAndStatusIsTrue(Long memberMemberUid);
+    Optional<Account> findByAccountUidAndMember_MemberUidAndStatusIsTrue(Long accountId, Long memberId);
+    Optional<Account> findByMember_MemberUidAndAccountNoAndStatusIsTrue(Long memberId, String accountNo);
+    int countByMember_MemberUidAndStatusIsTrue(Long memberId);
+    Optional<Account> findByMember_MemberUidAndIsMainTrueAndStatusIsTrue(Long memberId);
 }

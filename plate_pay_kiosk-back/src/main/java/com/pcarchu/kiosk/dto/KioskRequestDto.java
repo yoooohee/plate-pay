@@ -15,4 +15,23 @@ public class KioskRequestDto {
         private Integer cost;
         private Long storeId;
     }
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class orderMenuRequestWithFace {
+        private Integer cost;
+        private Long storeId;
+    }
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ValidateFace {
+        private String plateNum;
+        private Long storeId;
+    }
+
 }

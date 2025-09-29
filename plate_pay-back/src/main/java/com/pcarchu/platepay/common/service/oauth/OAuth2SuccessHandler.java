@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
@@ -34,8 +35,15 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     public void onAuthenticationSuccess(HttpServletRequest request,
                                         HttpServletResponse response,
                                         Authentication authentication) throws IOException {
-        CustomOAuth2User customUser = (CustomOAuth2User) authentication.getPrincipal();
-        Member member = customUser.getMember();
+        Member member = null;
+        try {
+            CustomOAuth2User customUser = (CustomOAuth2User) authentication.getPrincipal();
+            member = customUser.getMember();
+        } catch (OAuth2AuthenticationException e) {
+            new ObjectMapper().writeValue(response.getWriter(), ApiResponse.fail(e.getMessage()));
+
+            return;
+        }
 
         TokenResponseDto.TokenInfo tokenInfo = tokenProvider.generateOAuthTokens(member);
 
@@ -50,7 +58,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                 .build());
 
         // refresh token 저장
-        refreshTokenService.writeTokenInfo(member.getEmail(), tokenInfo.getAccessToken(), tokenInfo.getRefreshToken());
+        refreshTokenService.writeTokenInfo(member.getEmail(), member.getLoginType(), tokenInfo.getAccessToken(), tokenInfo.getRefreshToken());
 
         if (tokenInfo == null) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -61,8 +69,10 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
         if (StringUtils.isEmpty(member.getName()) || StringUtils.isEmpty(member.getNickname())) {
             // 처음 회원가입 했을 경우
+            tokenInfo.setStatusCode(201);
             response.setStatus(HttpServletResponse.SC_CREATED);
         } else {
+            tokenInfo.setStatusCode(200);
             response.setStatus(HttpServletResponse.SC_OK);
         }
 

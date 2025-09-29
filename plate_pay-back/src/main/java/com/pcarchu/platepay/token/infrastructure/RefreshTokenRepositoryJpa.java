@@ -7,4 +7,6 @@ import java.util.Optional;
 
 public interface RefreshTokenRepositoryJpa extends CrudRepository<RefreshToken, String>  {
     Optional<RefreshToken> findByRefreshToken(String accessToken);
+    Optional<RefreshToken> findByAccessToken(String accessToken);
+    Optional<RefreshToken> findByEmail(String email);
 }

@@ -6,6 +6,8 @@ import java.util.Optional;
 
 public interface RefreshTokenRepository {
     Optional<RefreshToken> save(RefreshToken refreshToken);
-    Optional<RefreshToken> findByRefreshToken(String accessToken);
+    Optional<RefreshToken> findByRefreshToken(String refreshToken);
+    Optional<RefreshToken> findByAccessToken(String accessToken);
+    Optional<RefreshToken> findByEmail(String email);
     void delete(RefreshToken entity);
 }

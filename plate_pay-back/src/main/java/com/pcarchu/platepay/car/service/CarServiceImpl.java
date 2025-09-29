@@ -56,6 +56,7 @@ public class CarServiceImpl implements CarService {
 						.nickName(car.getNickName())
 						.plateNum(car.getPlateNum())
 						.carModel(car.getCarModel())
+						.imgUrl(car.getPlatePayFile().getPath())
 						.build()
 				).collect(Collectors.toList());
 	}
@@ -72,6 +73,7 @@ public class CarServiceImpl implements CarService {
 						.nickName(car.getNickName())
 						.plateNum(car.getPlateNum())
 						.carModel(car.getCarModel())
+						.imgUrl(car.getPlatePayFile().getPath())
 						.build()
 				);
 	}
@@ -100,6 +102,7 @@ public class CarServiceImpl implements CarService {
 				.nickName(saved.getNickName())
 				.plateNum(saved.getPlateNum())
 				.carModel(saved.getCarModel())
+				.imgUrl(saved.getPlatePayFile().getPath())
 				.build();
 	}
 
@@ -116,7 +119,7 @@ public class CarServiceImpl implements CarService {
 		}
 
 		// 3. 삭제
-		carRepository.delete(car);
+		car.setStatus(false);
 	}
 
 	/**
@@ -137,23 +140,27 @@ public class CarServiceImpl implements CarService {
 		}
 
 		Map<String, String> map = codefUtil.registerCarIssuance(registerCar, null, member, optionalCodefToken.get(), 1);
-		CarResponseDto.FirstPhaseInfo firstPhaseInfo = CarResponseDto.FirstPhaseInfo.builder()
-				.code(map.get("code"))
-				.jobIndex(Integer.valueOf(map.get("jobIndex")))
-				.threadIndex(Integer.valueOf(map.get("threadIndex")))
-				.twoWayTimestamp(Long.valueOf(map.get("twoWayTimestamp")))
-				.jti(map.get("jti"))
-				.build();
+		CarResponseDto.FirstPhaseInfo firstPhaseInfo = null;
 
-		// 인메모리 cache에 저장 (CF-03002)
-		if (firstPhaseInfo.getCode().equals("CF-03002")) {
-			pendingCarRegistrationCache.put(
-					member.getMemberUid(),
-					CacheConfig.PendingCarRegistration.builder()
-							.registerCar(registerCar)
-							.firstPhaseInfo(firstPhaseInfo)
-							.build()
-			);
+		if (map != null) {
+			firstPhaseInfo = CarResponseDto.FirstPhaseInfo.builder()
+					.code(map.get("code"))
+					.jobIndex(Integer.valueOf(map.get("jobIndex")))
+					.threadIndex(Integer.valueOf(map.get("threadIndex")))
+					.twoWayTimestamp(Long.valueOf(map.get("twoWayTimestamp")))
+					.jti(map.get("jti"))
+					.build();
+
+			// 인메모리 cache에 저장 (CF-03002)
+			if (firstPhaseInfo.getCode().equals("CF-03002")) {
+				pendingCarRegistrationCache.put(
+						member.getMemberUid(),
+						CacheConfig.PendingCarRegistration.builder()
+								.registerCar(registerCar)
+								.firstPhaseInfo(firstPhaseInfo)
+								.build()
+				);
+			}
 		}
 
 		return firstPhaseInfo;
@@ -193,12 +200,11 @@ public class CarServiceImpl implements CarService {
 
 				String query = year + " " + carName;
 
-				// todo 차량 기본 이미지 집어넣기
 				String result = "";
 				try {
 					result = searchNaverCarImage(query);
 
-					if (result == null || result.isEmpty()) {
+					if (result.equals("https://velog.velcdn.com/images/brylimo/post/0afd5ffd-cb39-4800-94db-f2136757e4bb/image.png")) {
 						log.info("year + carName 검색 결과 없음. carName으로 재검색");
 
 						query = carName;
@@ -222,14 +228,21 @@ public class CarServiceImpl implements CarService {
 				}
 
 				// 차량 정보 저장
-				carRepository.save(Car.builder()
-						.nickName(pending.getRegisterCar().getNickname())
-						.plateNum(pending.getRegisterCar().getPlateNum())
-						.carModel(map.get("commCarName"))
-						.carYearModel(map.get("resCarYearModel"))
-						.platePayFile(optionalPlatePayFile.get())
-						.member(member)
-						.build());
+				Optional<Car> optionalDeletedCar = carRepository.findDeletedCarByPlateNum(pending.getRegisterCar().getPlateNum());
+
+				if (optionalDeletedCar.isEmpty()) {
+					carRepository.save(Car.builder()
+							.nickName(pending.getRegisterCar().getNickname())
+							.plateNum(pending.getRegisterCar().getPlateNum())
+							.carModel(map.get("commCarName"))
+							.carYearModel(map.get("resCarYearModel"))
+							.platePayFile(optionalPlatePayFile.get())
+							.member(member)
+							.status(true)
+							.build());
+				} else {
+					optionalDeletedCar.get().setStatus(true);
+				}
 			}
 
 		}
@@ -261,19 +274,17 @@ public class CarServiceImpl implements CarService {
 
 			Elements imgElements = doc.select(".cm_img img, .img_area img");
 
-			StringBuilder sb = new StringBuilder();
 			for (Element img : imgElements) {
 				String alt = img.attr("alt");
 				String src = img.attr("src");
 
 				if ((alt.contains(searchKeyword) && alt.contains("이미지")) || alt.contains("360도 이미지 5")) {
-					sb.append("alt: ").append(alt).append("\n");
-					sb.append("img: ").append(src).append("\n");
-					sb.append("------\n");
+					return src;
 				}
 			}
 
-			return sb.toString();
+			String defaultSrc = "https://velog.velcdn.com/images/brylimo/post/0afd5ffd-cb39-4800-94db-f2136757e4bb/image.png";
+			return defaultSrc;
 
 		} catch (Exception e) {
 			e.printStackTrace();

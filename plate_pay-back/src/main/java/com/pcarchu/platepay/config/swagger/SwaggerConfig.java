@@ -37,10 +37,9 @@ public class SwaggerConfig {
             .schemaRequirement("BearerAuth", securityScheme)
             .servers(List.of(
                 new Server()
-                    .url("http://j13c108.p.ssafy.io:8080")
+                    .url("https://j13c108.p.ssafy.io")
                     .description("Production server")
             ));
-
 
         // return new OpenAPI()
         //         .info(new Info().title("PlatePay Service API")

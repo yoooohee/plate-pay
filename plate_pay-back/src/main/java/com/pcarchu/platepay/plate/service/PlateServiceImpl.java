@@ -20,12 +20,8 @@ public class PlateServiceImpl implements PlateService {
      * 자동차 입차
      */
     public void enter(Long parkingLotId, MultipartFile image) {
-        //log.info("enter() thread={}", Thread.currentThread().getName());
-
         Map<String, Object> res = ocrUtil.processOCR(image);
         inOutHistoryAsyncService.finalizeEnter(parkingLotId, res);
-
-        //log.info("done() thread={}", Thread.currentThread().getName());
     }
 
     /**

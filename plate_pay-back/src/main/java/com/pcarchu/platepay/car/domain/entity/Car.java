@@ -36,7 +36,11 @@ public class Car extends BaseTimeEntity {
 	@Column(name = "car_model", length = 50, nullable = true)
 	private String carModel;
 
-	@OneToOne(fetch = FetchType.LAZY)
+	@Comment("차량 삭제 여부")
+	@Column(name = "status")
+	private Boolean status;
+
+	@ManyToOne(fetch = FetchType.EAGER)
 	@JoinColumn(name="carImgId")
 	private PlatePayFile platePayFile;
 
@@ -60,6 +64,9 @@ public class Car extends BaseTimeEntity {
 		}
 	}
 
+	public void setStatus(boolean status) {
+		this.status = status;
+	}
 
 	private void setNickName(String nickName) {
 		if (nickName == null || nickName.trim().isEmpty())
@@ -87,12 +94,13 @@ public class Car extends BaseTimeEntity {
 	}
 
 	@Builder
-	public Car(String nickName,String plateNum, String carYearModel, String carModel, Member member, PlatePayFile platePayFile) {
+	public Car(String nickName,String plateNum, String carYearModel, String carModel, Member member, PlatePayFile platePayFile, Boolean status) {
 		this.nickName = nickName;
 		this.plateNum = plateNum;
 		this.carYearModel = carYearModel;
 		this.carModel = carModel;
 		this.member = member;
 		this.platePayFile = platePayFile;
+		this.status = status;
 	}
 }
