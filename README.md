@@ -153,8 +153,8 @@ docker-compose up --build
 ## 🧪 테스트 방법
 
 ### API 문서 (Swagger)
-- **Backend API**: `http://localhost:8080/swagger-ui/index.html`
-- **AI OCR API**: `http://localhost:8000/docs`
+- **Backend API**: `https://j13c108.p.ssafy.io/swagger-ui/index.html`
+- **AI OCR API**: `http://j13c108.p.ssafy.i:/8000/docs`
 
 ### 주요 API 예시
 ```bash
