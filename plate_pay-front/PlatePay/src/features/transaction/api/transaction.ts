@@ -44,18 +44,51 @@ export interface MonthlyHistoryItem {
 export const getLastWeekOrderHistories = async (): Promise<
   LastWeekOrderHistory[]
 > => {
-  const res = await axiosInstance.get<LastWeekOrderHistory[]>(
-    '/order-histories/last-week',
-  );
-  console.log('최근 일주일 거래 내역 응답:', res);
-  // 일부 환경에서 인증이 꼬이면 HTML(로그인 페이지)이 돌아오는 케이스 방어
-  if (typeof res.data === 'string') {
-    throw new Error('인증이 만료되었거나 응답이 올바르지 않습니다.');
-  }
+  try {
+    console.log('🔄 [API] 거래 내역 요청 시작: /order-histories/last-week');
 
-  // 백엔드에서 ApiResponse 래핑이 아니라면 그대로 반환
-  // 만약 ApiResponse<{ data: ... }> 형태라면 이 부분을 적절히 수정하세요.
-  return Array.isArray(res.data) ? res.data : [];
+    const res = await axiosInstance.get<LastWeekOrderHistory[]>(
+      '/order-histories/last-week',
+    );
+
+    console.log('✅ [API] 거래 내역 응답 받음:');
+    console.log('  - Status:', res.status);
+    console.log('  - Headers:', res.headers);
+    console.log('  - Data type:', typeof res.data);
+    console.log('  - Data:', res.data);
+
+    // 일부 환경에서 인증이 꼬이면 HTML(로그인 페이지)이 돌아오는 케이스 방어
+    if (typeof res.data === 'string') {
+      console.error('❌ [API] HTML 응답 받음 (인증 문제 가능성)');
+      throw new Error('인증이 만료되었거나 응답이 올바르지 않습니다.');
+    }
+
+    // 응답 데이터 구조 확인
+    if (res.data && typeof res.data === 'object') {
+      // ApiResponse 래핑된 경우 체크
+      if ('data' in res.data && Array.isArray((res.data as any).data)) {
+        console.log('📦 [API] ApiResponse 래핑된 데이터 감지');
+        return (res.data as any).data;
+      }
+
+      // 직접 배열인 경우
+      if (Array.isArray(res.data)) {
+        console.log('📋 [API] 직접 배열 데이터:', res.data.length, '개 항목');
+        return res.data;
+      }
+    }
+
+    console.warn('⚠️ [API] 예상하지 못한 데이터 구조, 빈 배열 반환');
+    return [];
+  } catch (error: any) {
+    console.error('❌ [API] 거래 내역 요청 실패:');
+    console.error('  - Error type:', error.constructor.name);
+    console.error('  - Status:', error.response?.status);
+    console.error('  - Data:', error.response?.data);
+    console.error('  - Message:', error.message);
+    console.error('  - Full error:', error);
+    throw error;
+  }
 };
 
 /** 월별 거래내역 조회 */

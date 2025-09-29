@@ -550,7 +550,7 @@ const MapViewKakao = React.forwardRef<MapViewKakaoHandle, Props>(({
     <WebView
       ref={webRef}
       originWhitelist={['*']}
-      source={{ html, baseUrl: baseUrl || 'http://localhost' }}
+      source={{ html, baseUrl: baseUrl || 'https://localhost' }}
       javaScriptEnabled
       geolocationEnabled
       domStorageEnabled
