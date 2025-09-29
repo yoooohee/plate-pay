@@ -154,7 +154,7 @@ docker-compose up --build
 
 ### API 문서 (Swagger)
 - **Backend API**: `https://j13c108.p.ssafy.io/swagger-ui/index.html`
-- **AI OCR API**: `http://j13c108.p.ssafy.i:/8000/docs`
+- **AI OCR API**: `http://j13c108.p.ssafy.io:/8000/docs`
 
 ### 주요 API 예시
 ```bash
