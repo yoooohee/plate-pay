@@ -5,6 +5,7 @@ import com.pcarchu.platepay.plate.dto.PlateRequestDto;
 import com.pcarchu.platepay.plate.enums.GateEventType;
 import com.pcarchu.platepay.plate.service.PlateService;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;

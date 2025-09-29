@@ -38,6 +38,7 @@ public class ParkingLotController {
 			@PathVariable String plateNum
 	) {
 		try {
+			log.info("[getActiveCarsByParkingLot]= {}, {}", parkingLotId, plateNum);
 			List<Car> cars = parkingLotService.getActiveCars(parkingLotId, plateNum);
 
 			// Car → DTO 변환
@@ -47,6 +48,7 @@ public class ParkingLotController {
 							.nickName(car.getNickName())
 							.plateNum(car.getPlateNum())
 							.carModel(car.getCarModel())
+							.imgUrl(car.getPlatePayFile().getPath())
 							.build())
 					.collect(Collectors.toList());
 

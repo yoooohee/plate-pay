@@ -21,7 +21,7 @@ public class AccountRepositoryQuerydsl  {
 
 	private final JPAQueryFactory queryFactory;
 
-	public List<AccountResponseDto.StoreTypeUsage> getTotalCostByStoreType(Long accountId) {
+	public List<AccountResponseDto.StoreTypeUsage> getTotalCostByStoreType(Long accountId, int year, int month) {
 		QOrderHistory orderHistory = QOrderHistory.orderHistory;
 		QInOutHistory inOutHistory = QInOutHistory.inOutHistory;
 		QAccount account = QAccount.account;
@@ -31,15 +31,19 @@ public class AccountRepositoryQuerydsl  {
 			.select(Projections.constructor(
 				AccountResponseDto.StoreTypeUsage.class,
 				store.storeType,
-				orderHistory.cost.sum(), // 총 가격
-				orderHistory.count() //총 거래횟수
+				orderHistory.cost.sum(),   // 총 가격
+				orderHistory.count()       // 총 거래 횟수
 			))
 			.from(orderHistory)
 			.join(orderHistory.inOutHistory, inOutHistory)
 			.join(inOutHistory.account, account)
 			.join(orderHistory.store, store)
-			.where(account.accountUid.eq(accountId))
+			.where(account.accountUid.eq(accountId)
+				.and(orderHistory.regDt.year().eq(year))   // 연도 조건
+				.and(orderHistory.regDt.month().eq(month)) // 월 조건
+			)
 			.groupBy(store.storeType)
 			.fetch();
 	}
+
 }

@@ -13,5 +13,5 @@ public interface AccountService {
     void setAccountName(Member loginMember, Long accountId, String newName);
     void registerAccountRequest(Member loginMember, String accountNo);
     void verifyAccountRequest(Member loginMember, String accountNo, String authCode, String accountName);
-    List<AccountResponseDto.StoreTypeUsage> getAccountUsageStats(Member loginMember, Long accountId);
+    List<AccountResponseDto.StoreTypeUsage> getAccountUsageStats(Member loginMember, Long accountId, int year, int month);
 }

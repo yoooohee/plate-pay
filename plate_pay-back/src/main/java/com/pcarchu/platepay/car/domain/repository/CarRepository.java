@@ -13,6 +13,8 @@ public interface CarRepository {
 
 	Optional<Car> findByPlateNum(String plateNum);
 
+	Optional<Car> findDeletedCarByPlateNum(String plateNum);
+
 	boolean existsByMember_MemberUidAndNickName(Long memberUid, String nickName);
 
 	Car save(Car car);

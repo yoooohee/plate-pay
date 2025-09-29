@@ -4,6 +4,7 @@ import com.pcarchu.platepay.member.domain.entity.Member;
 import com.pcarchu.platepay.member.domain.repository.MemberRepository;
 import com.pcarchu.platepay.security.provider.TokenProvider;
 import com.pcarchu.platepay.token.domain.repository.StaleTokenRepository;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -68,8 +69,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
 
             if (tokenProvider.validateToken(token)) {
-                String email = tokenProvider.validateAndGetEmail(token);
-                Member member = memberRepository.findByEmail(email).orElse(null);
+                Claims claims = tokenProvider.validateAndGetEmail(token);
+
+                String email = claims.getSubject();
+                String loginType = claims.get("loginType").toString();
+
+                Member member = memberRepository.findByEmailAndLoginType(email, loginType).orElse(null);
                 if (member != null) {
                     UsernamePasswordAuthenticationToken auth =
                             new UsernamePasswordAuthenticationToken(

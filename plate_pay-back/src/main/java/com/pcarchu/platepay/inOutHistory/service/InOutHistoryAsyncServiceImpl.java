@@ -4,13 +4,17 @@ import com.google.gson.JsonObject;
 import com.pcarchu.platepay.account.domain.entity.Account;
 import com.pcarchu.platepay.car.domain.entity.Car;
 import com.pcarchu.platepay.car.service.CarService;
+import com.pcarchu.platepay.fcm.dto.FcmRequestDto;
+import com.pcarchu.platepay.fcm.service.FcmService;
 import com.pcarchu.platepay.inOutHistory.domain.entity.InOutHistory;
 import com.pcarchu.platepay.inOutHistory.domain.repository.InOutHistoryRepository;
-import com.pcarchu.platepay.member.domain.entity.Member;
+import com.pcarchu.platepay.orderHistory.domain.entity.OrderHistory;
 import com.pcarchu.platepay.orderHistory.dto.OrderHistoryRequestDto;
 import com.pcarchu.platepay.orderHistory.service.OrderHistoryService;
 import com.pcarchu.platepay.parkingLot.domain.entity.ParkingLot;
-import com.pcarchu.platepay.parkingLot.service.ParkingLotServiceImpl;
+import com.pcarchu.platepay.parkingLot.service.ParkingLotService;
+import com.pcarchu.platepay.token.domain.entity.RefreshToken;
+import com.pcarchu.platepay.token.domain.repository.RefreshTokenRepository;
 import com.pcarchu.platepay.util.SsafyUtil;
 import com.pcarchu.platepay.util.SseUtil;
 import jakarta.transaction.Transactional;
@@ -30,9 +34,11 @@ import java.util.concurrent.CompletableFuture;
 @RequiredArgsConstructor
 public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
     private final CarService carService;
-    private final ParkingLotServiceImpl parkingLotService;
+    private final ParkingLotService parkingLotService;
+    private final FcmService fcmService;
 
     private final InOutHistoryRepository inOutHistoryRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     private final SsafyUtil ssafyUtil;
     private final SseUtil sseUtil;
@@ -58,6 +64,10 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
                 () -> new RuntimeException("자동차가 존재하지 않습니다.")
         );
 
+        RefreshToken rtk = refreshTokenRepository.findByEmail(car.getMember().getEmail()).orElseThrow(
+                () -> new RuntimeException("access token을 찾을 수 없습니다.")
+        );
+
         Account account = car.getMember().getAccounts().stream()
                 .filter(Account::getIsMain)
                 .findFirst()
@@ -76,7 +86,13 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         }
 
         // 이벤트 발송
-        //sseUtil.send();
+        FcmRequestDto.SendNoti sendNoti = FcmRequestDto.SendNoti.builder()
+                .token(rtk.getFcmToken())
+                .title("입차 완료")
+                .body(parkingLot.getParkingLotName() + "에 입차하셨습니다!")
+                .build();
+
+        fcmService.sendMessage(sendNoti);
 
         return CompletableFuture.completedFuture(null);
     }
@@ -101,6 +117,10 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
                 () -> new RuntimeException("자동차가 존재하지 않습니다.")
         );
 
+        RefreshToken rtk = refreshTokenRepository.findByEmail(car.getMember().getEmail()).orElseThrow(
+                () -> new RuntimeException("access token을 찾을 수 없습니다.")
+        );
+
         // 현재 입출차 내역 fetch
         InOutHistory inOutHistory = inOutHistoryRepository.findFirstByCarAndParkingLotAndOutTimeIsNull(car, parkingLot).orElseThrow(
                 () -> new RuntimeException("입출차 내역이 존재하지 않습니다.")
@@ -108,6 +128,10 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
 
         // 최종 결제
         // todo querydsl로 최적화하기
+        int totalOrderCost = inOutHistory.getOrderHistories().stream()
+                .mapToInt(OrderHistory::getCost)
+                .sum();
+
         inOutHistory.getOrderHistories().stream().forEach(orderHistory -> {
             String storeName = orderHistory.getStore().getStoreName();
             JsonObject rec = ssafyUtil.updateDemandDepositAccountWithdrawal(car.getMember().getUserKey(), inOutHistory.getAccount().getAccountNo(), orderHistory.getCost(), storeName);
@@ -139,7 +163,7 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         } else {
             // 주차비 정보 업데이트
             orderHistoryService.addOrderHistory(OrderHistoryRequestDto.AddOrderHistoryRequestDto.builder()
-                            .storeId(null)
+                            .storeId(1000L)
                             .plateNum(plateNo)
                             .cost(totalCost)
                             .build());
@@ -149,7 +173,13 @@ public class InOutHistoryAsyncServiceImpl implements InOutHistoryAsyncService {
         inOutHistory.changeOutTime(outTime);
 
         // 이벤트 발송
-        //sseUtil.send();
+        FcmRequestDto.SendNoti sendNoti = FcmRequestDto.SendNoti.builder()
+                .token(rtk.getFcmToken())
+                .title("출차 결제 완료")
+                .body(parkingLot.getParkingLotName() + "에서 " + (totalOrderCost + totalCost) + "원 결제되었습니다.")
+                .build();
+
+        fcmService.sendMessage(sendNoti);
 
         return CompletableFuture.completedFuture(null);
     }

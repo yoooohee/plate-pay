@@ -2,6 +2,9 @@ spring:
   profiles:
     default: dev
 
+  jackson:
+    time-zone: Asia/Seoul
+
   #THYMELEAF
   thymeleaf:
     cache: false
@@ -24,7 +27,16 @@ spring:
     hibernate:
       ddl-auto: update
       use_sql_comments: true
+      jdbc:
+        time_zone: Asia/Seoul
     show-sql: true
+
+  # MULTIPART
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 200MB
+      max-request-size: 215MB
 
   # email
   mail:
@@ -60,7 +72,7 @@ spring:
             client-id: ${KAKAO_CLIENT_ID}
             client-secret: ${KAKAO_CLIENT_SECRET}
             client-authentication-method: client_secret_post
-            redirect-uri: ${OAUTH_REDIRECT_HOST}:8080/login/oauth2/code/kakao
+            redirect-uri: ${OAUTH_REDIRECT_HOST}/login/oauth2/code/kakao
             authorization-grant-type: authorization_code
             client-name: kakao
             scope:
@@ -73,7 +85,7 @@ spring:
             client-secret: ${SSAFY_CLIENT_SECRET}
             authorization-grant-type: authorization_code
             client-authentication-method: client_secret_post
-            redirect-uri: ${OAUTH_REDIRECT_HOST}:8080/login/oauth2/code/ssafy
+            redirect-uri: ${OAUTH_REDIRECT_HOST}/login/oauth2/code/ssafy
             scope: [ ]
 
   # cache
@@ -96,6 +108,11 @@ ssafy:
 ocr:
   api:
     url: http://j13c108.p.ssafy.io:8000
+
+# FACE
+face:
+  api:
+    url: http://j13c108.p.ssafy.io:8100
 
 # CODEF
 codef:
@@ -152,7 +169,7 @@ spring:
     database: postgresql
 
 app:
-  front.url: http://localhost:8081
+  front.url: http://localhost:8081,http://localhost:5173
 
 ---
 spring:
@@ -215,6 +232,7 @@ spring:
 
 server:
   port: ${SPRING_PORT}
+  forward-headers-strategy: framework
 
 # JWT
 jwt:
@@ -243,6 +261,9 @@ logging:
     org.hibernate.type.descriptor.sql: WARN
     org.elasticsearch.client: DEBUG
     org.springframework.data.elasticsearch.client.WIRE: TRACE
+    org.springframework.security.web.access: DEBUG
+    org.springframework.security.access: DEBUG
+    org.springframework.security.authentication: DEBUG
 
 management:
   endpoints:
@@ -254,11 +275,10 @@ management:
       show-details: never
 
 app:
-  front.url: http://13.125.255.131:80
+  front.url: http://13.125.255.131:80,http://localhost:5173,https://juchajang-8cud.vercel.app
 
 swagger:
-  server-url: http://j13c108.p.ssafy.io:8080
-
+  server-url: https://j13c108.p.ssafy.io
 
 ---
 
@@ -332,4 +352,5 @@ swagger:
 server.port: 8080
 
 app:
-  front.url: http://localhost:8081
+  front.url: http://localhost:8081,http://localhost:5173
+
